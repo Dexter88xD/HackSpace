@@ -75,7 +75,7 @@ Paths below are listed relative to the backend `/api` prefix. Through the normal
 | `PATCH` | `/hackathons/:id` | `ORGANIZER` or `ROLE_ADMIN` | Edit details/settings; `409` if proposed maximum is below an existing team size |
 | `POST` | `/hackathons/:id/register` | Authenticated; phase and membership checks | Register to participate |
 | `DELETE` | `/hackathons/:id/unregister` | Authenticated participant; active registration | Unregister from a hackathon |
-| `GET` | `/hackathons/:id/membership` | Authenticated | Get the current user's hackathon membership |                               |
+| `GET` | `/hackathons/:id/membership` | Authenticated | Get the current user's hackathon membership |
 
 Hackathon settings use camelCase in JSON: `minTeamMembers`, `maxTeamMembers`,
 `filesLimit`, and `fileMaxSize` (bytes). Defaults are 1, 5, 1, and 10485760
