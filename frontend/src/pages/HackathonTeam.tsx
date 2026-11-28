@@ -39,7 +39,7 @@ import { shouldRetryQuery } from "@/lib/query-retry";
 import type { TeamFormValues } from "@/schemas/team.schema";
 import type { Team } from "@/types/team";
 import Chat from "@/components/Chat/Chat";
-import { MessageCircle } from "lucide-react";
+import { Info, MessageCircle } from "lucide-react";
 import { getHackathonCurrentPhase } from "@/api/hackathon";
 import { getSubmission } from "@/api/team-submission";
 import { HackathonPhaseName } from "@/types/hackathon";
@@ -427,7 +427,16 @@ export default function HackathonTeam() {
               }
             />
           )}
-
+          {isInProgress &&
+            submissionQuery.isSuccess &&
+            submissionQuery.data?.isSubmitted && (
+              <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Info className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  Unsubmit your project to make changes to team membership.
+                </span>
+              </p>
+            )}
           <TeamSubmissionCard key={team.id} teamId={team.id} />
 
           {isLeader && (
