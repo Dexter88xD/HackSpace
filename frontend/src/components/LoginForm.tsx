@@ -49,7 +49,9 @@ export function LoginForm({
   const loginMutation = useMutation({
     mutationFn: login,
     onSuccess: async () => {
-      queryClient.clear();
+      queryClient.removeQueries({
+        predicate: (query) => query.queryKey[0] !== "me",
+      });
       try {
         const user = await getMe();
 
