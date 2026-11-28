@@ -23,6 +23,7 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
   });
 
   useEffect(() => {
+
     if (!isConnected) return;
 
     joinChatRoom(chatRoomId, setJoinError, setIsJoined, () => {
@@ -43,6 +44,7 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
 
     socket.on("new-message", handleNewMessage);
     return () => {
+      setIsJoined(false);
       socket.off("new-message", handleNewMessage);
       socket.emit("leave-chat", { chatRoomId });
     };
