@@ -25,6 +25,7 @@ help:
 	@echo "  make all        Start the entire stack (default)"
 	@echo "  make up         Build and start the entire stack"
 	@echo "  make down       Stop the entire stack"
+	@echo "  make clean-volumes  Stop stack and DELETE Docker volumes"
 	@echo "  make start      Start existing containers"
 	@echo "  make stop       Stop running containers"
 	@echo "  make re         Restart and rebuild the stack"
