@@ -97,6 +97,7 @@ The full setup, seed safety checks, troubleshooting and destructive database res
 | `make build-images`            | Build Docker images without starting them                                                |
 | `make test`                    | Run backend Jest tests                                                                   |
 | `make db-reset`                | **Delete this project's development PostgreSQL data**; see the safety instructions first |
+| `make clean-volumes`           | **Delete all this project's volumes** (PostgreSQL, MinIO, Caddy); see the safety instructions first |
 
 Quality commands using `docker compose exec` require the corresponding containers to be running. Backend `typecheck` currently excludes test source files; Jest runs the tests separately.
 

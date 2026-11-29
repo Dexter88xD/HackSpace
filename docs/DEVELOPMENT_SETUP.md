@@ -147,6 +147,7 @@ Run Makefile targets from the **repository root**.
 | `make migration-generate name=<Name>` | Generate a migration from the differences between entities and the database (run `make migration` first) |
 | `make seed`                | Run the development seed script                                                                                                           |
 | `make db-reset`            | **Destructive:** stop the active Compose stack and remove only its `db_data` PostgreSQL volume (selected using project and volume labels) |
+| `make clean-volumes`       | **Destructive:** stop the stack and delete **all** its volumes: PostgreSQL data, MinIO files and Caddy certificates |
 | `make lint`                | Check backend and frontend with ESLint                                                                                                    |
 | `make lint-fix`            | Apply supported ESLint fixes to both applications                                                                                         |
 | `make typecheck`           | Check backend and frontend application TypeScript                                                                                         |
@@ -170,6 +171,8 @@ make seed
 ```
 
 Resetting is appropriate only when the team has agreed that existing local data can be discarded, such as after coordinated development migration changes.
+
+To wipe everything instead, use `make clean-volumes`. It also deletes uploaded MinIO files and Caddy's local certificates, so the browser shows the `https://localhost:8443` certificate warning again on the next start. Run the same `make up`, `make migration` and `make seed` steps afterwards.
 
 ## 7. Troubleshooting
 
