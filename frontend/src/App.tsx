@@ -26,10 +26,9 @@ function App() {
       retry: false,
     });
 
-    const isAuthenticated = !!user;
-    const { isConnected } = useSocket(isAuthenticated)
+  const isAuthenticated = !!user;
+  const { isConnected } = useSocket(isAuthenticated);
   return (
-
     <BrowserRouter>
       <Navbar />
 
@@ -72,7 +71,7 @@ function App() {
             path="/hackathons/:id/team"
             element={
               <ProtectedRoute>
-                <HackathonTeam isConnected={isConnected}/>
+                <HackathonTeam isConnected={isConnected} />
               </ProtectedRoute>
             }
           />
@@ -99,7 +98,7 @@ function App() {
             path="/friends"
             element={
               <ProtectedRoute>
-                <Friends isConnected={isConnected}/>
+                <Friends isConnected={isConnected} />
               </ProtectedRoute>
             }
           />
