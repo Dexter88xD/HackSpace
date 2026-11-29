@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-
 import { searchUsers } from "@/api/users";
 import FriendshipButton from "@/components/friends/FriendshipButton";
 import { UserAvatar } from "../profile/UserAvatar";

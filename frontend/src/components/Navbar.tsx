@@ -50,6 +50,7 @@ function Navbar() {
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      queryClient.setQueryData(["me"], null);
       queryClient.clear();
       setLogoutDialogOpen(false);
       setMenuOpen(false);

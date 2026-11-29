@@ -147,6 +147,7 @@ Run Makefile targets from the **repository root**.
 | `make migration-generate name=<Name>` | Generate a migration from the differences between entities and the database (run `make migration` first) |
 | `make seed`                | Run the development seed script                                                                                                           |
 | `make db-reset`            | **Destructive:** stop the active Compose stack and remove only its `db_data` PostgreSQL volume (selected using project and volume labels) |
+| `make clean-volumes`       | **Destructive:** stop the stack and delete **all** its volumes: PostgreSQL data, MinIO files and Caddy certificates |
 | `make lint`                | Check backend and frontend with ESLint                                                                                                    |
 | `make lint-fix`            | Apply supported ESLint fixes to both applications                                                                                         |
 | `make typecheck`           | Check backend and frontend application TypeScript                                                                                         |
@@ -157,6 +158,17 @@ Run Makefile targets from the **repository root**.
 The scripts invoked by `make lint`, `make lint-fix`, `make typecheck`, `make build` and `make test` use `docker compose exec`, so the corresponding containers **must already be running**. `make build-images` does not require them to be running.
 
 The frontend and backend expose the same `typecheck` script name, but use different TypeScript configurations. The backend application check excludes `*.spec.ts`; Jest runs test files separately. Refer to the guidelines for quality-gate expectations.
+
+### Lifecycle smoke testing (local development only)
+
+Use a disposable hackathon with a valid five-phase schedule and separate organizer, judge and participant accounts. Create it through the UI. Move phase boundaries through the organizer's edit form when possible; for accelerated local QA, use `make db` and inspect `hackathon_phases` for the fixture ID. If adjusting dates directly, use one transaction, keep all phase durations positive, preserve contiguous boundaries, and update the parent hackathon start/end when the outer boundaries change. Never modify a shared or production schedule for QA. Direct SQL bypasses application validation.
+
+1. Verify Upcoming and Launch, then advance to Registration and register participants. Create a team and exercise join requests and member controls.
+2. Advance to In Progress and confirm registration and team creation close automatically. Upload supported files (for example `.txt` and `.csv`), check configured file limits, download and compare file contents, submit, reopen and submit again. Check that finalized submissions prevent membership changes.
+3. Advance to Evaluation; verify judge access to finalized submissions, score every criterion, and check the organizer's preview. Advance to Finished and verify that authenticated users see published rankings. After the final phase ends, all timeline steps should be complete and results should remain visible.
+4. Check mobile and desktop layouts and verify that role-restricted controls are absent. Allow for polling delays when observing automatic transitions in foreground tabs. Use browser developer tools for network-failure checks if needed.
+
+The frontend accepts `.pdf`, `.docx`, `.pptx`, `.txt`, `.csv`, `.jpg`, `.jpeg` and `.png` in the submission file picker. Use real files of the selected type. A submission record is keyed by `team_id`, not a separate submission ID. Submission file metadata is stored in `files` with bucket `submission`.
 
 ## 6. Reset the development database
 
@@ -170,6 +182,8 @@ make seed
 ```
 
 Resetting is appropriate only when the team has agreed that existing local data can be discarded, such as after coordinated development migration changes.
+
+To wipe everything instead, use `make clean-volumes`. It also deletes uploaded MinIO files and Caddy's local certificates, so the browser shows the `https://localhost:8443` certificate warning again on the next start. Run the same `make up`, `make migration` and `make seed` steps afterwards.
 
 ## 7. Troubleshooting
 
