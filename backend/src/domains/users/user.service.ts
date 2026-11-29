@@ -187,9 +187,7 @@ export class UserService {
       bio: profile?.bio ?? null,
       major: profile?.major ?? null,
       organizationName: profile?.organizationName ?? null,
-      avatarUrl: profile?.avatar
-        ? await this.fileManager.getFile(profile.avatar)
-        : null,
+      avatarUrl: profile?.avatar ? `/api/users/${userId}/public/avatar` : null,
       skills: profile?.skills?.map((skill) => skill.name) ?? [],
     };
   }
@@ -215,6 +213,11 @@ export class UserService {
         username: true,
         fullName: true,
       },
+      relations: {
+        profile: {
+          avatar: true,
+        },
+      },
       order: {
         username: 'ASC',
       },
@@ -225,6 +228,9 @@ export class UserService {
       id: user.id,
       username: user.username,
       fullName: user.fullName,
+      avatarUrl: user.profile?.avatar
+        ? `/api/users/${user.id}/public/avatar`
+        : null,
     }));
   }
 

@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { UserRoundX, ArrowLeft } from "lucide-react";
 
+import { useUserPresence } from "@/hooks/useUserPresence";
+import PresenceIndicator from "@/components/profile/PresenceIndicator";
+
 import axios from "axios";
 
 function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
@@ -62,6 +65,8 @@ export default function UserProfile() {
     enabled: validId,
     retry: false,
   });
+
+  const presence = useUserPresence(userId, validId);
 
   if (!validId) {
     return <ProfileNotFound invalidId />;
@@ -121,6 +126,7 @@ export default function UserProfile() {
               <h1 className="text-2xl font-bold">{user.fullName}</h1>
 
               <p className="text-muted-foreground">@{user.username}</p>
+              <PresenceIndicator status={presence} />
             </div>
           </div>
 
