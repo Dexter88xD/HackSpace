@@ -42,6 +42,7 @@ export default function Chat({
       behavior: "smooth",
     });
   };
+
   return (
     <div className="flex h-[500px] w-full max-w-md flex-col rounded-lg border">
       <div className="shrink-0 border-b p-3">
