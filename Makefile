@@ -7,7 +7,7 @@ COMPOSE = docker compose -f docker-compose.yml --env-file .env
         storage backend frontend \
         migration migration-generate seed db db-reset \
         lint lint-fix typecheck build build-images test \
-		clean-volumes
+        clean-volumes
 
 # ==============================
 # General
@@ -60,7 +60,7 @@ down:
 	$(COMPOSE) down
 
 clean-volumes:
-	${COMPOSE} down -v
+	$(COMPOSE) down -v
 
 start:
 	$(COMPOSE) start
