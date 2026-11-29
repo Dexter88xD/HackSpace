@@ -119,6 +119,8 @@ services:
       MINIO_BROWSER_REDIRECT_URL: https://${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}:8443
     volumes:
       - minio_data:/data
+    ports:
+      - 9000:9000 # S3 api
     healthcheck:
       test:
         - CMD-SHELL

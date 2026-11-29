@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/file-upload";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { formatFileSize } from "@/lib/file-size";
+import { isPreviewableFileType } from "@/types/file";
+import FilePreview from "../file/FilePreview";
 
 type Action =
   | { type: "upload"; files: File[] }
@@ -113,21 +115,42 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
                     key={file.id}
                     className="flex items-center justify-between gap-2 p-2"
                   >
-                    <a
-                      className="min-w-0 break-words underline"
-                      href={submissionDownloadUrl(teamId, file.id)}
-                    >
-                      {file.name}
-                    </a>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={busy || !!submission.blocked.delete}
-                      aria-label={`Delete ${file.name}`}
-                      onClick={() => run({ type: "delete", id: file.id })}
-                    >
-                      Delete
-                    </Button>
+                    {isPreviewableFileType(file.fileType) ? (
+                      <FilePreview
+                        trigger={
+                          <Button variant="link" className="cursor-pointer">
+                            {file.name}
+                          </Button>
+                        }
+                        fileName={file.name}
+                        teamId={teamId}
+                        fileId={file.id}
+                        fileType={file.fileType}
+                      />
+                    ) : (
+                      <span className="min-w-0 break-words">{file.name}</span>
+                    )}
+
+                    <div className="flex gap-2">
+                      <a href={submissionDownloadUrl(teamId, file.id)}>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          aria-label={`Download ${file.name}`}
+                        >
+                          Download
+                        </Button>
+                      </a>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy || !!submission.blocked.delete}
+                        aria-label={`Delete ${file.name}`}
+                        onClick={() => run({ type: "delete", id: file.id })}
+                      >
+                        Delete
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>

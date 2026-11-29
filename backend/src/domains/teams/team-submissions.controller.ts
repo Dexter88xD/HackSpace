@@ -77,4 +77,14 @@ export class TeamSubmissionsController {
   ) {
     return this.submissions.setSubmitted(teamId, req.user.userId, false);
   }
+
+  @Get('files/:fileId/url')
+  @Header('Cache-Control', 'private, no-store')
+  getUrl(
+    @Param('teamId', ParseIntPipe) teamId: number,
+    @Param('fileId', ParseUUIDPipe) fileId: string,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.submissions.getFileUrl(teamId, req.user.userId, fileId);
+  }
 }

@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { getSubmission, submissionDownloadUrl } from "@/api/team-submission";
+import FilePreview from "@/components/file/FilePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
+import { isPreviewableFileType } from "@/types/file";
 import { getJuryError } from "./jury-error";
 
 type Props = {
@@ -68,13 +70,32 @@ export function JurySubmissionViewer({ teamId, userId }: Props) {
                       </p>
                     </div>
 
-                    <a
-                      href={submissionDownloadUrl(teamId, file.id)}
-                      className="text-sm font-medium underline"
-                      download
-                    >
-                      Download
-                    </a>
+                    <div className="flex items-center gap-3">
+                      {isPreviewableFileType(file.fileType) && (
+                        <FilePreview
+                          trigger={
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              aria-label={`Preview ${file.name}`}
+                            >
+                              Preview
+                            </Button>
+                          }
+                          fileName={file.name}
+                          teamId={teamId}
+                          fileId={file.id}
+                          fileType={file.fileType}
+                        />
+                      )}
+                      <a
+                        href={submissionDownloadUrl(teamId, file.id)}
+                        className="text-sm font-medium underline"
+                        download
+                      >
+                        Download
+                      </a>
+                    </div>
                   </li>
                 ))}
               </ul>

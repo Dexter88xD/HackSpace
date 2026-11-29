@@ -44,3 +44,21 @@ export async function setSubmissionStatus(teamId: number, submitted: boolean) {
   const { data } = await api.post<TeamSubmission>(`${path(teamId)}/${action}`);
   return data;
 }
+
+export async function getFileURL(teamId: number, fileId: string, signal?: AbortSignal) {
+  const { data } = await api.get<string>(
+    `${path(teamId)}/files/${fileId}/url`,
+    { signal },
+  );
+  return data;
+}
+
+export async function getPreviewText(teamId: number, fileId: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetch(submissionDownloadUrl(teamId, fileId), { signal });
+
+  if (!response.ok) {
+    throw new Error(`Could not load the file (${response.status})`);
+  }
+
+  return response.text();
+}
