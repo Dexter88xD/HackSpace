@@ -6,7 +6,8 @@ COMPOSE = docker compose -f docker-compose.yml --env-file .env
 .PHONY: all help up down start stop re ps logs \
         storage backend frontend \
         migration migration-generate seed db db-reset \
-        lint lint-fix typecheck build build-images test
+        lint lint-fix typecheck build build-images test \
+		clean-volumes
 
 # ==============================
 # General
@@ -56,6 +57,9 @@ up:
 
 down:
 	$(COMPOSE) down
+
+clean-volumes:
+	${COMPOSE} down -v
 
 start:
 	$(COMPOSE) start
