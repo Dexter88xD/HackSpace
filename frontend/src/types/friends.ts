@@ -7,12 +7,14 @@ export interface Friend {
   friendshipId: number;
   user: FriendUser;
   friendsSince: string | null;
+  isOnline: boolean;
 }
 
 export interface FriendRequest {
   id: number;
   user: FriendUser;
   createdAt: string;
+  isOnline: boolean;
 }
 
 export type FriendshipStatus =
