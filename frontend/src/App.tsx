@@ -19,12 +19,11 @@ import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
 
 function App() {
-
-    const { data: user } = useQuery({
-      queryKey: ["me"],
-      queryFn: getMe,
-      retry: false,
-    });
+  const { data: user } = useQuery({
+    queryKey: ["me"],
+    queryFn: getMe,
+    retry: false,
+  });
 
   const isAuthenticated = !!user;
   const { isConnected } = useSocket(isAuthenticated);
