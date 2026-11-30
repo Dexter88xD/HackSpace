@@ -47,10 +47,8 @@ export default function Friends({
   const [isChatOpen, setIsChatOpen] = useState(
     Number(searchParams.get("chatRoomId")) > 0,
   );
-  const [chatRoomId, setChatRoomId] = useState<number>(
-    Number(searchParams.get("chatRoomId")) || 0,
-  );
-  const [chatTitle, setChatTitle] = useState(searchParams.get("chatTitle") ?? "Chat");
+  const chatRoomId = Number(searchParams.get("chatRoomId")) || 0;
+  const chatTitle = searchParams.get("chatTitle") ?? "Chat";
 
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -146,8 +144,6 @@ export default function Friends({
 
       const username = friend?.user.username ?? "Chat";
 
-      setChatTitle(username);
-      setChatRoomId(data.chatRoomId);
       setSearchParams({
         chatRoomId: String(data.chatRoomId),
         chatTitle: username,
@@ -186,8 +182,6 @@ export default function Friends({
         <Button
           variant="outline"
           onClick={() => {
-            setIsChatOpen(false);
-            setChatRoomId(0);
             setSearchParams({});
           }}
           className="mb-4"
@@ -289,6 +283,15 @@ export default function Friends({
           {getErrorMessage(
             actionMutation.error,
             "Action failed. Please try again.",
+          )}
+        </p>
+      )}
+
+      {privateChatMutation.isError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {getErrorMessage(
+            privateChatMutation.error,
+            "Unable to open conversation. Please try again.",
           )}
         </p>
       )}

@@ -29,10 +29,12 @@ export function useSocket(enabled: boolean) {
     socket.connect();
 
     return () => {
+      socket.disconnect();
       socket.off("connect", onConnect);
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onConnectError);
-      socket.disconnect();
+      setIsConnected(false);
+      setConnectionError(null);
     };
   }, [enabled]);
 

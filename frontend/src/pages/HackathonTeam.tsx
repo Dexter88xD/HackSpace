@@ -70,9 +70,7 @@ export default function HackathonTeam({
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isChatOpen, setIsChatOpen] = useState(
-    Number(searchParams.get("chatRoomId")) > 0,
-  );
+  const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],
@@ -317,7 +315,9 @@ export default function HackathonTeam({
       <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
           variant="outline"
-          onClick={() => setIsChatOpen(false)}
+          onClick={() => {
+            setSearchParams({});
+          }}
           className="mb-4"
         >
           ← Back to team
@@ -354,7 +354,6 @@ export default function HackathonTeam({
             className="cursor-pointer"
             onClick={() => {
               setSearchParams({ chatRoomId: String(team.chatRoom.id) });
-              setIsChatOpen(true)
             }}
           />
         )}

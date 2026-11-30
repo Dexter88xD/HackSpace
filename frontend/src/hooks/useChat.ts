@@ -14,16 +14,31 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
     isPending,
     isError,
     isSuccess,
-  } = useQuery({
+  } = useQuery<Message[]>({
     queryKey: ["messages", chatRoomId],
     queryFn: () => {
       return getMessages(chatRoomId);
     },
     retry: shouldRetryQuery,
+    structuralSharing: (oldMessages, newMessages) => {
+      const mergedMessages = new Map<number, Message>();
+
+      for (const message of (oldMessages as Message[]) ?? []) {
+        mergedMessages.set(message.id, message);
+      }
+
+      for (const message of newMessages as Message[]) {
+        mergedMessages.set(message.id, message);
+      }
+
+      return Array.from(mergedMessages.values());
+    },
   });
 
   useEffect(() => {
     if (!isConnected) return;
+
+    let isActive = true;
 
     function handleNewMessage(newMessage: Message) {
       if (newMessage.chatRoomId !== chatRoomId) return;
@@ -41,13 +56,25 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
 
     socket.on("new-message", handleNewMessage);
 
-    joinChatRoom(chatRoomId, setJoinError, setIsJoined, () => {
-      queryClient.invalidateQueries({
-        queryKey: ["messages", chatRoomId],
-      });
-    });
-
+    joinChatRoom(
+      chatRoomId,
+      (error) => {
+        if (!isActive) return;
+        setJoinError(error);
+      },
+      (joined) => {
+        if (!isActive) return;
+        setIsJoined(joined);
+      },
+      () => {
+        if (!isActive) return;
+        queryClient.invalidateQueries({
+          queryKey: ["messages", chatRoomId],
+        });
+      },
+    );
     return () => {
+      isActive = false;
       setIsJoined(false);
       socket.off("new-message", handleNewMessage);
       socket.emit("leave-chat", { chatRoomId });
