@@ -120,7 +120,7 @@ services:
     volumes:
       - minio_data:/data
     ports:
-      - 9000:9000 # S3 api
+      - 127.0.0.1:9000:9000 # S3 api
     healthcheck:
       test:
         - CMD-SHELL

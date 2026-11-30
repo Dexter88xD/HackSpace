@@ -11,6 +11,7 @@ import {
 } from "@/api/team-submission";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FileUploadProgress } from "@/components/file/FileUploadProgress";
 import {
   FileUpload,
   FileUploadDropzone,
@@ -18,6 +19,10 @@ import {
 } from "@/components/ui/file-upload";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { formatFileSize } from "@/lib/file-size";
+import {
+  submissionFileAccept,
+  UploadValidationError,
+} from "@/lib/upload-file-validation";
 import { isPreviewableFileType } from "@/types/file";
 import FilePreview from "../file/FilePreview";
 
@@ -26,13 +31,15 @@ type Action =
   | { type: "delete"; id: string }
   | { type: "status"; submitted: boolean };
 
-const acceptedExtensions = ".pdf,.docx,.pptx,.txt,.csv,.jpg,.jpeg,.png";
-
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();
   const queryKey = ["team-submission", teamId];
   const [selection, setSelection] = useState<File[]>([]);
   const [fileError, setFileError] = useState("");
+  const [uploading, setUploading] = useState<{
+    name: string;
+    percent?: number;
+  } | null>(null);
   const query = useQuery({
     queryKey,
     queryFn: ({ signal }) => getSubmission(teamId, signal),
@@ -45,7 +52,10 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
       switch (action.type) {
         case "upload":
           for (const file of action.files) {
-            const next = await uploadSubmissionFile(teamId, file);
+            setUploading({ name: file.name });
+            const next = await uploadSubmissionFile(teamId, file, (percent) => {
+              setUploading({ name: file.name, percent });
+            });
             queryClient.setQueryData<TeamSubmission>(queryKey, next);
           }
           break;
@@ -65,6 +75,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSettled: async () => {
       setSelection([]);
+      setUploading(null);
       await queryClient.invalidateQueries({ queryKey });
     },
   });
@@ -76,11 +87,14 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
 
   const submission = query.data;
   const error = mutation.error;
-  const serverMessage = isAxiosError<{ message?: string }>(error)
-    ? error.response?.status === 413
+  let uploadMessage: string | undefined;
+  if (error instanceof UploadValidationError) {
+    uploadMessage = error.message;
+  } else if (isAxiosError<{ message?: string }>(error)) {
+    uploadMessage = error.response?.status === 413
       ? "This file is too large. Choose a smaller file."
-      : error.response?.data?.message
-    : undefined;
+      : error.response?.data?.message;
+  }
   const busy = mutation.isPending;
 
   return (
@@ -154,11 +168,11 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
                   </li>
                 ))}
               </ul>
-            ) : (
+            ) : !uploading ? (
               <p className="text-sm text-muted-foreground">
                 No files uploaded yet.
               </p>
-            )}
+            ) : null}
             {submission.blocked.upload ? (
               <p className="text-sm text-muted-foreground">
                 {submission.blocked.upload}
@@ -171,7 +185,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
                 onFileReject={(file, reason) =>
                   setFileError(`${file.name}: ${reason}`)
                 }
-                accept={acceptedExtensions}
+                accept={submissionFileAccept}
                 maxFiles={submission.filesLimit - submission.files.length}
                 maxSize={submission.fileMaxSize}
                 multiple
@@ -197,6 +211,12 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
                 </FileUploadDropzone>
               </FileUpload>
             )}
+            {uploading && (
+              <FileUploadProgress
+                name={uploading.name}
+                percent={uploading.percent}
+              />
+            )}
             <Button
               disabled={
                 busy ||
@@ -217,14 +237,14 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
                   {submission.blocked.submit}
                 </p>
               )}
-            {busy && (
+            {busy && !uploading && (
               <p role="status" className="text-sm">
                 Updating submission…
               </p>
             )}
             {(fileError || error) && (
               <p role="alert" className="text-sm text-destructive">
-                {serverMessage ??
+                {uploadMessage ??
                   (error ? "Could not update the submission." : fileError)}
               </p>
             )}

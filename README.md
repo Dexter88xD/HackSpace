@@ -192,7 +192,7 @@ AI assistance (including ChatGPT) has been used for learning, documentation draf
 
 The current Compose environment is for **local development**, using Caddy's local HTTPS certificate and development-oriented settings. It is **not a production deployment guide**. Production use requires a verified HTTPS setup, secure cookie configuration, appropriate secrets management and deployment-specific hardening.
 
-File metadata is stored in the `files` table with a persistent object key, not a URL. Run migrations before using avatar endpoints. The internal file manager accepts PDF, DOCX, PPTX, TXT, CSV, JPG/JPEG, and PNG with matching declared MIME types; it does not inspect file contents. Avatar endpoints accept JPG/PNG and always resolve the authenticated user's own profile. Future file endpoints must implement their own ownership or team/hackathon authorization before calling the file manager.
+File metadata is stored in the `files` table with a persistent object key, not a URL. Run migrations before using avatar endpoints. The file manager checks the extension, declared MIME type, and contents before storing an upload. It checks signatures for PDF, JPG/JPEG, and PNG, inspects DOCX and PPTX package entries, and requires UTF-8 for TXT and CSV. CSV is also checked for malformed fields. Avatar endpoints accept JPG/PNG and always resolve the authenticated user's own profile. Future file endpoints must implement their own ownership or team/hackathon authorization before calling the file manager.
 
 Deletion removes the storage object before its database row. Storage failures retain metadata for retry; database failures after object deletion can be retried to finish removing metadata. No generic file upload or delete route is exposed.
 

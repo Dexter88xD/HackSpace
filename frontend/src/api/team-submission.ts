@@ -1,4 +1,6 @@
 import api from "./client";
+import { uploadProgressHandler } from "./upload-progress";
+import { validateUploadFile } from "@/lib/upload-file-validation";
 
 export interface TeamSubmission {
   submittedAt: string | null;
@@ -18,12 +20,18 @@ export async function getSubmission(teamId: number, signal?: AbortSignal) {
   return data;
 }
 
-export async function uploadSubmissionFile(teamId: number, file: File) {
+export async function uploadSubmissionFile(
+  teamId: number,
+  file: File,
+  onProgress?: (percent: number) => void,
+) {
+  await validateUploadFile(file);
   const body = new FormData();
   body.append("file", file);
   const { data } = await api.post<TeamSubmission>(
     `${path(teamId)}/files`,
     body,
+    { onUploadProgress: uploadProgressHandler(onProgress) },
   );
   return data;
 }

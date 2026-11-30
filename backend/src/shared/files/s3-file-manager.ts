@@ -21,6 +21,7 @@ import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
 import type { UploadFile } from './file-manager';
 import { StoredFile } from './entities/stored-file.entity';
 import { ALLOWED_FILE_TYPES } from './file-type';
+import { validateFileFormat } from './validate-file-format';
 import { Hackathon } from '../../domains/hackathons/entities/hackathon.entity';
 import { Team } from '../../domains/teams/entities/team.entity';
 import { FileBucket } from './file-bucket';
@@ -114,6 +115,7 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     if (!allowed || !allowed.mimeTypes.includes(file.mimetype.toLowerCase())) {
       throw new BadRequestException('Unsupported file type or MIME mismatch');
     }
+    await validateFileFormat(file.buffer, allowed.type);
     const bucket = file.bucket ?? FileBucket.DEFAULT;
     if (!Object.values(FileBucket).includes(bucket)) {
       throw new BadRequestException('Invalid bucket name');
@@ -155,7 +157,7 @@ export class S3FileManager extends FileManager implements OnModuleInit {
       Bucket: bucket,
       Key: key,
       Body: file.buffer,
-      ContentType: file.mimetype,
+      ContentType: allowed.mimeTypes[0],
     });
 
     try {

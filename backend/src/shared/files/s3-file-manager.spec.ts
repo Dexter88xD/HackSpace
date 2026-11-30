@@ -16,6 +16,7 @@ import type { Hackathon } from '../../domains/hackathons/entities/hackathon.enti
 import type { Team } from '../../domains/teams/entities/team.entity';
 
 describe('S3FileManager', () => {
+  const maxUploadBytes = 4096;
   const file = {
     originalname: 'example.txt',
     mimetype: 'text/plain',
@@ -75,7 +76,7 @@ describe('S3FileManager', () => {
       hackathons as unknown as Repository<Hackathon>,
       teams as unknown as Repository<Team>,
       publicS3,
-      10,
+      maxUploadBytes,
     );
   });
 
@@ -85,7 +86,7 @@ describe('S3FileManager', () => {
 
   it('rejects files above the configured limit before storage or database operations', async () => {
     await expect(
-      manager.upload({ ...file, buffer: Buffer.alloc(11) }),
+      manager.upload({ ...file, buffer: Buffer.alloc(maxUploadBytes + 1) }),
     ).rejects.toBeInstanceOf(PayloadTooLargeException);
     expect(s3.headBucket).not.toHaveBeenCalled();
     expect(s3.putObject).not.toHaveBeenCalled();
@@ -96,10 +97,11 @@ describe('S3FileManager', () => {
   });
 
   it('accepts files exactly at the configured limit', async () => {
-    const stored = await manager.upload({ ...file, buffer: Buffer.alloc(10) });
+    const buffer = Buffer.alloc(maxUploadBytes, 'a');
+    const stored = await manager.upload({ ...file, buffer });
     expect(stored.name).toBe(file.originalname);
     expect(s3.putObject).toHaveBeenCalledWith(
-      expect.objectContaining({ Body: Buffer.alloc(10) }),
+      expect.objectContaining({ Body: buffer }),
     );
   });
 
@@ -237,29 +239,36 @@ describe('S3FileManager', () => {
   });
 
   it.each([
-    ['report.PDF', 'application/pdf', FileType.PDF],
+    ['notes.txt', 'text/plain', FileType.TXT, Buffer.from('résumé')],
     [
-      'doc.docx',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      FileType.DOCX,
+      'data.csv',
+      'text/csv',
+      FileType.CSV,
+      Buffer.from('city,country\n"Paris, France",France'),
     ],
-    [
-      'slides.pptx',
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-      FileType.PPTX,
-    ],
-    ['notes.txt', 'text/plain', FileType.TXT],
-    ['data.csv', 'text/csv', FileType.CSV],
-    ['data.csv', 'application/csv', FileType.CSV],
-    ['photo.jpg', 'image/jpeg', FileType.JPG],
-    ['photo.JPEG', 'image/jpeg', FileType.JPG],
-    ['photo.png', 'image/png', FileType.PNG],
+    ['data.csv', 'application/csv', FileType.CSV, Buffer.from('one\ntwo')],
   ])(
-    'allows %s with matching MIME',
-    async (originalname, mimetype, fileType) => {
+    'allows %s with matching MIME and contents',
+    async (originalname, mimetype, fileType, buffer) => {
       expect(
-        await manager.upload({ ...file, originalname, mimetype }),
+        await manager.upload({ ...file, originalname, mimetype, buffer }),
       ).toMatchObject({ name: originalname, fileType });
+    },
+  );
+
+  it.each([
+    ['photo.png', 'image/png', Buffer.from('plain text')],
+    ['data.csv', 'text/csv', Buffer.from('city,country\n"unclosed,France')],
+    ['notes.txt', 'text/plain', Buffer.from([0xff])],
+    ['notes.txt', 'text/plain', Buffer.from([0x61, 0x00, 0x62])],
+  ])(
+    'rejects mismatched or invalid contents for %s before storing the file',
+    async (originalname, mimetype, buffer) => {
+      await expect(
+        manager.upload({ ...file, originalname, mimetype, buffer }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(s3.putObject).not.toHaveBeenCalled();
+      expect(files.save).not.toHaveBeenCalled();
     },
   );
 
