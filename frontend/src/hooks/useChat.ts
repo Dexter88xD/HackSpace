@@ -23,8 +23,23 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
   });
 
   useEffect(() => {
-
     if (!isConnected) return;
+
+    function handleNewMessage(newMessage: Message) {
+      if (newMessage.chatRoomId !== chatRoomId) return;
+      queryClient.setQueryData<Message[]>(
+        ["messages", chatRoomId],
+        (oldMessages) => {
+          if (!oldMessages) return [newMessage];
+          if (oldMessages.some((message) => message.id === newMessage.id)) {
+            return oldMessages;
+          }
+          return [...oldMessages, newMessage];
+        },
+      );
+    }
+
+    socket.on("new-message", handleNewMessage);
 
     joinChatRoom(chatRoomId, setJoinError, setIsJoined, () => {
       queryClient.invalidateQueries({
@@ -32,17 +47,6 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
       });
     });
 
-    function handleNewMessage(newMessage: Message) {
-      queryClient.setQueryData<Message[]>(
-        ["messages", chatRoomId],
-        (oldMessages) => {
-          if (!oldMessages) return [newMessage];
-          return [...oldMessages, newMessage];
-        },
-      );
-    }
-
-    socket.on("new-message", handleNewMessage);
     return () => {
       setIsJoined(false);
       socket.off("new-message", handleNewMessage);

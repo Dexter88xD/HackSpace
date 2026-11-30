@@ -8,11 +8,13 @@ export default function Chat({
   currentUserId,
   title,
   isConnected,
+  connectionError,
 }: {
   chatRoomId: number;
   currentUserId: number;
   title: string;
   isConnected: boolean;
+  connectionError: string | null;
 }) {
   const { messages, isPending, isError, joinError, isJoined } = useChat(
     chatRoomId,
@@ -48,7 +50,15 @@ export default function Chat({
       <div className="shrink-0 border-b p-3">
         <h3 className="font-semibold">{title}</h3>
       </div>
-
+      {connectionError ? (
+        <div className="bg-red-50 text-red-700 text-sm p-2 text-center">
+          Chat connection failed. Reconnecting...
+        </div>
+      ) : !isConnected ? (
+        <div className="bg-yellow-50 text-yellow-800 text-sm p-2 text-center">
+          Connecting to chat...
+        </div>
+      ) : null}
       {joinError && (
         <p className="border-b px-3 py-2 text-sm text-destructive">
           {joinError}

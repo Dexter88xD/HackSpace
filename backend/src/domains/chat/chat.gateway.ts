@@ -153,9 +153,10 @@ export class ChatGateway
         data.content,
       );
 
-      this.server
-        .to(`chat:${data.chatRoomId}`)
-        .emit('new-message', savedMessage);
+      this.server.to(`chat:${data.chatRoomId}`).emit('new-message', {
+        ...savedMessage,
+        chatRoomId: data.chatRoomId,
+      });
 
       ack({
         success: true,

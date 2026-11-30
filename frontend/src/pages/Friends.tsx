@@ -20,6 +20,7 @@ import { getOrCreatePrivateChat } from "@/api/chat";
 import { MessageCircle } from "lucide-react";
 import { getMe } from "@/api/auth";
 import { shouldRetryQuery } from "@/lib/query-retry";
+import { useSearchParams } from "react-router-dom";
 
 type Tab = "friends" | "incoming" | "outgoing";
 type Action = "accept" | "reject" | "cancel" | "remove";
@@ -33,12 +34,23 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export default function Friends({ isConnected }: { isConnected: boolean }) {
+export default function Friends({
+  isConnected,
+  connectionError,
+}: {
+  isConnected: boolean;
+  connectionError: string | null;
+}) {
   const [activeTab, setActiveTab] = useState<Tab>("friends");
   const [targetUserId, setTargetUserId] = useState("");
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [chatRoomId, setChatRoomId] = useState<number>(0);
-  const [chatTitle, setChatTitle] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isChatOpen, setIsChatOpen] = useState(
+    Number(searchParams.get("chatRoomId")) > 0,
+  );
+  const [chatRoomId, setChatRoomId] = useState<number>(
+    Number(searchParams.get("chatRoomId")) || 0,
+  );
+  const [chatTitle, setChatTitle] = useState(searchParams.get("chatTitle") ?? "Chat");
 
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -132,8 +144,14 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
     onSuccess: (data, userId) => {
       const friend = friendsQuery.data?.find((item) => item.user.id === userId);
 
-      setChatTitle(friend?.user.username ?? "Chat");
+      const username = friend?.user.username ?? "Chat";
+
+      setChatTitle(username);
       setChatRoomId(data.chatRoomId);
+      setSearchParams({
+        chatRoomId: String(data.chatRoomId),
+        chatTitle: username,
+      });
       setIsChatOpen(true);
     },
   });
@@ -167,7 +185,11 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
       <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
           variant="outline"
-          onClick={() => setIsChatOpen(false)}
+          onClick={() => {
+            setIsChatOpen(false);
+            setChatRoomId(0);
+            setSearchParams({});
+          }}
           className="mb-4"
         >
           ← Back to friends
@@ -178,6 +200,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
           currentUserId={currentUser?.id}
           title={chatTitle}
           isConnected={isConnected}
+          connectionError={connectionError}
         />
       </section>
     );
@@ -306,7 +329,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
                 </div>
 
                 {activeTab === "friends" && (
-                  <>
+                  <div className="flex items-center gap-3">
                     <MessageCircle
                       className={`cursor-pointer ${
                         privateChatMutation.isPending
@@ -326,7 +349,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
                     >
                       Remove
                     </Button>
-                  </>
+                  </div>
                 )}
 
                 {activeTab === "incoming" && (

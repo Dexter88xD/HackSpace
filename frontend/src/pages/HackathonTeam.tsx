@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
@@ -60,14 +60,19 @@ function toPayload(values: TeamFormValues) {
 
 export default function HackathonTeam({
   isConnected,
+  connectionError,
 }: {
   isConnected: boolean;
+  connectionError: string | null;
 }) {
   const { id } = useParams<{ id: string }>();
   const hackathonId = parseHackathonId(id);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [isChatOpen, setIsChatOpen] = useState(
+    Number(searchParams.get("chatRoomId")) > 0,
+  );
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],
@@ -323,6 +328,7 @@ export default function HackathonTeam({
           currentUserId={currentUser.id}
           title="Team Chat"
           isConnected={isConnected}
+          connectionError={connectionError}
         />
       </section>
     );
@@ -346,7 +352,10 @@ export default function HackathonTeam({
         {team && (
           <MessageCircle
             className="cursor-pointer"
-            onClick={() => setIsChatOpen(true)}
+            onClick={() => {
+              setSearchParams({ chatRoomId: String(team.chatRoom.id) });
+              setIsChatOpen(true)
+            }}
           />
         )}
       </div>
