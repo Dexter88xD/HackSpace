@@ -57,6 +57,8 @@ export default function UserProfile() {
     queryFn: () => getPublicProfile(userId),
     enabled: validId,
     retry: false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
 
   const meQuery = useQuery({
@@ -108,8 +110,9 @@ export default function UserProfile() {
     <div className="mx-auto max-w-2xl p-6">
       <Link
         to="/friends"
-        className="mb-6 inline-block text-sm text-muted-foreground hover:underline"
+        className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline"
       >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Back to Friends
       </Link>
 
@@ -126,7 +129,7 @@ export default function UserProfile() {
               <h1 className="text-2xl font-bold">{user.fullName}</h1>
 
               <p className="text-muted-foreground">@{user.username}</p>
-              <PresenceIndicator status={presence} />
+              {presence !== null && <PresenceIndicator status={presence} />}
             </div>
           </div>
 

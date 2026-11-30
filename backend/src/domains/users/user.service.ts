@@ -187,7 +187,9 @@ export class UserService {
       bio: profile?.bio ?? null,
       major: profile?.major ?? null,
       organizationName: profile?.organizationName ?? null,
-      avatarUrl: profile?.avatar ? `/api/users/${userId}/public/avatar` : null,
+      avatarUrl: profile?.avatar
+        ? `/api/users/${userId}/public/avatar?v=${profile.avatar.id}`
+        : null,
       skills: profile?.skills?.map((skill) => skill.name) ?? [],
     };
   }
@@ -229,7 +231,7 @@ export class UserService {
       username: user.username,
       fullName: user.fullName,
       avatarUrl: user.profile?.avatar
-        ? `/api/users/${user.id}/public/avatar`
+        ? `/api/users/${user.id}/public/avatar?v=${user.profile.avatar.id}`
         : null,
     }));
   }

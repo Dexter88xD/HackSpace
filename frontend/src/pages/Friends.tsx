@@ -46,8 +46,9 @@ function FriendIdentity({ id, username }: { id: number; username: string }) {
   const profileQuery = useQuery({
     queryKey: ["users", "public", id],
     queryFn: () => getPublicProfile(id),
-    staleTime: 5 * 60 * 1000,
     retry: false,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: "always",
   });
   return (
     <Link
@@ -314,7 +315,9 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
                   "friendshipId" in item ? item.friendshipId : item.id;
 
                 const status: PresenceStatus =
-                  !isConnected || typeof item.isOnline !== "boolean"
+                  !isConnected ||
+                  !("isOnline" in item) ||
+                  typeof item.isOnline !== "boolean"
                     ? "unknown"
                     : item.isOnline
                       ? "online"
@@ -332,7 +335,9 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
                         username={item.user.username}
                       />
 
-                      <PresenceIndicator status={status} />
+                      {activeTab === "friends" && (
+                        <PresenceIndicator status={status} />
+                      )}
                     </div>
 
                     {/* Friendship actions */}

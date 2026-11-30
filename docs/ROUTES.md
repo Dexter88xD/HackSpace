@@ -220,6 +220,9 @@ The backend obtains the sender identity from the verified JWT rather than trusti
 | `GET`    | `/users/me/profile`           | Authenticated                                  | Read own profile                                             |
 | `POST`   | `/users/me/profile`           | Authenticated                                  | Create own profile                                           |
 | `PATCH`  | `/users/me/profile`           | Authenticated                                  | Update own profile                                           |
+| `GET`    | `/users/:id/public`           | Authenticated                                  | Read approved public profile fields, including a versioned avatar URL |
+| `GET`    | `/users/:id/public/avatar`    | Authenticated                                  | Stream the user's avatar; `v` in profile/search avatar URLs is the stored file ID |
+| `GET`    | `/users/search?q=...`         | Authenticated                                  | Search up to 10 users by username; results include versioned avatar URLs |
 | `GET`    | `/skills`                     | Authenticated                                  | List skills                                                  |
 | `GET`    | `/skills/by-name`             | Authenticated                                  | Look up a skill by name                                      |
 | `POST`   | `/skills`                     | Authenticated; profile ownership if applicable | Find/create skill and optionally associate it with a profile |
@@ -243,6 +246,8 @@ These skill-specific permissions are enforced in `SkillsService`, including the 
 | `/hackathons/:id/edit`               | `GET /hackathons/:id`, `PATCH /hackathons/:id`                                                    |
 | `/hackathons/:id/team`               | Team membership and `/teams/:teamId/submission` endpoints                                         |
 | `/profile`                           | `/users/me/profile` and `/skills` endpoints                                                       |
+| `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
+| `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
 
 ## Local development tools

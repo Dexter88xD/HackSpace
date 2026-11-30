@@ -10,7 +10,7 @@ export type PresenceStatus = "online" | "offline" | "unknown";
 export function useUserPresence(
   userId: number,
   enabled = true,
-): PresenceStatus {
+): PresenceStatus | null {
   const queryClient = useQueryClient();
   const [connected, setConnected] = useState(socket.connected);
 
@@ -65,13 +65,10 @@ export function useUserPresence(
     };
   }, [enabled, queryClient]);
 
-  if (!enabled || !connected || !friendsQuery.isSuccess) {
-    return "unknown";
-  }
-
-  const friend = friendsQuery.data.find((item) => item.user.id === userId);
-
-  if (!friend) return "unknown";
+  if (!enabled) return null;
+  const friend = friendsQuery.data?.find((item) => item.user.id === userId);
+  if (!friend) return null;
+  if (!connected || typeof friend.isOnline !== "boolean") return "unknown";
 
   return friend.isOnline === true ? "online" : "offline";
 }

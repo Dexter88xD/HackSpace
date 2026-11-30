@@ -12,7 +12,9 @@ export interface PublicUser {
 }
 
 export async function getPublicProfile(userId: number): Promise<PublicUser> {
-  const response = await api.get<PublicUser>(`/users/${userId}/public`);
+  const response = await api.get<PublicUser>(`/users/${userId}/public`, {
+    headers: { "Cache-Control": "no-cache" },
+  });
 
   return response.data;
 }
@@ -27,6 +29,7 @@ export interface SearchUser {
 export async function searchUsers(query: string): Promise<SearchUser[]> {
   const response = await api.get<SearchUser[]>("/users/search", {
     params: { q: query },
+    headers: { "Cache-Control": "no-cache" },
   });
 
   return response.data;
