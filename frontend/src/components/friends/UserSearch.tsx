@@ -22,8 +22,6 @@ export default function UserSearch() {
     queryFn: () => searchUsers(debouncedSearch),
     enabled: debouncedSearch.length >= 2 && debouncedSearch.length <= 50,
     retry: false,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
   });
 
   const validSearch = search.trim().length >= 2 && search.trim().length <= 50;

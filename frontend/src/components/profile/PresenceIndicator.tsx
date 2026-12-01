@@ -1,4 +1,4 @@
-import type { PresenceStatus } from "@/hooks/useUserPresence";
+export type PresenceStatus = "online" | "offline" | "unknown";
 
 export default function PresenceIndicator({
   status,

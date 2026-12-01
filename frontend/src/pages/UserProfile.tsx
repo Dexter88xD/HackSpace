@@ -6,10 +6,7 @@ import { getPublicProfile } from "@/api/users";
 import FriendshipButton from "@/components/friends/FriendshipButton";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/profile/UserAvatar";
-import { UserRoundX, ArrowLeft } from "lucide-react";
-
-import { useUserPresence } from "@/hooks/useUserPresence";
-import PresenceIndicator from "@/components/profile/PresenceIndicator";
+import { UserRoundX } from "lucide-react";
 
 import axios from "axios";
 
@@ -57,8 +54,6 @@ export default function UserProfile() {
     queryFn: () => getPublicProfile(userId),
     enabled: validId,
     retry: false,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
   });
 
   const meQuery = useQuery({
@@ -67,8 +62,6 @@ export default function UserProfile() {
     enabled: validId,
     retry: false,
   });
-
-  const presence = useUserPresence(userId, validId);
 
   if (!validId) {
     return <ProfileNotFound invalidId />;
@@ -112,8 +105,7 @@ export default function UserProfile() {
         to="/friends"
         className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline"
       >
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Back to Friends
+        ← Back to Friends
       </Link>
 
       <div className="space-y-6 rounded-xl border p-6">
@@ -129,7 +121,7 @@ export default function UserProfile() {
               <h1 className="text-2xl font-bold">{user.fullName}</h1>
 
               <p className="text-muted-foreground">@{user.username}</p>
-              {presence !== null && <PresenceIndicator status={presence} />}
+              {/* Presence indicator placement, if public profile presence is reintroduced. */}
             </div>
           </div>
 

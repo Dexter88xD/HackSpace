@@ -36,13 +36,11 @@ export class UserController {
   }
 
   @Get(':id/public')
-  @Header('Cache-Control', 'private, no-store')
   getPublicProfile(@Param('id', ParseIntPipe) userId: number) {
     return this.userService.getPublicProfile(userId);
   }
 
   @Get('search')
-  @Header('Cache-Control', 'private, no-store')
   searchUsers(@Query('q') query: string, @Req() req: AuthenticatedRequest) {
     return this.userService.searchUsers(query, req.user.userId);
   }
@@ -71,7 +69,6 @@ export class UserController {
   }
 
   @Get(':id/public/avatar')
-  @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   getPublicAvatar(@Param('id', ParseIntPipe) userId: number) {
     return this.userService.getAvatar(userId);

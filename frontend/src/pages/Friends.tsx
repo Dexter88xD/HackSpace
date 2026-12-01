@@ -8,7 +8,7 @@ import { UserAvatar } from "@/components/profile/UserAvatar";
 import { getPublicProfile } from "@/api/users";
 
 import PresenceIndicator from "@/components/profile/PresenceIndicator";
-import type { PresenceStatus } from "@/hooks/useUserPresence";
+import type { PresenceStatus } from "@/components/profile/PresenceIndicator";
 
 import {
   getFriends,
@@ -47,8 +47,7 @@ function FriendIdentity({ id, username }: { id: number; username: string }) {
     queryKey: ["users", "public", id],
     queryFn: () => getPublicProfile(id),
     retry: false,
-    refetchOnMount: "always",
-    refetchOnWindowFocus: "always",
+    staleTime: 5 * 60 * 1000,
   });
   return (
     <Link

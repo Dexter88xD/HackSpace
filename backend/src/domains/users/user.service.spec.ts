@@ -25,7 +25,7 @@ describe('UserService', () => {
   };
   let profile: UserProfile;
   let avatar: StoredFile;
-  let users: { findOne: jest.Mock; find: jest.Mock };
+  let users: { findOne: jest.Mock };
   let profiles: {
     findOne: jest.Mock;
     create: jest.Mock;
@@ -55,10 +55,7 @@ describe('UserService', () => {
       organizationName: null,
       major: null,
     });
-    users = {
-      findOne: jest.fn().mockResolvedValue({ id: 1 }),
-      find: jest.fn(),
-    };
+    users = { findOne: jest.fn().mockResolvedValue({ id: 1 }) };
     profiles = {
       findOne: jest.fn(() => Promise.resolve(profile)),
       create: jest.fn((data: Partial<UserProfile>) =>
@@ -390,40 +387,6 @@ describe('UserService', () => {
       avatarUrl: null,
       skills: ['NestJS'],
     });
-  });
-
-  it('versions public and searched avatar URLs with the stored file ID', async () => {
-    users.findOne.mockResolvedValue({
-      id: 9,
-      username: 'john',
-      fullName: 'John Doe',
-    });
-    profiles.findOne.mockResolvedValue({
-      ...profile,
-      avatar,
-      skills: [],
-    });
-
-    const publicProfile = await service.getPublicProfile(9);
-
-    expect(publicProfile.avatarUrl).toBe(
-      `/api/users/9/public/avatar?v=${avatar.id}`,
-    );
-
-    users.find.mockResolvedValue([
-      {
-        id: 9,
-        username: 'john',
-        fullName: 'John Doe',
-        profile: { avatar },
-      },
-    ]);
-
-    const searchResults = await service.searchUsers('jo', 1);
-
-    expect(searchResults[0].avatarUrl).toBe(
-      `/api/users/9/public/avatar?v=${avatar.id}`,
-    );
   });
 
   it('throws 404 when the user does not exist', async () => {

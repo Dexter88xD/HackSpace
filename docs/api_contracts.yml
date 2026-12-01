@@ -375,7 +375,7 @@ paths:
           schema: { type: integer, minimum: 1 }
       responses:
         "200":
-          description: Private, non-cacheable public profile; avatarUrl includes the stored avatar file ID as a cache version
+          description: Public profile fields, including an avatar URL
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PublicProfile" }
@@ -385,17 +385,12 @@ paths:
     get:
       tags: [Profiles]
       summary: Stream a user's public avatar
-      description: Requires authentication. Responses use Cache-Control private, no-store. Profile and search avatar URLs include an optional v query parameter set to the stored file ID.
+      description: Requires authentication.
       parameters:
         - in: path
           name: id
           required: true
           schema: { type: integer, minimum: 1 }
-        - in: query
-          name: v
-          required: false
-          description: Cache-busting version from the stored avatar file ID; not used to select the file.
-          schema: { type: string, format: uuid }
       responses:
         "200":
           description: Avatar image
@@ -415,7 +410,7 @@ paths:
           schema: { type: string, minLength: 2, maxLength: 50 }
       responses:
         "200":
-          description: Private, non-cacheable response with up to 10 matching users ordered by username; avatarUrl is versioned by the stored avatar file ID
+          description: Up to 10 matching users ordered by username
           content:
             application/json:
               schema:
@@ -1213,7 +1208,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: "When present, the URL is /api/users/{id}/public/avatar?v={stored-file-id}.",
+            description: "When present, the URL is /api/users/{id}/public/avatar.",
           }
         skills:
           type: array
@@ -1229,7 +1224,7 @@ components:
           {
             type: string,
             nullable: true,
-            description: "When present, the URL is /api/users/{id}/public/avatar?v={stored-file-id}.",
+            description: "When present, the URL is /api/users/{id}/public/avatar.",
           }
     PhaseName:
       type: string
