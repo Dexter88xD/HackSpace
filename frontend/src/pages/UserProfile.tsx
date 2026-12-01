@@ -35,8 +35,7 @@ function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
           to="/friends"
           className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
         >
-          <ArrowLeft className="h-4 w-4 shrink-0" />
-          <span>Back to Friends</span>
+          <span>← Back to Friends</span>
         </Link>
       </div>
     </div>
