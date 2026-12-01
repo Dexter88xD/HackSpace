@@ -46,7 +46,7 @@ export class HackathonsService {
     private readonly dataSource: DataSource,
   ) {}
 
-  private async canEditHackathon(
+  async canEditHackathon(
     hackathonId: number,
     userId: number,
     manager?: EntityManager,
@@ -93,6 +93,11 @@ export class HackathonsService {
     const query = this.hackathonRepository.createQueryBuilder('hackathon');
     const pageNumber = filterQuery.page ?? 1;
     const pageLimit = filterQuery.limit ?? 12;
+    const now = new Date();
+
+    if (filterQuery.upcomingOnly === true) {
+      query.andWhere('hackathon.startAt > :now', { now });
+    }
 
     if (filterQuery.search) {
       query.andWhere(
@@ -120,10 +125,11 @@ export class HackathonsService {
     }
 
     if (filterQuery.phase) {
-      const now = new Date();
       query
         .innerJoin('hackathon.phases', 'phase')
-        .andWhere('phase.phaseName = :phase', { phase: filterQuery.phase })
+        .andWhere('phase.phaseName = :phase', {
+          phase: filterQuery.phase,
+        })
         .andWhere('phase.startAt <= :now', { now })
         .andWhere('phase.endAt > :now', { now });
     }
@@ -382,6 +388,48 @@ export class HackathonsService {
       });
 
       validatePhaseSchedule(phasesToValidate, startAt, endAt);
+
+      const now = new Date();
+
+      for (const existingPhase of hackathon.phases) {
+        const proposedPhase = phasesToValidate.find(
+          (phase) => phase.phaseName === existingPhase.phaseName,
+        );
+
+        if (!proposedPhase) {
+          continue;
+        }
+
+        const proposedStartAt = new Date(proposedPhase.startAt);
+        const proposedEndAt = new Date(proposedPhase.endAt);
+
+        const hasStarted = now >= existingPhase.startAt;
+        const hasEnded = now >= existingPhase.endAt;
+
+        if (
+          hasStarted &&
+          proposedStartAt.getTime() !== existingPhase.startAt.getTime()
+        ) {
+          throw new BadRequestException(
+            `Cannot change the start date of ${existingPhase.phaseName} after it starts`,
+          );
+        }
+
+        if (
+          hasEnded &&
+          proposedEndAt.getTime() !== existingPhase.endAt.getTime()
+        ) {
+          throw new BadRequestException(
+            `Cannot change the end date of ${existingPhase.phaseName} after it ends`,
+          );
+        }
+
+        if (hasStarted && !hasEnded && proposedEndAt <= now) {
+          throw new BadRequestException(
+            `The end date of active phase ${existingPhase.phaseName} must be in the future`,
+          );
+        }
+      }
 
       hackathon.title = dto.title ?? hackathon.title;
       hackathon.description =

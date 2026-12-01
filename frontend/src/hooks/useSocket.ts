@@ -1,10 +1,11 @@
 import { socket } from "@/api/socket";
 import { useEffect, useState } from "react";
 
-export function useSocket() {
+export function useSocket(enabled: boolean) {
   const [isConnected, setIsConnected] = useState(socket.connected);
 
   useEffect(() => {
+    if(!enabled) return;
     function onConnect() {
       setIsConnected(true);
     }
@@ -28,8 +29,9 @@ export function useSocket() {
       socket.off("disconnect", onDisconnect);
       socket.off("connect_error", onConnectError);
       socket.disconnect();
+      setIsConnected(false);
     };
-  }, []);
+  }, [enabled]);
 
   return { socket, isConnected };
 }

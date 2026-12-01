@@ -6,7 +6,8 @@ COMPOSE = docker compose -f docker-compose.yml --env-file .env
 .PHONY: all help up down start stop re ps logs \
         storage backend frontend \
         migration migration-generate seed db db-reset \
-        lint lint-fix typecheck build build-images test
+        lint lint-fix typecheck build build-images test \
+        clean-volumes
 
 # ==============================
 # General
@@ -24,6 +25,7 @@ help:
 	@echo "  make all        Start the entire stack (default)"
 	@echo "  make up         Build and start the entire stack"
 	@echo "  make down       Stop the entire stack"
+	@echo "  make clean-volumes  Stop stack and DELETE Docker volumes"
 	@echo "  make start      Start existing containers"
 	@echo "  make stop       Stop running containers"
 	@echo "  make re         Restart and rebuild the stack"
@@ -56,6 +58,9 @@ up:
 
 down:
 	$(COMPOSE) down
+
+clean-volumes:
+	$(COMPOSE) down -v
 
 start:
 	$(COMPOSE) start
