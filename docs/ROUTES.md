@@ -152,18 +152,21 @@ All routes require authentication. Management permissions mean hackathon `ORGANI
 - `400` indicates invalid input, a disallowed phase or an ineligible submission; `401` missing authentication; `403` insufficient permissions; `404` missing hackathon, team, target user, judge membership or criterion as applicable; `409` duplicate membership or criterion title.
 - The hackathon details UI provides management controls before their respective cutoffs, judge evaluation during evaluation, management ranking previews during evaluation, and published rankings after evaluation ends. Submission viewing and downloads reuse the team submission GET endpoints above.
 
-### Chat history
+### Chat
 
 | Method | Path                               | Access               | Purpose                          |
 | ------ | ---------------------------------- | -------------------- | -------------------------------- |
-| `GET`  | `/chat-rooms/:chatRoomId/messages` | Authenticated member | Load persisted team chat history |
+| `POST` | `/chat-rooms/private/:friendId`    | Authenticated accepted friend | Create or reuse a private chat and return `{ chatRoomId }` |
+| `GET`  | `/chat-rooms/:chatRoomId/messages` | Authenticated member | Load persisted chat history |
+
+Private-chat creation rejects self-chat with `400` and non-friends with `403`. It reuses an existing private room for the pair; otherwise it creates a room and both memberships transactionally. Team rooms are created alongside a team, and team membership changes also update chat membership. Removing a friend removes both users' memberships and evicts their sockets from the room; existing messages are retained.
 
 The chat history endpoint returns messages in ascending `sentAt` order. Each message contains only the fields needed by the frontend:
 
 ```json
 {
   "id": 1,
-  "content": "Hello team",
+  "content": "Hello",
   "sentAt": "2026-11-16T12:00:00.000Z",
   "sender": {
     "id": 7,
@@ -172,32 +175,35 @@ The chat history endpoint returns messages in ascending `sentAt` order. Each mes
 }
 ```
 
-Authentication alone is not sufficient: the authenticated user must be a member of the requested chat room. A non-member receives `403`.
+The `sender` is `null` if the account that sent the message has since been deleted. Authentication alone is not sufficient: the authenticated user must be a member of the requested chat room. A non-member receives `403`.
 
 ## Socket.IO chat protocol
 
-Socket.IO uses the `/chat` namespace. Through the normal local Caddy entry point, the Socket.IO transport is proxied at `/socket.io/*`; the browser connects to the HTTPS application origin with credentials so the `accessToken` cookie is available during the handshake.
+Socket.IO uses the `/chat` namespace for team and private chats and presence. Through the normal local Caddy entry point, the Socket.IO transport is proxied at `/socket.io/*`; the browser connects to the HTTPS application origin with credentials so the `accessToken` cookie is available during the handshake. The frontend connects only while authenticated and requests the WebSocket transport.
 
 ### Connection authentication
 
-The gateway verifies the `accessToken` cookie during the Socket.IO handshake. If the cookie is missing or invalid, the connection is rejected. A connected socket still must join an individual room before it can receive team messages.
+The gateway verifies the `accessToken` cookie during the Socket.IO handshake. If the cookie is missing or invalid, the connection is rejected. A connected socket still must join an individual room before it can receive messages. The server verifies membership both when joining and sending.
 
 ### Client-to-server events
 
 | Event          | Payload                                   | Acknowledgement                                           | Purpose                                        |
 | -------------- | ----------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
 | `join-chat`    | `{ chatRoomId: number }`                  | `{ success: boolean, error?: string }`                    | Verify membership and join `chat:<chatRoomId>` |
-| `send-message` | `{ chatRoomId: number, content: string }` | `{ success: boolean, message?: Message, error?: string }` | Validate, persist and broadcast a message      |
+| `send-message` | `{ chatRoomId: number, content: string }` | `{ success: boolean, message?: Message, error?: string }` | Trim, validate, persist and broadcast a message |
+| `leave-chat`   | `{ chatRoomId: number }`                  | None                                                      | Leave `chat:<chatRoomId>`                      |
 
-The frontend applies a five-second timeout to acknowledgement-based events. Timeout errors are separate from a server response with `success: false` and must be handled separately.
+Message content must be a string of 1–4,000 characters and cannot be blank after trimming. The server stores the trimmed content. The frontend applies a five-second timeout to acknowledgement-based events; timeout errors are separate from a server response with `success: false` and must be handled separately.
 
 ### Server-to-client events
 
 | Event         | Payload   | Recipients                     | Purpose                          |
 | ------------- | --------- | ------------------------------ | -------------------------------- |
-| `new-message` | `Message` | Members of `chat:<chatRoomId>` | Deliver a persisted live message |
+| `new-message` | Saved message plus `chatRoomId` | Members of `chat:<chatRoomId>` | Deliver a persisted live message |
+| `user-online` | `{ userId: number }` | Other connected sockets in `/chat` | Notify that the user's first socket connected |
+| `user-offline` | `{ userId: number }` | Other connected sockets in `/chat` | Notify that the user's last socket disconnected |
 
-`Message` has the same shape as the HTTP history response:
+The HTTP history message shape is:
 
 ```ts
 type Message = {
@@ -207,11 +213,13 @@ type Message = {
   sender: {
     id: number;
     username: string;
-  };
+  } | null;
 };
 ```
 
-The backend obtains the sender identity from the verified JWT rather than trusting a user ID supplied by the browser. The sender relation is loaded with `id` and `username` before the live message is emitted.
+The live `new-message` payload also includes `chatRoomId`. The backend obtains sender identity from the verified JWT rather than trusting a user ID supplied by the browser, and loads sender `id` and `username` before emitting the message.
+
+Presence tracks multiple simultaneous sockets per user and emits online/offline only on the first connection and final disconnection. Its state is in-memory and process-local; it is not persisted or coordinated across backend instances. Friend and friend-request HTTP responses include an `isOnline` snapshot, and the Friends page also consumes the live presence events.
 
 ### Profiles and skills
 

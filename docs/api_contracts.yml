@@ -624,6 +624,29 @@ paths:
         "400": { description: Hackathon has ended }
         "401": { description: Authentication required }
         "404": { description: Team membership not found }
+  /chat-rooms/private/{friendId}:
+    parameters:
+      - in: path
+        name: friendId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Chat]
+      summary: Create or reuse a private chat with an accepted friend
+      description: Rejects self-chat and users who are not currently accepted friends. Returns the existing private room for the pair when available.
+      responses:
+        "201":
+          description: Private chat room
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chatRoomId]
+                properties:
+                  chatRoomId: { type: integer }
+        "400": { description: Invalid friend ID or self-chat }
+        "401": { description: Authentication required }
+        "403": { description: Accepted friendship required }
   /chat-rooms/{chatRoomId}/messages:
     parameters:
       - in: path
@@ -1093,6 +1116,7 @@ components:
         sentAt: { type: string, format: date-time }
         sender:
           type: object
+          nullable: true
           required: [id, username]
           properties:
             id: { type: integer }
