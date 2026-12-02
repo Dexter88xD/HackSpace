@@ -355,4 +355,65 @@ describe('UserService', () => {
     await expect(service.deleteAvatar(1)).rejects.toThrow('Storage failed');
     expect(profile.avatar).toBe(avatar);
   });
+
+  it('returns only approved public profile fields', async () => {
+    users.findOne.mockResolvedValue({
+      id: 9,
+      username: 'john',
+      fullName: 'John Doe',
+      email: 'john@example.com',
+      passwordHash: 'secret-password',
+      otpHash: 'secret-otp',
+    });
+
+    profiles.findOne.mockResolvedValue({
+      ...profile,
+      bio: 'Backend developer',
+      major: 'Computer Science',
+      organizationName: '1337',
+      avatar: null,
+      skills: [{ id: 1, name: 'NestJS' }],
+    });
+
+    const result = await service.getPublicProfile(9);
+
+    expect(result).toEqual({
+      id: 9,
+      username: 'john',
+      fullName: 'John Doe',
+      bio: 'Backend developer',
+      major: 'Computer Science',
+      organizationName: '1337',
+      avatarUrl: null,
+      skills: ['NestJS'],
+    });
+  });
+
+  it('throws 404 when the user does not exist', async () => {
+    users.findOne.mockResolvedValue(null);
+
+    await expect(service.getPublicProfile(999)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('returns empty public fields when the profile is missing', async () => {
+    users.findOne.mockResolvedValue({
+      id: 9,
+      username: 'john',
+      fullName: 'John Doe',
+    });
+
+    profiles.findOne.mockResolvedValue(null);
+
+    const result = await service.getPublicProfile(9);
+
+    expect(result).toMatchObject({
+      bio: null,
+      major: null,
+      organizationName: null,
+      avatarUrl: null,
+      skills: [],
+    });
+  });
 });
