@@ -109,22 +109,27 @@ Team operations also enforce applicable constraints on membership, team capacity
 
 ### Team submissions
 
-All routes require authentication. Mutations require membership in the specified team. The two GET routes also allow a judge assigned to the same hackathon to read or download a finalised submission during active `EVALUATION`. `:teamId` is the team ID, and `:fileId` is the UUID of a file in that team's submission.
+All routes require authentication. Team members can read submission state, preview files, and download them in any phase. The GET routes also allow judges assigned to the same hackathon to access finalised submissions during active `EVALUATION`. `:teamId` is the team ID, and `:fileId` is the UUID of a file in that team's submission.
 
-| Method   | Path                                      | Success | Purpose                                                                |
-| -------- | ----------------------------------------- | ------- | ---------------------------------------------------------------------- |
-| `GET`    | `/teams/:teamId/submission`               | `200`   | Read submission status, files, limits, and blocked actions             |
-| `POST`   | `/teams/:teamId/submission/files`         | `201`   | Upload one file as the `file` field in a `multipart/form-data` request |
-| `GET`    | `/teams/:teamId/submission/files/:fileId` | `200`   | Download a file as an attachment                                       |
-| `DELETE` | `/teams/:teamId/submission/files/:fileId` | `200`   | Remove a file from the draft                                           |
-| `POST`   | `/teams/:teamId/submission/submit`        | `201`   | Submit the draft and record its submission time                        |
-| `POST`   | `/teams/:teamId/submission/unsubmit`      | `201`   | Reopen the draft and clear its submission time while keeping the files |
+| Method   | Path                                          | Success | Purpose                                                                |
+| -------- | --------------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `GET`    | `/teams/:teamId/submission`                   | `200`   | Read submission status, files, limits, and blocked actions             |
+| `POST`   | `/teams/:teamId/submission/files`             | `201`   | Upload one file in the multipart `file` field                          |
+| `GET`    | `/teams/:teamId/submission/files/:fileId`     | `200`   | Stream a file as an `application/octet-stream` attachment              |
+| `GET`    | `/teams/:teamId/submission/files/:fileId/url` | `200`   | Return a presigned storage URL as a raw string                         |
+| `DELETE` | `/teams/:teamId/submission/files/:fileId`     | `200`   | Remove a file from the draft                                           |
+| `POST`   | `/teams/:teamId/submission/submit`            | `201`   | Submit the draft and record its submission time                        |
+| `POST`   | `/teams/:teamId/submission/unsubmit`          | `201`   | Reopen the draft and clear its submission time while keeping the files |
 
-Members can view and download files in any phase. Upload, delete, submit, and unsubmit require the `IN_PROGRESS` phase and a team size within the hackathon's configured range. Submit requires at least one file and locks uploads and deletions until the team unsubmits. Uploads respect the configured file count and the lower of the hackathon's per-file size limit and the server upload limit.
+The signed URL expires after `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The URL response sets `Cache-Control: private, no-store`. The submission card and jury viewer use this URL for JPG, PNG, and PDF previews. They fetch TXT and CSV contents through the attachment endpoint and display the text or a table. The CSV preview displays up to 100 rows and 50 columns. DOCX and PPTX are available as downloads in the UI. The browser needs access to `MINIO_PUBLIC_ENDPOINT` for signed previews. The example Compose configuration uses `http://localhost:9000`.
 
-All successful requests except downloads return the current submission state. It includes `isSubmitted`, `submittedAt` (ISO timestamp or `null`), `files` (each with `id`, `name`, and `fileType`), `filesLimit`, and `fileMaxSize` in bytes. The `blocked` object gives a reason for each unavailable action (`upload`, `delete`, `submit`, or `unsubmit`), or `null` if the action is allowed.
+Upload, delete, submit, and unsubmit require team membership, the `IN_PROGRESS` phase, and a team size within the hackathon's configured range. Submit requires at least one file and locks uploads and deletions until the team unsubmits. Uploads respect the configured file count and the lower of the hackathon's per-file size limit and `MAX_FILE_UPLOAD_BYTES`.
 
-Common errors include `401` for missing or invalid authentication, `403` for unauthorised access, `404` for a missing team or file outside the team's submission, `409` for a blocked action, and `413` for an oversized upload.
+Uploads accept PDF, DOCX, PPTX, TXT, CSV, JPG/JPEG, and PNG. The browser and server check the extension, declared MIME type, and file contents. JPG, PNG, and PDF are checked by file signature. DOCX and PPTX are checked for the expected Office ZIP entries. TXT and CSV must be valid UTF-8 without zero bytes, and CSV must pass parsing. The submission card uploads multiple selections one at a time and shows progress for each file. The UI shows **Saving** once the request body has been sent and the server response is pending.
+
+Reading submission state and completing a mutation return the current submission state. It includes `isSubmitted`, `submittedAt` (ISO timestamp or `null`), `files` (each with `id`, `name`, and `fileType`), `filesLimit`, and `fileMaxSize` in bytes. The `blocked` object gives a reason for each unavailable action (`upload`, `delete`, `submit`, or `unsubmit`), or `null` if the action is allowed.
+
+Common errors include `400` for invalid route parameters or a missing or invalid upload, `401` for missing or invalid authentication, `403` for unauthorised access, `404` for a missing team or submission file, `409` for a blocked action, and `413` for an oversized upload.
 
 ### Jury, scoring and rankings
 
@@ -150,7 +155,7 @@ All routes require authentication. Management permissions mean hackathon `ORGANI
 - Evaluation uses the interval `startAt <= now < endAt`. Scores are integers from 0 to 10; partial updates are accepted, duplicate or foreign criterion IDs are rejected, and only finalised teams can be scored. Omitted comments preserve previous feedback; explicit null or whitespace-only comments clear it. Comments have a maximum length of 1,000 characters.
 - A judge's evaluation is complete only when at least one criterion exists and all criteria are scored. Rankings average the criterion scores of each complete evaluation, then average those judge averages equally. Partial evaluations are excluded. Round each team average to two decimal places before sorting by rounded average descending, then team ID ascending. Equal rounded averages share competition ranks (for example, `1, 1, 3`); the team ID only determines ordering within ties. Finalised teams without complete evaluations have null rank and average and appear last, ordered by ID.
 - `400` indicates invalid input, a disallowed phase or an ineligible submission; `401` missing authentication; `403` insufficient permissions; `404` missing hackathon, team, target user, judge membership or criterion as applicable; `409` duplicate membership or criterion title.
-- The hackathon details UI provides management controls before their respective cutoffs, judge evaluation during evaluation, management ranking previews during evaluation, and published rankings after evaluation ends. Submission viewing and downloads reuse the team submission GET endpoints above.
+- The hackathon details UI provides management controls before their respective cutoffs, judge evaluation during evaluation, management ranking previews during evaluation, and published rankings after evaluation ends. The jury viewer uses the team submission GET endpoints for submission state, file previews, and downloads.
 
 ### Chat history
 
@@ -220,6 +225,9 @@ The backend obtains the sender identity from the verified JWT rather than trusti
 | `GET`    | `/users/me/profile`           | Authenticated                                  | Read own profile                                             |
 | `POST`   | `/users/me/profile`           | Authenticated                                  | Create own profile                                           |
 | `PATCH`  | `/users/me/profile`           | Authenticated                                  | Update own profile                                           |
+| `GET`    | `/users/me/profile/avatar`    | Authenticated                                  | Stream the current user's avatar inline (`200`)              |
+| `POST`   | `/users/me/profile/avatar`    | Authenticated                                  | Upload or replace the avatar and return a signed URL (`201`) |
+| `DELETE` | `/users/me/profile/avatar`    | Authenticated                                  | Remove the avatar if present (`204`)                         |
 | `GET`    | `/users/:id/public`           | Authenticated                                  | Read approved public profile fields, including an avatar URL |
 | `GET`    | `/users/:id/public/avatar`    | Authenticated                                  | Stream the user's avatar for authenticated profile/search displays |
 | `GET`    | `/users/search?q=...`         | Authenticated                                  | Search up to 10 users by username; results include avatar URLs |
@@ -235,6 +243,8 @@ The backend obtains the sender identity from the verified JWT rather than trusti
 
 These skill-specific permissions are enforced in `SkillsService`, including the administrative override for editing another user's profile-skill associations.
 
+Avatar uploads take one JPG/JPEG or PNG in the multipart `file` field. The browser and server check the extension, declared MIME type, and image signature. A missing or invalid image returns `400`. An upload above `MAX_FILE_UPLOAD_BYTES` returns `413`. On success, the body is the raw presigned URL string, valid for `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The profile page shows upload progress and displays the current avatar through the authenticated GET endpoint. That endpoint returns `404` when the profile or avatar is missing. Profile responses include the nullable `avatarFileId` and `avatarUrl` fields.
+
 ## Frontend-to-API mapping
 
 | Frontend page                        | Main backend endpoints                                                                            |
@@ -245,7 +255,7 @@ These skill-specific permissions are enforced in `SkillsService`, including the 
 | `/hackathons/:id`                    | `GET /hackathons/:id`, `GET /hackathons/:id/current-phase`, membership, registration, own team, submission, jury, criteria, evaluation and ranking endpoints |
 | `/hackathons/:id/edit`               | `GET /hackathons/:id`, `PATCH /hackathons/:id`                                                    |
 | `/hackathons/:id/team`               | Team membership and `/teams/:teamId/submission` endpoints                                         |
-| `/profile`                           | `/users/me/profile` and `/skills` endpoints                                                       |
+| `/profile`                           | `/users/me/profile`, `/users/me/profile/avatar`, and `/skills` endpoints                          |
 | `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
 | `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |

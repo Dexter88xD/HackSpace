@@ -17,7 +17,11 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
-import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
+import {
+  FILE_URL_EXPIRATION_SECONDS,
+  FileManager,
+  MAX_FILE_UPLOAD_BYTES,
+} from './file-manager';
 import type { UploadFile } from './file-manager';
 import { StoredFile } from './entities/stored-file.entity';
 import { ALLOWED_FILE_TYPES } from './file-type';
@@ -39,6 +43,8 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     @InjectRepository(Team) private readonly teams: Repository<Team>,
     @InjectS3('public') private readonly publicS3: S3,
     @Inject(MAX_FILE_UPLOAD_BYTES) private readonly maxUploadBytes: number,
+    @Inject(FILE_URL_EXPIRATION_SECONDS)
+    private readonly urlExpirationSeconds: number,
   ) {
     super();
   }
@@ -97,7 +103,7 @@ export class S3FileManager extends FileManager implements OnModuleInit {
         Bucket: file.bucket,
         Key: file.storedName,
       }),
-      { expiresIn: 3600 },
+      { expiresIn: this.urlExpirationSeconds },
     );
   }
 

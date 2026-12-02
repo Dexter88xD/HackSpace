@@ -77,6 +77,7 @@ describe('S3FileManager', () => {
       teams as unknown as Repository<Team>,
       publicS3,
       maxUploadBytes,
+      120,
     );
   });
 
@@ -187,7 +188,7 @@ describe('S3FileManager', () => {
     expect(s3.deleteObject).toHaveBeenCalledTimes(1);
   });
 
-  it('signs the stored bucket and UUID for one hour', async () => {
+  it('signs the stored object key with the configured expiration', async () => {
     const stored = Object.assign(new StoredFile(), {
       id: '2813bd63-e537-427a-a129-d23f24ab5148',
       name: 'original.txt',
@@ -197,7 +198,7 @@ describe('S3FileManager', () => {
     const url = new URL(await manager.getFile(stored));
     expect(url.origin).toBe('http://localhost:9000');
     expect(url.pathname).toBe('/default/custom-object-key.txt');
-    expect(url.searchParams.get('X-Amz-Expires')).toBe('3600');
+    expect(url.searchParams.get('X-Amz-Expires')).toBe('120');
     expect(url.searchParams.get('X-Amz-Signature')).toBeTruthy();
     expect(files.save).not.toHaveBeenCalled();
     expect(s3.putObject).not.toHaveBeenCalled();

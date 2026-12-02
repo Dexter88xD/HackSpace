@@ -89,7 +89,7 @@ async function matchesFormat(file: File, format: UploadFormat, mimeType: string)
     case "TXT":
     case "CSV": {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (bytes.includes(0)) return false;
+      if (bytes.includes(0) || bytes.length <= 0) return false;
       const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
       return format === "TXT" || isCsv(text);
     }
