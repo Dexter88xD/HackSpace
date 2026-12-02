@@ -178,7 +178,7 @@ export class HackathonsService {
       userId,
     });
     query.andWhere('membership.hackRoleName = :role', {
-      role: HackRoleName.ORGANIZER,
+      role: filterQuery.role ?? HackRoleName.PARTICIPANT,
     });
     const pageNumber = filterQuery.page ?? 1;
     const pageLimit = filterQuery.limit ?? 12;

@@ -3,7 +3,7 @@ import { CalendarX } from "lucide-react";
 import { Link } from "react-router-dom";
 import { buttonVariants } from "@/components/ui/button";
 
-function HackathonTable({ hackathons, total }: HackathonTableProps) {
+function HackathonTable({ hackathons, total, canEdit }: HackathonTableProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="flex items-center justify-between border-b border-border px-6 py-4">
@@ -33,7 +33,12 @@ function HackathonTable({ hackathons, total }: HackathonTableProps) {
                 className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-4"
               >
                 <h3 className="break-words text-sm font-semibold text-foreground">
-                  {hackathon.title}
+                  <Link
+                    to={`/hackathons/${hackathon.id}`}
+                    className="hover:underline focus-visible:underline"
+                  >
+                    {hackathon.title}
+                  </Link>
                 </h3>
 
                 <dl className="space-y-2 text-sm">
@@ -67,18 +72,20 @@ function HackathonTable({ hackathons, total }: HackathonTableProps) {
                   </div>
                 </dl>
 
-                <Link
-                  to={`/hackathons/${hackathon.id}/edit`}
-                  state={{ returnTo: "/hackathons" }}
-                  className={buttonVariants({
-                    variant: "outline",
-                    size: "sm",
-                    className: "mt-auto w-full",
-                  })}
-                  aria-label={`Edit ${hackathon.title}`}
-                >
-                  Edit
-                </Link>
+                {canEdit && (
+                  <Link
+                    to={`/hackathons/${hackathon.id}/edit`}
+                    state={{ returnTo: "/hackathons" }}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                      className: "mt-auto w-full",
+                    })}
+                    aria-label={`Edit ${hackathon.title}`}
+                  >
+                    Edit
+                  </Link>
+                )}
               </article>
             ))}
           </div>
@@ -112,7 +119,12 @@ function HackathonTable({ hackathons, total }: HackathonTableProps) {
                     className="transition-colors hover:bg-muted/50"
                   >
                     <td className="px-6 py-4 font-medium text-foreground">
-                      {hackathon.title}
+                      <Link
+                        to={`/hackathons/${hackathon.id}`}
+                        className="hover:underline focus-visible:underline"
+                      >
+                        {hackathon.title}
+                      </Link>
                     </td>
                     <td className="px-6 py-4 text-muted-foreground">
                       {hackathon.organizationName}
@@ -132,17 +144,18 @@ function HackathonTable({ hackathons, total }: HackathonTableProps) {
                       })}
                     </td>
                     <td className="px-6 py-4">
-                      <Link
-                        to={`/hackathons/${hackathon.id}/edit`}
-                        state={{ returnTo: "/hackathons" }}
-                        className={buttonVariants({
-                          variant: "outline",
-                          size: "sm",
-                        })}
-                        aria-label={`Edit ${hackathon.title}`}
-                      >
-                        Edit
-                      </Link>
+                      {canEdit && (
+                        <Link
+                          to={`/hackathons/${hackathon.id}/edit`}
+                          state={{ returnTo: "/hackathons" }}
+                          className={buttonVariants({
+                            variant: "outline",
+                            size: "sm",
+                          })}
+                        >
+                          Edit
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}

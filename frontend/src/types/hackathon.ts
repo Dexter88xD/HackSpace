@@ -34,6 +34,7 @@ export type HackathonFiltersType = {
   sortBy?: HackathonSortField;
   sortOrder?: SortOrder;
   upcomingOnly?: boolean;
+  role?: HackathonRoleName;
 };
 
 export type Hackathon = {

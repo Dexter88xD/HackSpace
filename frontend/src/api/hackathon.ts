@@ -14,7 +14,7 @@ export const getHackathons = async (params?: HackathonFiltersType) => {
 };
 
 export const getMyHackathons = async (
-  params?: Pick<HackathonFiltersType, "page" | "limit">,
+  params?: Pick<HackathonFiltersType, "page" | "limit" | "role">,
 ) => {
   const response = await api.get<HackathonsResponse>("/hackathons/mine", {
     params,
@@ -50,3 +50,5 @@ export const hackathonUnregister = async (hackathonId: number) => {
   );
   return response.data;
 };
+
+
