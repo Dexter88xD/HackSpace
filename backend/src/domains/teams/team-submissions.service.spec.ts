@@ -1,14 +1,20 @@
-import { ConflictException, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { DataSource, EntityManager } from 'typeorm';
 import { HackathonPhase } from '../hackathons/entities/hackathon-phase.entity';
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
 import type { FileManager } from '../../shared/files/file-manager';
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
+import { FileBucket } from '../../shared/files/file-bucket';
 import { Team } from './entities/team.entity';
 import { TeamSubmission } from './entities/team-submission.entity';
 import { TeamSubmissionsService } from './team-submissions.service';
 
-describe('Team submission storage failures', () => {
+describe('TeamSubmissionsService', () => {
   const file = Object.assign(new StoredFile(), { id: 'test-file' });
   const upload = {
     buffer: Buffer.from('hello'),
@@ -29,6 +35,7 @@ describe('Team submission storage failures', () => {
   };
   let storage: {
     upload: jest.Mock;
+    getFile: jest.Mock;
     delete: jest.Mock;
     deleteObject: jest.Mock;
   };
@@ -71,7 +78,7 @@ describe('Team submission storage failures', () => {
     commit = jest.fn().mockResolvedValue(undefined);
     existsAfterTransaction = jest.fn().mockResolvedValue(false);
     const source = {
-      manager: { existsBy: existsAfterTransaction },
+      manager: { ...manager, existsBy: existsAfterTransaction },
       transaction: async (
         operation: (manager: EntityManager) => Promise<unknown>,
       ) => {
@@ -82,6 +89,7 @@ describe('Team submission storage failures', () => {
     };
     storage = {
       upload: jest.fn().mockResolvedValue(file),
+      getFile: jest.fn().mockResolvedValue('signed-url'),
       delete: jest.fn().mockResolvedValue(undefined),
       deleteObject: jest.fn().mockResolvedValue(undefined),
     };
@@ -89,6 +97,35 @@ describe('Team submission storage failures', () => {
       source as unknown as DataSource,
       storage as unknown as FileManager,
       32,
+    );
+  });
+
+  it('does not sign a file URL for a user without submission access', async () => {
+    await expect(service.getFileUrl(1, 5, file.id)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(storage.getFile).not.toHaveBeenCalled();
+  });
+
+  it('signs only files in the authorized team submission', async () => {
+    existsAfterTransaction.mockResolvedValue(true);
+    manager.find.mockResolvedValue([file]);
+
+    await expect(service.getFileUrl(1, 5, 'other-file')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(storage.getFile).not.toHaveBeenCalled();
+    await expect(service.getFileUrl(1, 5, file.id)).resolves.toBe('signed-url');
+    expect(storage.getFile).toHaveBeenCalledWith(file);
+    expect(manager.find).toHaveBeenCalledWith(
+      StoredFile,
+      expect.objectContaining({
+        where: {
+          team: { id: 1 },
+          hackathon: { id: 2 },
+          bucket: FileBucket.SUBMISSION,
+        },
+      }),
     );
   });
 

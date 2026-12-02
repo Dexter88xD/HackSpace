@@ -364,6 +364,62 @@ paths:
               schema: { $ref: "#/components/schemas/Profile" }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /users/me/profile/avatar:
+    get:
+      tags: [Profiles]
+      summary: Read the authenticated user's current avatar
+      responses:
+        "200":
+          description: Avatar image streamed inline
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+            Content-Disposition:
+              schema: { type: string, example: inline }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "401": { description: Authentication required }
+        "404": { description: Profile or avatar not found }
+    post:
+      tags: [Profiles]
+      summary: Upload or replace the authenticated user's avatar
+      description: >-
+        Accepts JPG/JPEG or PNG with a matching filename extension, declared MIME
+        type, and image signature. The file can be up to MAX_FILE_UPLOAD_BYTES.
+        An initial upload creates a profile if needed.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: "image/jpeg, image/png"
+      responses:
+        "201":
+          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          content:
+            text/html:
+              schema: { type: string, format: uri }
+        "400": { description: Missing file or invalid image extension, MIME type, or contents }
+        "401": { description: Authentication required }
+        "404": { description: User or profile not found }
+        "413": { description: File exceeds the server upload limit }
+    delete:
+      tags: [Profiles]
+      summary: Remove the authenticated user's avatar
+      responses:
+        "204": { description: Avatar removed or already absent }
+        "401": { description: Authentication required }
   /users/{id}/public:
     get:
       tags: [Profiles]
@@ -1062,6 +1118,51 @@ paths:
           description: Submission access denied
         "404":
           description: Team not found
+  /teams/{teamId}/submission/files:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Teams]
+      summary: Upload a file to the team's draft submission
+      description: >-
+        Requires team membership, active IN_PROGRESS, a team size within the configured range,
+        an unfinalised submission, and space under the file count limit. Each file can be up to
+        the lower of the hackathon's fileMaxSize and MAX_FILE_UPLOAD_BYTES.
+        The server checks the extension, declared MIME type, and contents. JPG/JPEG, PNG, and PDF
+        must match their file signatures. DOCX and PPTX must contain the expected Office ZIP entries.
+        TXT and CSV must be valid UTF-8 without zero bytes, and CSV must also pass parsing.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: >-
+                  application/pdf,
+                  application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+                  application/vnd.openxmlformats-officedocument.presentationml.presentation,
+                  text/plain, text/csv, application/csv, image/jpeg, image/png
+      responses:
+        "201":
+          description: Updated submission state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JuryReadableSubmission" }
+        "400": { description: Invalid team ID or missing or invalid file }
+        "401": { description: Authentication required }
+        "403": { description: The caller is not a member of the team }
+        "404": { description: Team not found }
+        "409": { description: Upload blocked by phase, team size, submission status, or file count limit }
+        "413": { description: File exceeds the effective upload limit }
   /teams/{teamId}/submission/files/{fileId}:
     parameters:
       - in: path
@@ -1085,18 +1186,57 @@ paths:
         Judge access is read-only.
       responses:
         "200":
-          description: Submission file
+          description: Submission file streamed as an attachment
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+            Content-Disposition:
+              description: Attachment with the UTF-8 encoded original filename in filename*
+              schema: { type: string, example: "attachment; filename*=UTF-8''project.pdf" }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
           content:
             application/octet-stream:
               schema:
                 type: string
                 format: binary
+        "400": { description: Invalid team or file ID }
         "401":
           description: Authentication required
         "403":
           description: Submission access denied
         "404":
           description: Team or file not found
+  /teams/{teamId}/submission/files/{fileId}/url:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema: { type: integer, minimum: 1 }
+      - in: path
+        name: fileId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Teams]
+      summary: Get a presigned URL for a submission file
+      description: >-
+        Team members can request a URL in any phase. Judges assigned to the same hackathon can
+        request a URL for a finalised submission during active EVALUATION. The URL gives its holder
+        direct read access to the file in storage until expiry.
+      responses:
+        "200":
+          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            text/html:
+              schema: { type: string, format: uri }
+        "400": { description: Invalid team or file ID }
+        "401": { description: Authentication required }
+        "403": { description: Submission access denied }
+        "404": { description: Team or submission file not found }
 components:
   securitySchemes:
     accessToken:
@@ -1200,19 +1340,19 @@ components:
     ProfileInput:
       type: object
       additionalProperties: false
-      description: All properties optional; avatarUrl accepts a valid URL when supplied.
+      description: All properties are optional. Use the avatar endpoint to upload an image.
       properties:
         bio: { type: string, maxLength: 500 }
-        avatarUrl: { type: string, format: uri }
         organizationName: { type: string, maxLength: 100 }
         major: { type: string, maxLength: 100 }
     Profile:
       type: object
-      required: [id, bio, avatarUrl, organizationName, major]
+      required: [id, bio, avatarUrl, avatarFileId, organizationName, major]
       properties:
         id: { type: integer }
         bio: { type: string, nullable: true }
         avatarUrl: { type: string, format: uri, nullable: true }
+        avatarFileId: { type: string, format: uuid, nullable: true }
         organizationName: { type: string, nullable: true }
         major: { type: string, nullable: true }
     PublicProfile:

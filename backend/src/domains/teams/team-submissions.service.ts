@@ -310,4 +310,15 @@ export class TeamSubmissionsService {
       return this.state(context);
     });
   }
+
+  async getFileUrl(teamId: number, userId: number, fileId: string) {
+    const { files } = await this.load(
+      this.dataSource.manager,
+      teamId,
+      userId,
+      false,
+      true,
+    );
+    return this.storage.getFile(this.findFile(files, fileId));
+  }
 }

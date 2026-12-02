@@ -3,11 +3,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { deleteAvatar, uploadAvatar } from "@/api/profile";
 import { Card, CardContent } from "@/components/ui/card";
+import { FileUploadProgress } from "@/components/file/FileUploadProgress";
 import type { User } from "@/types/user";
 import type { Profile } from "@/types/profile";
 import { Button } from "../ui/button";
 import { ArrowUpIcon, LoaderCircle, Trash2 } from "lucide-react";
 import { FileUpload, FileUploadTrigger } from "@/components/ui/file-upload";
+import { UploadValidationError } from "@/lib/upload-file-validation";
 
 type ProfileHeaderProps = {
   user: User;
@@ -25,6 +27,7 @@ export function ProfileHeader({
 }: ProfileHeaderProps) {
   const queryClient = useQueryClient();
   const [files, setFiles] = useState<File[]>([]);
+  const [uploadPercent, setUploadPercent] = useState<number>();
   const [error, setError] = useState("");
   const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   // Use the application's cookie-authenticated endpoint so displaying an avatar
@@ -33,7 +36,7 @@ export function ProfileHeader({
     ? `/api/users/me/profile/avatar?file=${encodeURIComponent(avatarFileId ?? "current")}`
     : null;
   const uploadMutation = useMutation({
-    mutationFn: uploadAvatar,
+    mutationFn: (file: File) => uploadAvatar(file, setUploadPercent),
     onMutate: async () => {
       setError("");
       await queryClient.cancelQueries({ queryKey: ["profile", "me"] });
@@ -45,6 +48,10 @@ export function ProfileHeader({
       await queryClient.invalidateQueries({ queryKey: ["profile", "me"] });
     },
     onError: (uploadError) => {
+      if (uploadError instanceof UploadValidationError) {
+        setError(uploadError.message);
+        return;
+      }
       const message = axios.isAxiosError<{ message?: string | string[] }>(
         uploadError,
       )
@@ -58,7 +65,10 @@ export function ProfileHeader({
             : message || "Failed to upload avatar. Please try again.",
       );
     },
-    onSettled: () => setFiles([]),
+    onSettled: () => {
+      setFiles([]);
+      setUploadPercent(undefined);
+    },
   });
 
   const deleteMutation = useMutation({
@@ -129,6 +139,12 @@ export function ProfileHeader({
               )}
             </FileUploadTrigger>
           </FileUpload>
+          {uploadMutation.isPending && uploadMutation.variables && (
+            <FileUploadProgress
+              name={uploadMutation.variables.name}
+              percent={uploadPercent}
+            />
+          )}
           {avatarUrl && (
             <Button
               type="button"
