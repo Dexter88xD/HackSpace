@@ -18,7 +18,7 @@ const officeDocumentParts = {
 const maxOfficeEntries = 10_000;
 
 function decodeText(buffer: Buffer): string | null {
-  if (buffer.includes(0)) return null;
+  if (buffer.includes(0) || buffer.length <= 0) return null;
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
   } catch {
