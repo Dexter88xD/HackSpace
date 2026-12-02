@@ -15,7 +15,7 @@ import { User } from '../users/entities/user.entity';
 
 import { FriendResponseDto } from './dto/friend-response.dto';
 import { FriendRequestResponseDto } from './dto/friend-request-response.dto';
-import { PresenceService } from '../chat/presence.service';
+import { PresenceService } from '../presence/presence.service';
 import { ChatRoomType } from '../chat/entities/chat-room.entity';
 import { ChatMember } from '../chat/entities/chat-member.entity';
 import { ChatGateway } from '../chat/chat.gateway';
@@ -25,7 +25,6 @@ export class FriendshipsService {
   constructor(
     @Inject(forwardRef(() => ChatGateway))
     private readonly chatGateway: ChatGateway,
-    @Inject(forwardRef(() => PresenceService))
     private readonly presenceService: PresenceService,
     @InjectRepository(Friendship)
     private readonly friendshipRepository: Repository<Friendship>,

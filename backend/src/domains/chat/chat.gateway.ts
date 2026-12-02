@@ -26,7 +26,9 @@ import { MessageDto } from './dto/message.dto';
 import { ChatService } from './chat.service';
 import { LeaveRoomDto } from './dto/leave-room.dto';
 import { Message } from './entities/message.entity';
-import { PresenceService } from './presence.service';
+import { PresenceService } from '../presence/presence.service';
+import { FriendshipsService } from '../friendships/friendships.service';
+import { forwardRef, Inject } from '@nestjs/common';
 
 @WebSocketGateway({
   namespace: '/chat',
@@ -42,6 +44,8 @@ export class ChatGateway
     private readonly jwtService: JwtService,
     private readonly chatService: ChatService,
     private readonly presenceService: PresenceService,
+    @Inject(forwardRef(() => FriendshipsService))
+    private readonly friendshipsService: FriendshipsService,
     @InjectRepository(ChatMember)
     private readonly chatMembershipRepository: Repository<ChatMember>,
   ) {}
@@ -76,19 +80,44 @@ export class ChatGateway
     });
   }
 
-  handleConnection(client: AuthenticatedSocket) {
+  async handleConnection(client: AuthenticatedSocket) {
     const userId = client.data.user?.sub;
+
+    if (!userId) return;
+
     const isConnected = this.presenceService.addConnection(userId, client.id);
-    if (isConnected) client.broadcast.emit('user-online', { userId });
+    await client.join(`presence:${userId}`);
+
+    if (isConnected) {
+      const friendIds = (await this.friendshipsService.getFriends(userId)).map(
+        (friend) => friend.user.id,
+      );
+
+      for (const id of friendIds) {
+        this.server.to(`presence:${id}`).emit('user-online', { userId });
+      }
+    }
   }
 
-  handleDisconnect(client: AuthenticatedSocket) {
+  async handleDisconnect(client: AuthenticatedSocket) {
     const userId = client.data.user?.sub;
+
+    if (!userId) return;
+
     const isDisconnected = this.presenceService.removeConnection(
       userId,
       client.id,
     );
-    if (isDisconnected) client.broadcast.emit('user-offline', { userId });
+
+    if (isDisconnected) {
+      const friendIds = (await this.friendshipsService.getFriends(userId)).map(
+        (friend) => friend.user.id,
+      );
+
+      for (const id of friendIds) {
+        this.server.to(`presence:${id}`).emit('user-offline', { userId });
+      }
+    }
   }
 
   @SubscribeMessage('join-chat')
