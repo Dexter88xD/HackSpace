@@ -171,6 +171,9 @@ export class HackathonsService {
   }
 
   async findMine(userId: number, filterQuery: HackathonFiltersDto) {
+    if (!filterQuery.role) {
+      throw new BadRequestException('The role query parameter is required');
+    }
     const query = this.hackathonRepository
       .createQueryBuilder('hackathon')
       .innerJoin('hackathon.hackathonUsers', 'membership');
@@ -178,7 +181,7 @@ export class HackathonsService {
       userId,
     });
     query.andWhere('membership.hackRoleName = :role', {
-      role: filterQuery.role ?? HackRoleName.PARTICIPANT,
+      role: filterQuery.role,
     });
     const pageNumber = filterQuery.page ?? 1;
     const pageLimit = filterQuery.limit ?? 12;

@@ -87,12 +87,6 @@ function HackathonManagement() {
     JURY: judgingCount.data?.total,
     ORGANIZER: organizingCount.data?.total,
   };
-
-
-  console.log("Selected category:", selectedCategory);
-  console.log("User role:", userRole);
-  console.log("Hackathons response:", data);
-  console.log("Query error:", isError);
   
   return (
     <section className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -104,7 +98,7 @@ function HackathonManagement() {
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             {userRole === "ROLE_ADMIN"
               ? "Create and manage all hackathons across the platform."
-              : "Create and manage hackathons you organize."}
+              : "View hackathons you participate in, judge or organise."}
           </p>
         </div>
 
@@ -161,7 +155,7 @@ function HackathonManagement() {
           hackathons={data?.data ?? []}
           total={data?.total ?? 0}
           canEdit={
-            selectedCategory === HackathonRoleName.ORGANIZER || (isAdmin && selectedCategory === "ALL")
+            selectedCategory === HackathonRoleName.ORGANIZER || isAdmin
           }
         />
       )}

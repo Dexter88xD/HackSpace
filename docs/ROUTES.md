@@ -14,7 +14,7 @@ The following paths are defined in `frontend/src/App.tsx`.
 | ---------------------- | -------------------- | ------------- | ------------------------------------------------------------------------------- |
 | `/`                    | Landing / Home       | Public        | Public landing for guests; personalised home for authenticated users; session loading/error states |
 | `/hackathon-explorer`  | Hackathon Explorer   | Authenticated | Discover, search and filter hackathons                                          |
-| `/hackathons`          | Hackathon Management | Authenticated | Administrators see all hackathons; regular users see hackathons they organise   |
+| `/hackathons` | My Hackathons | Authenticated | Participating, Judging and Organising tabs with counts; admin-only All Hackathons tab; URL-based category and pagination |
 | `/hackathons/new`      | Create Hackathon     | Authenticated | Create a hackathon with team and file settings; not restricted to `ROLE_ADMIN`                              |
 | `/hackathons/:id` | Hackathon Details | Authenticated | Show lifecycle timeline, phase-specific actions, submissions, jury and rankings; edit controls use `canEdit` |
 | `/hackathons/:id/edit` | Edit Hackathon       | Authenticated | Edit hackathon details and settings; organiser or platform administrator only |
@@ -68,7 +68,7 @@ Paths below are listed relative to the backend `/api` prefix. Through the normal
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/hackathons` | Authenticated | List, filter and sort hackathons; supports `upcomingOnly=true` for events whose start time is strictly in the future |
-| `GET` | `/hackathons/mine` | Authenticated | List hackathons where the user is an `ORGANIZER` |
+| `GET` | `/hackathons/mine` | Authenticated | List the current user's hackathons; requires `role=PARTICIPANT`, `JURY` or `ORGANIZER`;  returns 400 if omitted. |
 | `GET` | `/hackathons/:id` | Authenticated | Retrieve details, settings, and the `canEdit` flag |
 | `GET` | `/hackathons/:id/current-phase` | Authenticated | Get the current hackathon phase |
 | `POST` | `/hackathons` | Authenticated | Create a hackathon with default/custom settings; creator becomes `ORGANIZER` |
@@ -237,10 +237,10 @@ These skill-specific permissions are enforced in `SkillsService`, including the 
 | Frontend page                        | Main backend endpoints                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `/hackathon-explorer`                | `GET /hackathons`, `GET /hackathons/:id`                                                          |
-| `/hackathons`                        | `GET /hackathons` (admin), `GET /hackathons/mine` (regular user)                                  |
+| `/hackathons` | `GET /hackathons/mine?role=...`, `GET /hackathons` (admin All category) |                             |
 | `/hackathons/new`                    | `POST /hackathons`                                                                                |
 | `/hackathons/:id`                    | `GET /hackathons/:id`, `GET /hackathons/:id/current-phase`, membership, registration, own team, submission, jury, criteria, evaluation and ranking endpoints |
-| `/hackathons/:id/edit`               | `GET /hackathons/:id`, `PATCH /hackathons/:id`                                                    |
+| `/hackathons` | `GET /hackathons/mine?role=...`, `GET /hackathons` (admin All category) |                        |
 | `/hackathons/:id/team`               | Team membership and `/teams/:teamId/submission` endpoints                                         |
 | `/profile`                           | `/users/me/profile` and `/skills` endpoints                                                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
