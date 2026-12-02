@@ -336,7 +336,6 @@ export class FriendshipsService {
         id: request.requester.id,
         username: request.requester.username,
       },
-      isOnline: this.presenceService.isOnline(request.requester.id),
       createdAt: request.createdAt,
     }));
   }
@@ -358,7 +357,6 @@ export class FriendshipsService {
         id: request.addressee.id,
         username: request.addressee.username,
       },
-      isOnline: this.presenceService.isOnline(request.addressee.id),
       createdAt: request.createdAt,
     }));
   }

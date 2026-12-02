@@ -65,17 +65,17 @@ Paths below are listed relative to the backend `/api` prefix. Through the normal
 
 ### Hackathons
 
-| Method   | Path                            | Access                                     | Purpose                                                                         |
-| -------- | ------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------- |
-| `GET`    | `/hackathons`                   | Authenticated                              | List and filter hackathons                                                      |
-| `GET`    | `/hackathons/mine`              | Authenticated                              | List hackathons where the user is an `ORGANIZER`                                |
-| `GET`    | `/hackathons/:id`               | Authenticated                              | Retrieve details, settings, and the `canEdit` flag                              |
-| `GET`    | `/hackathons/:id/current-phase` | Authenticated                              | Get the current hackathon phase                                                 |
-| `POST`   | `/hackathons`                   | Authenticated                              | Create a hackathon with default/custom settings; creator becomes `ORGANIZER`    |
-| `PATCH`  | `/hackathons/:id`               | `ORGANIZER` or `ROLE_ADMIN`                | Edit details/settings; `409` if proposed maximum is below an existing team size |
-| `POST`   | `/hackathons/:id/register`      | Authenticated; phase and membership checks | Register to participate                                                         |
-| `DELETE` | `/hackathons/:id/unregister`    | Authenticated participant; active registration           | Unregister from a hackathon                                                     |
-| `GET`    | `/hackathons/:id/membership`    | Authenticated                              | Get the current user's hackathon membership                                     |
+| Method | Path | Access | Purpose |
+| --- | --- | --- | --- |
+| `GET` | `/hackathons` | Authenticated | List, filter and sort hackathons; supports `upcomingOnly=true` for events whose start time is strictly in the future |
+| `GET` | `/hackathons/mine` | Authenticated | List hackathons where the user is an `ORGANIZER` |
+| `GET` | `/hackathons/:id` | Authenticated | Retrieve details, settings, and the `canEdit` flag |
+| `GET` | `/hackathons/:id/current-phase` | Authenticated | Get the current hackathon phase |
+| `POST` | `/hackathons` | Authenticated | Create a hackathon with default/custom settings; creator becomes `ORGANIZER` |
+| `PATCH` | `/hackathons/:id` | `ORGANIZER` or `ROLE_ADMIN` | Edit details/settings; `409` if proposed maximum is below an existing team size |
+| `POST` | `/hackathons/:id/register` | Authenticated; phase and membership checks | Register to participate |
+| `DELETE` | `/hackathons/:id/unregister` | Authenticated participant; active registration | Unregister from a hackathon |
+| `GET` | `/hackathons/:id/membership` | Authenticated | Get the current user's hackathon membership |
 
 Hackathon settings use camelCase in JSON: `minTeamMembers`, `maxTeamMembers`,
 `filesLimit`, and `fileMaxSize` (bytes). Defaults are 1, 5, 1, and 10485760
@@ -228,6 +228,9 @@ Presence tracks multiple simultaneous sockets per user and emits online/offline 
 | `GET`    | `/users/me/profile`           | Authenticated                                  | Read own profile                                             |
 | `POST`   | `/users/me/profile`           | Authenticated                                  | Create own profile                                           |
 | `PATCH`  | `/users/me/profile`           | Authenticated                                  | Update own profile                                           |
+| `GET`    | `/users/:id/public`           | Authenticated                                  | Read approved public profile fields, including an avatar URL |
+| `GET`    | `/users/:id/public/avatar`    | Authenticated                                  | Stream the user's avatar for authenticated profile/search displays |
+| `GET`    | `/users/search?q=...`         | Authenticated                                  | Search up to 10 users by username; results include avatar URLs |
 | `GET`    | `/skills`                     | Authenticated                                  | List skills                                                  |
 | `GET`    | `/skills/by-name`             | Authenticated                                  | Look up a skill by name                                      |
 | `POST`   | `/skills`                     | Authenticated; profile ownership if applicable | Find/create skill and optionally associate it with a profile |
@@ -251,6 +254,8 @@ These skill-specific permissions are enforced in `SkillsService`, including the 
 | `/hackathons/:id/edit`               | `GET /hackathons/:id`, `PATCH /hackathons/:id`                                                    |
 | `/hackathons/:id/team`               | Team membership and `/teams/:teamId/submission` endpoints                                         |
 | `/profile`                           | `/users/me/profile` and `/skills` endpoints                                                       |
+| `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
+| `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
 
 ## Local development tools
