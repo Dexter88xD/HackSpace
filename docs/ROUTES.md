@@ -23,7 +23,7 @@ The following paths are defined in `frontend/src/App.tsx`.
 | `/login`               | Login                | Public        | Password sign-in and OAuth initiation                                           |
 | `/register`            | Register             | Public        | Account registration                                                            |
 | `/verify-otp`          | OTP Verification     | Public        | Email verification                                                              |
-| `/admin/users`         | User Administration  | `ROLE_ADMIN`  | List users, grant or remove the administrator role and delete users; link shown to admins only |
+| `/admin/users`         | User Administration  | `ROLE_ADMIN`  | Search and list users, edit username and full name, grant or remove the administrator role and delete users; link shown to admins only |
 
 Frontend `ProtectedRoute` verifies authentication using `GET /api/auth/me`; access controls in the UI do **not** replace backend permission checks.
 
@@ -261,7 +261,7 @@ These skill-specific permissions are enforced in `SkillsService`, including the 
 | `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
 | `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
-| `/admin/users`                       | `GET /admin/users`, `PATCH /admin/users/:id/role`, `DELETE /admin/users/:id`                      |
+| `/admin/users`                       | `GET /admin/users`, `PATCH /admin/users/:id`, `PATCH /admin/users/:id/role`, `DELETE /admin/users/:id` |
 
 ## Local development tools
 

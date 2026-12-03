@@ -1,13 +1,21 @@
-import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import axios from "axios";
 import {
   deleteUser,
   getAdminUsers,
+  updateUser,
   updateUserRole,
   type AdminUser,
 } from "@/api/admin";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,12 +42,43 @@ type PendingAction = { user: AdminUser; type: "role" | "delete" };
 export default function AdminUsers() {
   const [page, setPage] = useState(1);
   const [pending, setPending] = useState<PendingAction | null>(null);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  // A copy of the user being edited; the dialog's inputs change it directly.
+  const [editing, setEditing] = useState<AdminUser | null>(null);
   const limit = 20;
   const queryClient = useQueryClient();
 
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+      // A new search has its own pages, so start from the first one.
+      setPage(1);
+    }, 350);
+
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const usersQuery = useQuery({
-    queryKey: ["admin-users", { page, limit }],
-    queryFn: () => getAdminUsers({ page, limit }),
+    queryKey: ["admin-users", { page, limit, search: debouncedSearch }],
+    queryFn: () =>
+      getAdminUsers({ page, limit, search: debouncedSearch || undefined }),
+    placeholderData: keepPreviousData,
+  });
+
+  // "me" too, in case admins changed or deleted their own account.
+  const refreshUsers = () => {
+    void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+    void queryClient.invalidateQueries({ queryKey: ["me"] });
+  };
+
+  const editMutation = useMutation({
+    mutationFn: ({ id, username, fullName }: AdminUser) =>
+      updateUser(id, { username: username.trim(), fullName: fullName.trim() }),
+    onSuccess: () => {
+      setEditing(null);
+      refreshUsers();
+    },
   });
 
   const actionMutation = useMutation({
@@ -52,9 +91,7 @@ export default function AdminUsers() {
     },
     onSuccess: () => {
       setPending(null);
-      // "me" too, in case admins changed or deleted their own account.
-      void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
-      void queryClient.invalidateQueries({ queryKey: ["me"] });
+      refreshUsers();
     },
   });
 
@@ -93,9 +130,20 @@ export default function AdminUsers() {
           User Administration
         </h1>
         <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-          View platform users, manage administrator access and delete accounts.
+          View platform users, edit their details, manage administrator access
+          and delete accounts.
         </p>
       </div>
+
+      <Input
+        type="search"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        placeholder="Search by username, name or email..."
+        aria-label="Search users"
+        maxLength={100}
+        className="max-w-md"
+      />
 
       {usersQuery.isPending ? (
         <p className="text-muted-foreground">Loading users...</p>
@@ -130,6 +178,16 @@ export default function AdminUsers() {
               </tr>
             </thead>
             <tbody>
+              {usersQuery.data.data.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-6 py-8 text-center text-muted-foreground"
+                  >
+                    No users found.
+                  </td>
+                </tr>
+              )}
               {usersQuery.data.data.map((user) => (
                 <tr
                   key={user.id}
@@ -142,6 +200,16 @@ export default function AdminUsers() {
                     {user.role === "ROLE_ADMIN" ? "Admin" : "User"}
                   </td>
                   <td className="space-x-2 px-6 py-3 text-right whitespace-nowrap">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        editMutation.reset();
+                        setEditing(user);
+                      }}
+                    >
+                      Edit
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -200,6 +268,61 @@ export default function AdminUsers() {
               {actionMutation.isPending ? "Saving..." : dialog.confirm}
             </AlertDialogAction>
           </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={!!editing}
+        onOpenChange={(open) => !open && setEditing(null)}
+      >
+        <AlertDialogContent>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (editing) editMutation.mutate(editing);
+            }}
+            className="space-y-4"
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>Edit user</AlertDialogTitle>
+              <AlertDialogDescription>
+                Change the user's username or full name.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {(
+              [
+                ["username", "Username"],
+                ["fullName", "Full name"],
+              ] as const
+            ).map(([field, label]) => (
+              <div key={field} className="space-y-2">
+                <Label htmlFor={`edit-${field}`}>{label}</Label>
+                <Input
+                  id={`edit-${field}`}
+                  value={editing?.[field] ?? ""}
+                  onChange={(event) =>
+                    editing &&
+                    setEditing({ ...editing, [field]: event.target.value })
+                  }
+                  required
+                />
+              </div>
+            ))}
+            {editMutation.isError && (
+              <p role="alert" className="text-sm text-destructive">
+                {getErrorMessage(
+                  editMutation.error,
+                  "Couldn't update the user. Please try again.",
+                )}
+              </p>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
+              <AlertDialogAction type="submit" disabled={editMutation.isPending}>
+                {editMutation.isPending ? "Saving..." : "Save"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </form>
         </AlertDialogContent>
       </AlertDialog>
     </section>

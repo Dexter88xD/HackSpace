@@ -20,8 +20,17 @@ export interface AdminUsersPage {
 export async function getAdminUsers(params: {
   page: number;
   limit: number;
+  search?: string;
 }): Promise<AdminUsersPage> {
   const response = await api.get<AdminUsersPage>("/admin/users", { params });
+  return response.data;
+}
+
+export async function updateUser(
+  userId: number,
+  data: { username: string; fullName: string },
+): Promise<AdminUser> {
+  const response = await api.patch<AdminUser>(`/admin/users/${userId}`, data);
   return response.data;
 }
 
