@@ -20,14 +20,17 @@ function CreateHackathon() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["management-hackathons"],
+          queryKey: ["my-hackathons"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["hackathon-count"],
         }),
         queryClient.invalidateQueries({
           queryKey: ["hackathons"],
         }),
       ]);
 
-      navigate("/hackathons");
+      navigate("/hackathons?category=ORGANIZER");
     },
   });
 

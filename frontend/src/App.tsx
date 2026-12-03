@@ -74,7 +74,7 @@ function App() {
               <ProtectedRoute>
                 <HackathonTeam
                   isConnected={isConnected}
-                  connectionError={connectionError}
+                  connectionError={connectionError}               
                 />
               </ProtectedRoute>
             }
@@ -103,6 +103,7 @@ function App() {
             element={
               <ProtectedRoute>
                 <Friends
+                 
                   isConnected={isConnected}
                   connectionError={connectionError}
                 />

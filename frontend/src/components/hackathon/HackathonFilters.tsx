@@ -23,6 +23,15 @@ import React, { useState } from "react";
 import { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 
+const phaseOptions = {
+  All: "All Phases",
+  [HackathonPhaseName.LAUNCH]: "Launch",
+  [HackathonPhaseName.REGISTRATION]: "Registration",
+  [HackathonPhaseName.IN_PROGRESS]: "In progress",
+  [HackathonPhaseName.EVALUATION]: "Evaluation",
+  [HackathonPhaseName.FINISHED]: "Finished",
+};
+
 const sortOptions: Record<
   string,
   {
@@ -124,21 +133,17 @@ export default function HackathonFilters({
         }}
       >
         <SelectTrigger className="w-full min-w-0">
-          <SelectValue placeholder="Phase" />
+          <SelectValue placeholder="Phase">
+            {phaseOptions[phase ?? "All"]}
+          </SelectValue>
         </SelectTrigger>
+
         <SelectContent>
-          <SelectItem value="All">All Phases</SelectItem>
-          <SelectItem value={HackathonPhaseName.LAUNCH}>Launch</SelectItem>
-          <SelectItem value={HackathonPhaseName.REGISTRATION}>
-            Registration
-          </SelectItem>
-          <SelectItem value={HackathonPhaseName.IN_PROGRESS}>
-            In progress
-          </SelectItem>
-          <SelectItem value={HackathonPhaseName.EVALUATION}>
-            Evaluation
-          </SelectItem>
-          <SelectItem value={HackathonPhaseName.FINISHED}>Finished</SelectItem>
+          {Object.entries(phaseOptions).map(([value, label]) => (
+            <SelectItem key={value} value={value}>
+              {label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
 

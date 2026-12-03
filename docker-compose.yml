@@ -49,6 +49,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MAX_FILE_UPLOAD_BYTES: ${MAX_FILE_UPLOAD_BYTES:-10485760}
+      FILE_URL_EXPIRATION_SECONDS: ${FILE_URL_EXPIRATION_SECONDS:-3600}
       SEED_DEV_DATA: ${SEED_DEV_DATA:-false}
       SEED_EXPECTED_DB: ${SEED_EXPECTED_DB:-transcendence}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
@@ -119,6 +120,8 @@ services:
       MINIO_BROWSER_REDIRECT_URL: https://${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}:8443
     volumes:
       - minio_data:/data
+    ports:
+      - 127.0.0.1:9000:9000 # S3 api
     healthcheck:
       test:
         - CMD-SHELL

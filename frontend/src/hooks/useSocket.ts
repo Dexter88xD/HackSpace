@@ -8,6 +8,7 @@ export function useSocket(userId: number | undefined) {
   useEffect(() => {
     if(!userId) return;
   
+  
     function onConnect() {
       setIsConnected(true);
       setConnectionError(null);
