@@ -1,12 +1,12 @@
 import { socket } from "@/api/socket";
 import { useEffect, useState } from "react";
 
-export function useSocket(enabled: boolean) {
+export function useSocket(userId: number | undefined) {
   const [isConnected, setIsConnected] = useState(socket.connected);
   const [connectionError, setConnectionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if(!enabled) return;
+    if(!userId) return;
   
     function onConnect() {
       setIsConnected(true);
@@ -36,7 +36,7 @@ export function useSocket(enabled: boolean) {
       setIsConnected(false);
       setConnectionError(null);
     };
-  }, [enabled]);
+  }, [userId]);
 
   return { socket, isConnected, connectionError};
 }

@@ -26,8 +26,8 @@ function App() {
     retry: false,
   });
 
-  const isAuthenticated = !!user;
-  const { isConnected, connectionError } = useSocket(isAuthenticated);
+  
+  const { isConnected, connectionError } = useSocket(user?.id);
   usePresence();
   return (
     <BrowserRouter>
