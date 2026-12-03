@@ -79,38 +79,11 @@ export default function Friends({
 }) {
   const [activeTab, setActiveTab] = useState<Tab>("friends");
   const [searchParams, setSearchParams] = useSearchParams();
-  const [isChatOpen, setIsChatOpen] = useState(
-    Number(searchParams.get("chatRoomId")) > 0,
-  );
+  const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
   const chatRoomId = Number(searchParams.get("chatRoomId")) || 0;
   const chatTitle = searchParams.get("chatTitle") ?? "Chat";
 
   const queryClient = useQueryClient();
-  // useEffect(() => {
-  //   if (!socket) return;
-  //   function handleUserOnline(data: { userId: number }) {
-  //     queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-  //       oldData?.map((item) =>
-  //         item.user.id === data.userId ? { ...item, isOnline: true } : item,
-  //       ),
-  //     );
-  //   }
-
-  //   function handleUserOffline(data: { userId: number }) {
-  //     queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-  //       oldData?.map((item) =>
-  //         item.user.id === data.userId ? { ...item, isOnline: false } : item,
-  //       ),
-  //     );
-  //   }
-  //   socket.on("user-online", handleUserOnline);
-  //   socket.on("user-offline", handleUserOffline);
-
-  //   return () => {
-  //     socket.off("user-online", handleUserOnline);
-  //     socket.off("user-offline", handleUserOffline);
-  //   };
-  // }, [queryClient]);
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],
@@ -177,7 +150,6 @@ export default function Friends({
         chatRoomId: String(data.chatRoomId),
         chatTitle: username,
       });
-      setIsChatOpen(true);
     },
   });
 
@@ -195,7 +167,7 @@ export default function Friends({
     actionMutation.mutate({ action, friendshipId });
   }
 
-  if (isChatOpen && chatRoomId !== 0 && currentUser) {
+  if (isChatOpen && currentUser) {
     return (
       <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
