@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
@@ -68,6 +69,15 @@ export class HackathonsController {
       updateHackathonDto,
       req.user.userId,
     );
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    return this.hackathonsService.remove(id, req.user.userId);
   }
 
   // Hackathon Registration

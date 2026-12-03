@@ -8,6 +8,7 @@ import { HackathonsController } from './hackathons.controller';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
 import { HackathonUser } from './entities/hackathon-user.entity';
+import { FilesModule } from '../../shared/files/files.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { HackathonUser } from './entities/hackathon-user.entity';
       User,
     ]),
     AuthModule,
+    FilesModule,
   ],
   controllers: [HackathonsController],
   providers: [HackathonsService],
