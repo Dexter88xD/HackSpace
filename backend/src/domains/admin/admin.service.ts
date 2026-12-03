@@ -9,6 +9,7 @@ import { DataSource, EntityManager, ILike, IsNull, Repository } from 'typeorm';
 import { User } from '../users/entities/user.entity';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class AdminService {
@@ -45,6 +46,28 @@ export class AdminService {
       page,
       limit,
     };
+  }
+
+  async updateUser(userId: number, body: UpdateUserDto) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, deletedAt: IsNull() },
+      relations: { role: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    if (body.username && body.username !== user.username) {
+      const isTaken = await this.userRepository.existsBy({
+        username: body.username,
+      });
+      if (isTaken) throw new ConflictException('Username is already taken');
+
+      user.username = body.username;
+    }
+
+    if (body.fullName) user.fullName = body.fullName;
+
+    await this.userRepository.save(user);
+    return this.toResponse(user);
   }
 
   async updateRole(userId: number, roleName: RoleName) {

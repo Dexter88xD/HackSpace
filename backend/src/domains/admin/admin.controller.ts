@@ -18,6 +18,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { RoleName } from '../users/entities/user-role.entity';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('admin/users')
 @UseGuards(JwtAuthGuard, RolesGuard)
@@ -28,6 +29,15 @@ export class AdminController {
   @Roles(RoleName.ROLE_ADMIN)
   findUsers(@Query() query: AdminUsersQueryDto) {
     return this.adminService.findUsers(query);
+  }
+
+  @Patch(':id')
+  @Roles(RoleName.ROLE_ADMIN)
+  updateUser(
+    @Param('id', ParseIntPipe) userId: number,
+    @Body() body: UpdateUserDto,
+  ) {
+    return this.adminService.updateUser(userId, body);
   }
 
   @Patch(':id/role')
