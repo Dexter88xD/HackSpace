@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, IsNull, Repository } from 'typeorm';
+import { DataSource, EntityManager, ILike, IsNull, Repository } from 'typeorm';
 
 import { User } from '../users/entities/user.entity';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
@@ -21,9 +21,18 @@ export class AdminService {
   async findUsers(query: AdminUsersQueryDto) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
+    const search = query.search?.trim() ?? '';
+
+    const where = search
+      ? [
+          { username: ILike(`%${search}%`), deletedAt: IsNull() },
+          { fullName: ILike(`%${search}%`), deletedAt: IsNull() },
+          { email: ILike(`%${search}%`), deletedAt: IsNull() },
+        ]
+      : { deletedAt: IsNull() };
 
     const [users, total] = await this.userRepository.findAndCount({
-      where: { deletedAt: IsNull() },
+      where,
       relations: { role: true },
       order: { id: 'ASC' },
       skip: (page - 1) * limit,
