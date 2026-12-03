@@ -25,3 +25,7 @@ export async function updateHackathon(
   const response = await api.patch<Hackathon>(`/hackathons/${id}`, data);
   return response.data;
 }
+
+export async function deleteHackathon(id: number): Promise<void> {
+  await api.delete(`/hackathons/${id}`);
+}
