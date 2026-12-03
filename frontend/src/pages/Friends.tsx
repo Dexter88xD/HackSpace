@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import UserSearch from "@/components/friends/UserSearch";
-import { socket } from "@/api/socket";
+// import { socket } from "@/api/socket";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { getPublicProfile } from "@/api/users";
 
@@ -19,7 +19,7 @@ import {
   cancelFriendRequest,
   removeFriend,
 } from "@/api/friendships";
-import { Friend } from "@/types/friends";
+// import { Friend } from "@/types/friends";
 import Chat from "@/components/Chat/Chat";
 import { getOrCreatePrivateChat } from "@/api/chat";
 import { MessageCircle } from "lucide-react";
@@ -86,31 +86,31 @@ export default function Friends({
   const chatTitle = searchParams.get("chatTitle") ?? "Chat";
 
   const queryClient = useQueryClient();
-  useEffect(() => {
-    if (!socket) return;
-    function handleUserOnline(data: { userId: number }) {
-      queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-        oldData?.map((item) =>
-          item.user.id === data.userId ? { ...item, isOnline: true } : item,
-        ),
-      );
-    }
+  // useEffect(() => {
+  //   if (!socket) return;
+  //   function handleUserOnline(data: { userId: number }) {
+  //     queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
+  //       oldData?.map((item) =>
+  //         item.user.id === data.userId ? { ...item, isOnline: true } : item,
+  //       ),
+  //     );
+  //   }
 
-    function handleUserOffline(data: { userId: number }) {
-      queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-        oldData?.map((item) =>
-          item.user.id === data.userId ? { ...item, isOnline: false } : item,
-        ),
-      );
-    }
-    socket.on("user-online", handleUserOnline);
-    socket.on("user-offline", handleUserOffline);
+  //   function handleUserOffline(data: { userId: number }) {
+  //     queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
+  //       oldData?.map((item) =>
+  //         item.user.id === data.userId ? { ...item, isOnline: false } : item,
+  //       ),
+  //     );
+  //   }
+  //   socket.on("user-online", handleUserOnline);
+  //   socket.on("user-offline", handleUserOffline);
 
-    return () => {
-      socket.off("user-online", handleUserOnline);
-      socket.off("user-offline", handleUserOffline);
-    };
-  }, [queryClient]);
+  //   return () => {
+  //     socket.off("user-online", handleUserOnline);
+  //     socket.off("user-offline", handleUserOffline);
+  //   };
+  // }, [queryClient]);
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],

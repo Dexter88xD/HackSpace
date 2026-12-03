@@ -17,6 +17,7 @@ import UserProfile from "./pages/UserProfile";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
+import { usePresence } from "./hooks/usePresence";
 
 function App() {
   const { data: user } = useQuery({
@@ -27,6 +28,7 @@ function App() {
 
   const isAuthenticated = !!user;
   const { isConnected, connectionError } = useSocket(isAuthenticated);
+  usePresence();
   return (
     <BrowserRouter>
       <Navbar />
