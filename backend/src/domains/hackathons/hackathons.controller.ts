@@ -127,24 +127,34 @@ export class HackathonsController {
 
 @Controller('public/v1/hackathons')
 export class PublicHackathonsController {
+  constructor(private readonly hackathonsService: HackathonsService) {}
+
   @Get()
-  findAll() {
-    throw new NotImplementedException();
+  @UseGuards(JwtAuthGuard)
+  findAll(@Query() query: HackathonFiltersDto) {
+    return this.hackathonsService.findAll(query);
   }
 
   @Get(':id')
-  findOne() {
-    throw new NotImplementedException();
+  @UseGuards(JwtAuthGuard)
+  findOne(@Param('id', ParseIntPipe) id: number) {
+    return this.hackathonsService.findOne(id);
   }
 
   @Post()
-  create() {
-    throw new NotImplementedException();
+  @UseGuards(JwtAuthGuard)
+  create(@Body() dto: CreateHackathonDto, @Req() req: AuthenticatedRequest) {
+    return this.hackathonsService.create(dto, req.user.userId);
   }
 
   @Put(':id')
-  replace() {
-    throw new NotImplementedException();
+  @UseGuards(JwtAuthGuard)
+  replace(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: CreateHackathonDto,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.hackathonsService.replace(id, dto, req.user.userId);
   }
 
   @Delete(':id')

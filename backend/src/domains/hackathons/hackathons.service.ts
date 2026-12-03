@@ -283,6 +283,30 @@ export class HackathonsService {
     });
   }
 
+  replace(hackathonId: number, dto: CreateHackathonDto, userId: number) {
+    const defaults = new HackathonSettings();
+    return this.update(
+      hackathonId,
+      {
+        ...dto,
+        description: dto.description ?? null,
+        phases: dto.phases.map((phase) => ({
+          ...phase,
+          description: phase.description ?? null,
+        })),
+        settings: {
+          minTeamMembers:
+            dto.settings?.minTeamMembers ?? defaults.minTeamMembers,
+          maxTeamMembers:
+            dto.settings?.maxTeamMembers ?? defaults.maxTeamMembers,
+          filesLimit: dto.settings?.filesLimit ?? defaults.filesLimit,
+          fileMaxSize: dto.settings?.fileMaxSize ?? defaults.fileMaxSize,
+        },
+      },
+      userId,
+    );
+  }
+
   async update(hackathonId: number, dto: UpdateHackathonDto, userId: number) {
     if (Object.values(dto).every((value) => value === undefined)) {
       throw new BadRequestException(
