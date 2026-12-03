@@ -4,7 +4,10 @@ import { Hackathon } from './entities/hackathon.entity';
 import { HackathonsService } from './hackathons.service';
 import { HackathonPhase } from './entities/hackathon-phase.entity';
 import { HackathonSettings } from './entities/hackathon-settings.entity';
-import { HackathonsController } from './hackathons.controller';
+import {
+  HackathonsController,
+  PublicHackathonsController,
+} from './hackathons.controller';
 import { AuthModule } from '../auth/auth.module';
 import { User } from '../users/entities/user.entity';
 import { HackathonUser } from './entities/hackathon-user.entity';
@@ -22,7 +25,7 @@ import { FilesModule } from '../../shared/files/files.module';
     AuthModule,
     FilesModule,
   ],
-  controllers: [HackathonsController],
+  controllers: [HackathonsController, PublicHackathonsController],
   providers: [HackathonsService],
   exports: [HackathonsService],
 })

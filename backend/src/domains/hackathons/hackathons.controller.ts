@@ -4,10 +4,12 @@ import {
   Delete,
   Get,
   HttpCode,
+  NotImplementedException,
   Param,
   ParseIntPipe,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   UseGuards,
@@ -120,5 +122,34 @@ export class HackathonsController {
       req.user.userId,
       hackathonId,
     );
+  }
+}
+
+@Controller('public/v1/hackathons')
+export class PublicHackathonsController {
+  @Get()
+  findAll() {
+    throw new NotImplementedException();
+  }
+
+  @Get(':id')
+  findOne() {
+    throw new NotImplementedException();
+  }
+
+  @Post()
+  create() {
+    throw new NotImplementedException();
+  }
+
+  @Put(':id')
+  replace() {
+    throw new NotImplementedException();
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove() {
+    throw new NotImplementedException();
   }
 }
