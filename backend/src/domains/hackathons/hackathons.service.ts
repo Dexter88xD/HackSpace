@@ -23,8 +23,7 @@ import {
   SortOrder,
 } from './dto/hackathons-filters.dto';
 import { HackathonUser, HackRoleName } from './entities/hackathon-user.entity';
-import { User } from '../users/entities/user.entity';
-import { RoleName } from '../users/entities/user-role.entity';
+import { RoleName, User } from '../users/entities/user.entity';
 import { HackathonPhaseName } from './entities/hackathon-phase.entity';
 import { Team } from '../teams/entities/team.entity';
 import { TeamMember } from '../teams/entities/team-member.entity';
@@ -58,14 +57,13 @@ export class HackathonsService {
 
     const user = await userRepository.findOne({
       where: { id: userId },
-      relations: { role: true },
     });
 
-    if (!user?.role) {
+    if (!user) {
       return false;
     }
 
-    if (user.role.roleName === RoleName.ROLE_ADMIN) {
+    if (user.role === RoleName.ROLE_ADMIN) {
       return true;
     }
 

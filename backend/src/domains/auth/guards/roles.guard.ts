@@ -5,11 +5,10 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { RoleName } from '../../users/entities/user-role.entity';
 import type { AuthenticatedRequest } from '../interfaces/authenticated-request.interface';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { User } from '../../users/entities/user.entity';
+import { RoleName, User } from '../../users/entities/user.entity';
 
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -34,14 +33,13 @@ export class RolesGuard implements CanActivate {
 
     const user = await this.userRepository.findOne({
       where: { id: request.user.userId },
-      relations: { role: true },
     });
 
-    if (!user || !user.role) {
+    if (!user) {
       throw new ForbiddenException('Forbidden');
     }
 
-    if (requiredRoles.includes(user.role.roleName)) {
+    if (requiredRoles.includes(user.role)) {
       return true;
     }
 

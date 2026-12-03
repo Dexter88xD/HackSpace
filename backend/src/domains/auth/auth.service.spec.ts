@@ -4,7 +4,6 @@ import { AuthService } from './auth.service';
 import { EmailService } from '../../shared/email/email.service';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
-import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { DataSource } from 'typeorm';
 
@@ -21,7 +20,6 @@ describe('AuthService', () => {
     create: jest.Mock;
     save: jest.Mock;
   };
-  let roleRepository: { findOne: jest.Mock };
   const jwtService = { sign: jest.fn(() => 'access-token') };
 
   beforeEach(async () => {
@@ -38,7 +36,6 @@ describe('AuthService', () => {
       create: jest.fn((identity: Record<string, unknown>) => identity),
       save: jest.fn(),
     };
-    roleRepository = { findOne: jest.fn() };
     dataSource = {
       transaction: jest.fn(
         (
@@ -49,8 +46,7 @@ describe('AuthService', () => {
           callback({
             getRepository: (entity: unknown) => {
               if (entity === User) return userRepository;
-              if (entity === OAuthIdentity) return identityRepository;
-              return roleRepository;
+              return identityRepository;
             },
           }),
       ),
@@ -64,7 +60,6 @@ describe('AuthService', () => {
           useValue: { sendVerificationMail: jest.fn() },
         },
         { provide: getRepositoryToken(User), useValue: userRepository },
-        { provide: getRepositoryToken(UserRole), useValue: roleRepository },
         {
           provide: getRepositoryToken(OAuthIdentity),
           useValue: identityRepository,
@@ -134,7 +129,6 @@ describe('AuthService', () => {
     userRepository.findOne
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
-    roleRepository.findOne.mockResolvedValue({ roleName: RoleName.ROLE_USER });
 
     await expect(service.authenticateWithOAuth('google', 'code')).resolves.toBe(
       'access-token',
@@ -247,7 +241,6 @@ describe('AuthService', () => {
     userRepository.findOne
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null);
-    roleRepository.findOne.mockResolvedValue({ roleName: RoleName.ROLE_USER });
     identityRepository.save.mockRejectedValue(new Error('database failure'));
 
     await expect(

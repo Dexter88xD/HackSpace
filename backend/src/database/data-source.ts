@@ -1,7 +1,6 @@
 import { config as loadEnv } from 'dotenv';
 import { DataSource } from 'typeorm';
 import { User } from '../domains/users/entities/user.entity';
-import { UserRole } from '../domains/users/entities/user-role.entity';
 import { UserProfile } from '../domains/users/entities/user-profile.entity';
 import { Skill } from '../domains/skills/entities/skill.entity';
 import { Hackathon } from '../domains/hackathons/entities/hackathon.entity';
@@ -33,7 +32,6 @@ export default new DataSource({
 
   entities: [
     User,
-    UserRole,
     UserProfile,
     Skill,
     OAuthIdentity,
