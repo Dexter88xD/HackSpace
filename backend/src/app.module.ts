@@ -14,6 +14,7 @@ import { ChatModule } from './domains/chat/chat.module';
 import { FriendshipsModule } from './domains/friendships/friendships.module';
 import { AdminModule } from './domains/admin/admin.module';
 import { JuryModule } from './domains/jury/jury.module';
+import { PresenceModule } from './domains/presence/presence.module';
 
 // Configures the application by loading environment variables globally, establishing the PostgreSQL
 // database connection through TypeORM with automatic entity loading and migrations required for schema
@@ -45,6 +46,7 @@ import { JuryModule } from './domains/jury/jury.module';
     FriendshipsModule,
     ChatModule,
     JuryModule,
+    PresenceModule,
     AdminModule,
   ],
   controllers: [AppController],

@@ -10,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { HackathonPhaseName } from '../entities/hackathon-phase.entity';
+import { HackRoleName } from '../entities/hackathon-user.entity';
 
 export enum HackathonSortField {
   START_AT = 'startAt',
@@ -59,6 +60,10 @@ export class HackathonFiltersDto {
   @IsOptional()
   @IsEnum(SortOrder)
   sortOrder?: SortOrder;
+
+  @IsOptional()
+  @IsEnum(HackRoleName)
+  role?: HackRoleName;
 
   @IsOptional()
   @Transform(({ value }: { value: unknown }) => {

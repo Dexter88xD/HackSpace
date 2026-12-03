@@ -9,6 +9,8 @@ import { UserAvatar } from "@/components/profile/UserAvatar";
 import { UserRoundX } from "lucide-react";
 
 import axios from "axios";
+import { getFriends } from "@/api/friendships";
+import PresenceIndicator, { PresenceStatus } from "@/components/profile/PresenceIndicator";
 
 function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
   return (
@@ -62,6 +64,12 @@ export default function UserProfile() {
     retry: false,
   });
 
+  const friendsQuery = useQuery({
+    queryKey: ["friends", "list"],
+    queryFn: getFriends,
+    enabled: validId,
+  });
+
   if (!validId) {
     return <ProfileNotFound invalidId />;
   }
@@ -98,6 +106,14 @@ export default function UserProfile() {
   const user = userQuery.data;
   const isOwnProfile = meQuery.data.id === user.id;
 
+  const friend = friendsQuery.data?.find((f) => f.user.id === user.id);
+
+  const status: PresenceStatus =
+    typeof friend?.isOnline !== "boolean"
+      ? "unknown"
+      : friend.isOnline
+        ? "online"
+        : "offline";
   return (
     <div className="mx-auto max-w-2xl p-6">
       <Link
@@ -121,6 +137,7 @@ export default function UserProfile() {
 
               <p className="text-muted-foreground">@{user.username}</p>
               {/* Presence indicator placement, if public profile presence is reintroduced. */}
+              <PresenceIndicator status={status} />
             </div>
           </div>
 

@@ -7,7 +7,7 @@ import { ChatService } from './chat.service';
 import { ChatGateway } from './chat.gateway';
 import { AuthModule } from '../auth/auth.module';
 import { ChatController } from './chat.controller';
-import { PresenceService } from './presence.service';
+import { PresenceModule } from '../presence/presence.module';
 import { FriendshipsModule } from '../friendships/friendships.module';
 import { User } from '../users/entities/user.entity';
 
@@ -15,10 +15,11 @@ import { User } from '../users/entities/user.entity';
   imports: [
     TypeOrmModule.forFeature([ChatRoom, ChatMember, Message, User]),
     AuthModule,
+    PresenceModule,
     forwardRef(() => FriendshipsModule),
   ],
   controllers: [ChatController],
-  providers: [ChatService, ChatGateway, PresenceService],
-  exports: [ChatGateway, PresenceService],
+  providers: [ChatService, ChatGateway],
+  exports: [ChatGateway],
 })
 export class ChatModule {}

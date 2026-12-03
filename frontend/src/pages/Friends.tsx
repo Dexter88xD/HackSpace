@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import UserSearch from "@/components/friends/UserSearch";
-import { socket } from "@/api/socket";
+// import { socket } from "@/api/socket";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { getPublicProfile } from "@/api/users";
 
@@ -19,12 +19,13 @@ import {
   cancelFriendRequest,
   removeFriend,
 } from "@/api/friendships";
-import { Friend } from "@/types/friends";
+// import { Friend } from "@/types/friends";
 import Chat from "@/components/Chat/Chat";
 import { getOrCreatePrivateChat } from "@/api/chat";
 import { MessageCircle } from "lucide-react";
 import { getMe } from "@/api/auth";
 import { shouldRetryQuery } from "@/lib/query-retry";
+import { useSearchParams } from "react-router-dom";
 
 import { Link } from "react-router-dom";
 
@@ -69,38 +70,20 @@ function FriendIdentity({ id, username }: { id: number; username: string }) {
   );
 }
 
-export default function Friends({ isConnected }: { isConnected: boolean }) {
+export default function Friends({
+  isConnected,
+  connectionError,
+}: {
+  isConnected: boolean;
+  connectionError: string | null;
+}) {
   const [activeTab, setActiveTab] = useState<Tab>("friends");
-  const [isChatOpen, setIsChatOpen] = useState(false);
-  const [chatRoomId, setChatRoomId] = useState<number>(0);
-  const [chatTitle, setChatTitle] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
+  const chatRoomId = Number(searchParams.get("chatRoomId")) || 0;
+  const chatTitle = searchParams.get("chatTitle") ?? "Chat";
 
   const queryClient = useQueryClient();
-  useEffect(() => {
-    if (!socket) return;
-    function handleUserOnline(data: { userId: number }) {
-      queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-        oldData?.map((item) =>
-          item.user.id === data.userId ? { ...item, isOnline: true } : item,
-        ),
-      );
-    }
-
-    function handleUserOffline(data: { userId: number }) {
-      queryClient.setQueryData<Friend[]>(["friends", "list"], (oldData) =>
-        oldData?.map((item) =>
-          item.user.id === data.userId ? { ...item, isOnline: false } : item,
-        ),
-      );
-    }
-    socket.on("user-online", handleUserOnline);
-    socket.on("user-offline", handleUserOffline);
-
-    return () => {
-      socket.off("user-online", handleUserOnline);
-      socket.off("user-offline", handleUserOffline);
-    };
-  }, [queryClient]);
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],
@@ -161,9 +144,12 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
     onSuccess: (data, userId) => {
       const friend = friendsQuery.data?.find((item) => item.user.id === userId);
 
-      setChatTitle(friend?.user.username ?? "Chat");
-      setChatRoomId(data.chatRoomId);
-      setIsChatOpen(true);
+      const username = friend?.user.username ?? "Chat";
+
+      setSearchParams({
+        chatRoomId: String(data.chatRoomId),
+        chatTitle: username,
+      });
     },
   });
 
@@ -181,12 +167,14 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
     actionMutation.mutate({ action, friendshipId });
   }
 
-  if (isChatOpen && chatRoomId !== 0 && currentUser) {
+  if (isChatOpen && currentUser) {
     return (
       <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
           variant="outline"
-          onClick={() => setIsChatOpen(false)}
+          onClick={() => {
+            setSearchParams({});
+          }}
           className="mb-4"
         >
           ← Back to friends
@@ -197,6 +185,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
           currentUserId={currentUser?.id}
           title={chatTitle}
           isConnected={isConnected}
+          connectionError={connectionError}
         />
       </section>
     );
@@ -297,6 +286,15 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
             </p>
           )}
 
+          {privateChatMutation.isError && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              {getErrorMessage(
+                privateChatMutation.error,
+                "Unable to open conversation. Please try again.",
+              )}
+            </p>
+          )}
+
           {activeQuery.isSuccess && users.length === 0 && (
             <p className="py-8 text-center text-muted-foreground">
               {activeTab === "friends"
@@ -341,7 +339,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
 
                     {/* Friendship actions */}
                     {activeTab === "friends" && (
-                      <>
+                      <div className="flex items-center gap-3">
                         <MessageCircle
                           className={`cursor-pointer ${
                             privateChatMutation.isPending
@@ -362,7 +360,7 @@ export default function Friends({ isConnected }: { isConnected: boolean }) {
                         >
                           Remove
                         </Button>
-                      </>
+                      </div>
                     )}
 
                     {activeTab === "incoming" && (

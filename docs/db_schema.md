@@ -25,6 +25,12 @@ erDiagram
   hackathons ||--o{ teams : "hackathon_id"
   hackathon_users ||--o| team_members : "hackathon_user_id"
   teams ||--o{ team_members : "team_id"
+  users ||--o{ chat_members : "user_id"
+  chat_rooms ||--o{ chat_members : "chat_room_id"
+  chat_rooms ||--o{ messages : "chat_room_id"
+  users o|--o{ messages : "sender_id"
+  teams ||--o| chat_rooms : "team_id"
+  hackathons ||--o{ chat_rooms : "hackathon_id"
   hackathons ||--o{ scoring_criteria : "hackathon_id"
   hackathon_users ||--o{ scores : "judge_id"
   teams ||--o{ scores : "team_id"
@@ -111,6 +117,26 @@ erDiagram
     int team_id FK
     int hackathon_user_id FK,UK
   }
+  chat_rooms {
+    int id PK
+    varchar title
+    enum chat_room_type
+    int hackathon_id FK
+    int team_id FK,UK
+  }
+  chat_members {
+    int id PK
+    timestamp last_read_at
+    int user_id FK
+    int chat_room_id FK
+  }
+  messages {
+    int id PK
+    varchar content
+    timestamp sent_at
+    int chat_room_id FK
+    int sender_id FK
+  }
   scoring_criteria {
     int id PK
     varchar title
@@ -153,6 +179,9 @@ erDiagram
 | `hackathon_users`     | Unique (`user_id`, `hackathon_id`)                                 | One registration per user per hackathon               |
 | `teams`               | Unique (`hackathon_id`, `name`)                                    | No duplicate team names within a hackathon            |
 | `team_members`        | Unique `hackathon_user_id`                                         | A registration may belong to at most one team         |
+| `chat_rooms`          | Unique nullable `team_id`; `chat_room_type` enum                   | At most one linked chat room per team; supports `private`, `team` and `global` room types |
+| `chat_members`        | Unique (`user_id`, `chat_room_id`)                                 | A user has at most one membership in a room            |
+| `messages`            | `content` varchar(4000); nullable sender                           | Persisted room messages; sender deletion keeps the message |
 | `scoring_criteria`    | Unique (`hackathon_id`, `title`)                                   | Prevent duplicate criterion titles within a hackathon |
 | `scores`              | Unique (`judge_id`, `team_id`, `criterion_id`); `0 <= score <= 10` | One integer score per judge/team/criterion            |
 | `user_skills`         | Unique `normalized_name`                                           | Case/whitespace-normalised catalogue uniqueness       |
@@ -168,6 +197,15 @@ A maximum reduction is rejected when an existing team already exceeds it.
 Some constraints above are enforced by the database; additional domain rules
 (such as only participants joining teams, team capacity, administrator overrides
 and active registration windows) are enforced in NestJS services.
+
+Team rooms are created in the same transaction as their team and initial member.
+Current team members are mirrored into the room's `chat_members`; removing a
+team member removes that chat membership. Private rooms are created or reused
+for accepted friends, and ending a friendship removes both memberships without
+deleting the room's message history. `messages.sender_id` uses `ON DELETE SET
+NULL`; deleting a chat room cascades to its memberships and messages. The
+`global` room type and `hackathon_id` relation exist in the schema but are not
+currently exposed as chat features.
 
 ## Jury and scoring
 

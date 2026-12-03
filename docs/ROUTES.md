@@ -14,7 +14,7 @@ The following paths are defined in `frontend/src/App.tsx`.
 | ---------------------- | -------------------- | ------------- | ------------------------------------------------------------------------------- |
 | `/`                    | Landing / Home       | Public        | Public landing for guests; personalised home for authenticated users; session loading/error states |
 | `/hackathon-explorer`  | Hackathon Explorer   | Authenticated | Discover, search and filter hackathons                                          |
-| `/hackathons`          | Hackathon Management | Authenticated | Administrators see all hackathons; regular users see hackathons they organise   |
+| `/hackathons` | My Hackathons | Authenticated | Participating, Judging and Organising tabs with counts; admin-only All Hackathons tab; URL-based category and pagination |
 | `/hackathons/new`      | Create Hackathon     | Authenticated | Create a hackathon with team and file settings; not restricted to `ROLE_ADMIN`                              |
 | `/hackathons/:id` | Hackathon Details | Authenticated | Show lifecycle timeline, phase-specific actions, submissions, jury and rankings; edit controls use `canEdit` |
 | `/hackathons/:id/edit` | Edit Hackathon       | Authenticated | Edit hackathon details and settings; organiser or platform administrator only |
@@ -69,7 +69,7 @@ Paths below are listed relative to the backend `/api` prefix. Through the normal
 | Method | Path | Access | Purpose |
 | --- | --- | --- | --- |
 | `GET` | `/hackathons` | Authenticated | List, filter and sort hackathons; supports `upcomingOnly=true` for events whose start time is strictly in the future |
-| `GET` | `/hackathons/mine` | Authenticated | List hackathons where the user is an `ORGANIZER` |
+| `GET` | `/hackathons/mine` | Authenticated | List the current user's hackathons; requires `role=PARTICIPANT`, `JURY` or `ORGANIZER`;  returns 400 if omitted. |
 | `GET` | `/hackathons/:id` | Authenticated | Retrieve details, settings, and the `canEdit` flag |
 | `GET` | `/hackathons/:id/current-phase` | Authenticated | Get the current hackathon phase |
 | `POST` | `/hackathons` | Authenticated | Create a hackathon with default/custom settings; creator becomes `ORGANIZER` |
@@ -110,22 +110,27 @@ Team operations also enforce applicable constraints on membership, team capacity
 
 ### Team submissions
 
-All routes require authentication. Mutations require membership in the specified team. The two GET routes also allow a judge assigned to the same hackathon to read or download a finalised submission during active `EVALUATION`. `:teamId` is the team ID, and `:fileId` is the UUID of a file in that team's submission.
+All routes require authentication. Team members can read submission state, preview files, and download them in any phase. The GET routes also allow judges assigned to the same hackathon to access finalised submissions during active `EVALUATION`. `:teamId` is the team ID, and `:fileId` is the UUID of a file in that team's submission.
 
-| Method   | Path                                      | Success | Purpose                                                                |
-| -------- | ----------------------------------------- | ------- | ---------------------------------------------------------------------- |
-| `GET`    | `/teams/:teamId/submission`               | `200`   | Read submission status, files, limits, and blocked actions             |
-| `POST`   | `/teams/:teamId/submission/files`         | `201`   | Upload one file as the `file` field in a `multipart/form-data` request |
-| `GET`    | `/teams/:teamId/submission/files/:fileId` | `200`   | Download a file as an attachment                                       |
-| `DELETE` | `/teams/:teamId/submission/files/:fileId` | `200`   | Remove a file from the draft                                           |
-| `POST`   | `/teams/:teamId/submission/submit`        | `201`   | Submit the draft and record its submission time                        |
-| `POST`   | `/teams/:teamId/submission/unsubmit`      | `201`   | Reopen the draft and clear its submission time while keeping the files |
+| Method   | Path                                          | Success | Purpose                                                                |
+| -------- | --------------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| `GET`    | `/teams/:teamId/submission`                   | `200`   | Read submission status, files, limits, and blocked actions             |
+| `POST`   | `/teams/:teamId/submission/files`             | `201`   | Upload one file in the multipart `file` field                          |
+| `GET`    | `/teams/:teamId/submission/files/:fileId`     | `200`   | Stream a file as an `application/octet-stream` attachment              |
+| `GET`    | `/teams/:teamId/submission/files/:fileId/url` | `200`   | Return a presigned storage URL as a raw string                         |
+| `DELETE` | `/teams/:teamId/submission/files/:fileId`     | `200`   | Remove a file from the draft                                           |
+| `POST`   | `/teams/:teamId/submission/submit`            | `201`   | Submit the draft and record its submission time                        |
+| `POST`   | `/teams/:teamId/submission/unsubmit`          | `201`   | Reopen the draft and clear its submission time while keeping the files |
 
-Members can view and download files in any phase. Upload, delete, submit, and unsubmit require the `IN_PROGRESS` phase and a team size within the hackathon's configured range. Submit requires at least one file and locks uploads and deletions until the team unsubmits. Uploads respect the configured file count and the lower of the hackathon's per-file size limit and the server upload limit.
+The signed URL expires after `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The URL response sets `Cache-Control: private, no-store`. The submission card and jury viewer use this URL for JPG, PNG, and PDF previews. They fetch TXT and CSV contents through the attachment endpoint and display the text or a table. The CSV preview displays up to 100 rows and 50 columns. DOCX and PPTX are available as downloads in the UI. The browser needs access to `MINIO_PUBLIC_ENDPOINT` for signed previews. The example Compose configuration uses `http://localhost:9000`.
 
-All successful requests except downloads return the current submission state. It includes `isSubmitted`, `submittedAt` (ISO timestamp or `null`), `files` (each with `id`, `name`, and `fileType`), `filesLimit`, and `fileMaxSize` in bytes. The `blocked` object gives a reason for each unavailable action (`upload`, `delete`, `submit`, or `unsubmit`), or `null` if the action is allowed.
+Upload, delete, submit, and unsubmit require team membership, the `IN_PROGRESS` phase, and a team size within the hackathon's configured range. Submit requires at least one file and locks uploads and deletions until the team unsubmits. Uploads respect the configured file count and the lower of the hackathon's per-file size limit and `MAX_FILE_UPLOAD_BYTES`.
 
-Common errors include `401` for missing or invalid authentication, `403` for unauthorised access, `404` for a missing team or file outside the team's submission, `409` for a blocked action, and `413` for an oversized upload.
+Uploads accept PDF, DOCX, PPTX, TXT, CSV, JPG/JPEG, and PNG. The browser and server check the extension, declared MIME type, and file contents. JPG, PNG, and PDF are checked by file signature. DOCX and PPTX are checked for the expected Office ZIP entries. TXT and CSV must be valid UTF-8 without zero bytes, and CSV must pass parsing. The submission card uploads multiple selections one at a time and shows progress for each file. The UI shows **Saving** once the request body has been sent and the server response is pending.
+
+Reading submission state and completing a mutation return the current submission state. It includes `isSubmitted`, `submittedAt` (ISO timestamp or `null`), `files` (each with `id`, `name`, and `fileType`), `filesLimit`, and `fileMaxSize` in bytes. The `blocked` object gives a reason for each unavailable action (`upload`, `delete`, `submit`, or `unsubmit`), or `null` if the action is allowed.
+
+Common errors include `400` for invalid route parameters or a missing or invalid upload, `401` for missing or invalid authentication, `403` for unauthorised access, `404` for a missing team or submission file, `409` for a blocked action, and `413` for an oversized upload.
 
 ### Jury, scoring and rankings
 
@@ -151,20 +156,23 @@ All routes require authentication. Management permissions mean hackathon `ORGANI
 - Evaluation uses the interval `startAt <= now < endAt`. Scores are integers from 0 to 10; partial updates are accepted, duplicate or foreign criterion IDs are rejected, and only finalised teams can be scored. Omitted comments preserve previous feedback; explicit null or whitespace-only comments clear it. Comments have a maximum length of 1,000 characters.
 - A judge's evaluation is complete only when at least one criterion exists and all criteria are scored. Rankings average the criterion scores of each complete evaluation, then average those judge averages equally. Partial evaluations are excluded. Round each team average to two decimal places before sorting by rounded average descending, then team ID ascending. Equal rounded averages share competition ranks (for example, `1, 1, 3`); the team ID only determines ordering within ties. Finalised teams without complete evaluations have null rank and average and appear last, ordered by ID.
 - `400` indicates invalid input, a disallowed phase or an ineligible submission; `401` missing authentication; `403` insufficient permissions; `404` missing hackathon, team, target user, judge membership or criterion as applicable; `409` duplicate membership or criterion title.
-- The hackathon details UI provides management controls before their respective cutoffs, judge evaluation during evaluation, management ranking previews during evaluation, and published rankings after evaluation ends. Submission viewing and downloads reuse the team submission GET endpoints above.
+- The hackathon details UI provides management controls before their respective cutoffs, judge evaluation during evaluation, management ranking previews during evaluation, and published rankings after evaluation ends. The jury viewer uses the team submission GET endpoints for submission state, file previews, and downloads.
 
-### Chat history
+### Chat
 
 | Method | Path                               | Access               | Purpose                          |
 | ------ | ---------------------------------- | -------------------- | -------------------------------- |
-| `GET`  | `/chat-rooms/:chatRoomId/messages` | Authenticated member | Load persisted team chat history |
+| `POST` | `/chat-rooms/private/:friendId`    | Authenticated accepted friend | Create or reuse a private chat and return `{ chatRoomId }` |
+| `GET`  | `/chat-rooms/:chatRoomId/messages` | Authenticated member | Load persisted chat history |
+
+Private-chat creation rejects self-chat with `400` and non-friends with `403`. It reuses an existing private room for the pair; otherwise it creates a room and both memberships transactionally. Team rooms are created alongside a team, and team membership changes also update chat membership. Removing a friend removes both users' memberships and evicts their sockets from the room; existing messages are retained.
 
 The chat history endpoint returns messages in ascending `sentAt` order. Each message contains only the fields needed by the frontend:
 
 ```json
 {
   "id": 1,
-  "content": "Hello team",
+  "content": "Hello",
   "sentAt": "2026-11-16T12:00:00.000Z",
   "sender": {
     "id": 7,
@@ -173,7 +181,7 @@ The chat history endpoint returns messages in ascending `sentAt` order. Each mes
 }
 ```
 
-Authentication alone is not sufficient: the authenticated user must be a member of the requested chat room. A non-member receives `403`.
+The `sender` is `null` if the account that sent the message has since been deleted. Authentication alone is not sufficient: the authenticated user must be a member of the requested chat room. A non-member receives `403`.
 
 ### Administration
 
@@ -188,28 +196,31 @@ All endpoints use `RolesGuard` with `@Roles(ROLE_ADMIN)`; other users receive `4
 
 ## Socket.IO chat protocol
 
-Socket.IO uses the `/chat` namespace. Through the normal local Caddy entry point, the Socket.IO transport is proxied at `/socket.io/*`; the browser connects to the HTTPS application origin with credentials so the `accessToken` cookie is available during the handshake.
+Socket.IO uses the `/chat` namespace for team and private chats and presence. Through the normal local Caddy entry point, the Socket.IO transport is proxied at `/socket.io/*`; the browser connects to the HTTPS application origin with credentials so the `accessToken` cookie is available during the handshake. The frontend connects only while authenticated and requests the WebSocket transport.
 
 ### Connection authentication
 
-The gateway verifies the `accessToken` cookie during the Socket.IO handshake. If the cookie is missing or invalid, the connection is rejected. A connected socket still must join an individual room before it can receive team messages.
+The gateway verifies the `accessToken` cookie during the Socket.IO handshake. If the cookie is missing or invalid, the connection is rejected. A connected socket still must join an individual room before it can receive messages. The server verifies membership both when joining and sending.
 
 ### Client-to-server events
 
 | Event          | Payload                                   | Acknowledgement                                           | Purpose                                        |
 | -------------- | ----------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- |
 | `join-chat`    | `{ chatRoomId: number }`                  | `{ success: boolean, error?: string }`                    | Verify membership and join `chat:<chatRoomId>` |
-| `send-message` | `{ chatRoomId: number, content: string }` | `{ success: boolean, message?: Message, error?: string }` | Validate, persist and broadcast a message      |
+| `send-message` | `{ chatRoomId: number, content: string }` | `{ success: boolean, message?: Message, error?: string }` | Trim, validate, persist and broadcast a message |
+| `leave-chat`   | `{ chatRoomId: number }`                  | None                                                      | Leave `chat:<chatRoomId>`                      |
 
-The frontend applies a five-second timeout to acknowledgement-based events. Timeout errors are separate from a server response with `success: false` and must be handled separately.
+Message content must be a string of 1–4,000 characters and cannot be blank after trimming. The server stores the trimmed content. The frontend applies a five-second timeout to acknowledgement-based events; timeout errors are separate from a server response with `success: false` and must be handled separately.
 
 ### Server-to-client events
 
 | Event         | Payload   | Recipients                     | Purpose                          |
 | ------------- | --------- | ------------------------------ | -------------------------------- |
-| `new-message` | `Message` | Members of `chat:<chatRoomId>` | Deliver a persisted live message |
+| `new-message` | Saved message plus `chatRoomId` | Members of `chat:<chatRoomId>` | Deliver a persisted live message |
+| `user-online` | `{ userId: number }` | Other connected sockets in `/chat` | Notify that the user's first socket connected |
+| `user-offline` | `{ userId: number }` | Other connected sockets in `/chat` | Notify that the user's last socket disconnected |
 
-`Message` has the same shape as the HTTP history response:
+The HTTP history message shape is:
 
 ```ts
 type Message = {
@@ -219,11 +230,13 @@ type Message = {
   sender: {
     id: number;
     username: string;
-  };
+  } | null;
 };
 ```
 
-The backend obtains the sender identity from the verified JWT rather than trusting a user ID supplied by the browser. The sender relation is loaded with `id` and `username` before the live message is emitted.
+The live `new-message` payload also includes `chatRoomId`. The backend obtains sender identity from the verified JWT rather than trusting a user ID supplied by the browser, and loads sender `id` and `username` before emitting the message.
+
+Presence tracks multiple simultaneous sockets per user and emits online/offline only on the first connection and final disconnection. Its state is in-memory and process-local; it is not persisted or coordinated across backend instances. Friend and friend-request HTTP responses include an `isOnline` snapshot, and the Friends page also consumes the live presence events.
 
 ### Profiles and skills
 
@@ -232,6 +245,9 @@ The backend obtains the sender identity from the verified JWT rather than trusti
 | `GET`    | `/users/me/profile`           | Authenticated                                  | Read own profile                                             |
 | `POST`   | `/users/me/profile`           | Authenticated                                  | Create own profile                                           |
 | `PATCH`  | `/users/me/profile`           | Authenticated                                  | Update own profile                                           |
+| `GET`    | `/users/me/profile/avatar`    | Authenticated                                  | Stream the current user's avatar inline (`200`)              |
+| `POST`   | `/users/me/profile/avatar`    | Authenticated                                  | Upload or replace the avatar and return a signed URL (`201`) |
+| `DELETE` | `/users/me/profile/avatar`    | Authenticated                                  | Remove the avatar if present (`204`)                         |
 | `GET`    | `/users/:id/public`           | Authenticated                                  | Read approved public profile fields, including an avatar URL |
 | `GET`    | `/users/:id/public/avatar`    | Authenticated                                  | Stream the user's avatar for authenticated profile/search displays |
 | `GET`    | `/users/search?q=...`         | Authenticated                                  | Search up to 10 users by username; results include avatar URLs |
@@ -247,17 +263,19 @@ The backend obtains the sender identity from the verified JWT rather than trusti
 
 These skill-specific permissions are enforced in `SkillsService`, including the administrative override for editing another user's profile-skill associations.
 
+Avatar uploads take one JPG/JPEG or PNG in the multipart `file` field. The browser and server check the extension, declared MIME type, and image signature. A missing or invalid image returns `400`. An upload above `MAX_FILE_UPLOAD_BYTES` returns `413`. On success, the body is the raw presigned URL string, valid for `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The profile page shows upload progress and displays the current avatar through the authenticated GET endpoint. That endpoint returns `404` when the profile or avatar is missing. Profile responses include the nullable `avatarFileId` and `avatarUrl` fields.
+
 ## Frontend-to-API mapping
 
 | Frontend page                        | Main backend endpoints                                                                            |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `/hackathon-explorer`                | `GET /hackathons`, `GET /hackathons/:id`                                                          |
-| `/hackathons`                        | `GET /hackathons` (admin), `GET /hackathons/mine` (regular user)                                  |
+| `/hackathons` | `GET /hackathons/mine?role=...`, `GET /hackathons` (admin All category) |                             |
 | `/hackathons/new`                    | `POST /hackathons`                                                                                |
 | `/hackathons/:id`                    | `GET /hackathons/:id`, `GET /hackathons/:id/current-phase`, membership, registration, own team, submission, jury, criteria, evaluation and ranking endpoints |
-| `/hackathons/:id/edit`               | `GET /hackathons/:id`, `PATCH /hackathons/:id`                                                    |
+| `/hackathons` | `GET /hackathons/mine?role=...`, `GET /hackathons` (admin All category) |                        |
 | `/hackathons/:id/team`               | Team membership and `/teams/:teamId/submission` endpoints                                         |
-| `/profile`                           | `/users/me/profile` and `/skills` endpoints                                                       |
+| `/profile`                           | `/users/me/profile`, `/users/me/profile/avatar`, and `/skills` endpoints                          |
 | `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
 | `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
