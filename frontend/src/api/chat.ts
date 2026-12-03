@@ -25,7 +25,7 @@ export function joinChatRoom(
         return;
       }
       if (!response.success) {
-        setError(response.error ?? "Failed to join chat room")
+        setError(response?.error ?? "Failed to join chat room")
         setIsJoined(false)
         return;
       }
@@ -57,7 +57,7 @@ export function sendMessage(
         }
 
         if (!response.success) {
-          setError(response.error ?? "Failed to send message");
+          setError(response?.error ?? "Failed to send message");
           setIsSending(false);
           return;
         }
@@ -75,8 +75,6 @@ export async function getMessages(chatRoomId: number) {
 
   return response.data;
 }
-
-
 
 export const getOrCreatePrivateChat = async (friendId: number) => {
   const response = await api.post(

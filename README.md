@@ -15,7 +15,7 @@ This repository is a Docker Compose monorepo containing a React/TypeScript front
 - **Teams:** create and edit teams, browse teams, request membership, accept/reject/cancel join requests, remove members and leave teams subject to phase and submission restrictions.
 - **Submissions:** upload, download and delete project files using private object storage; submit or reopen a project during `IN_PROGRESS` subject to team size and file limits.
 - **Jury and rankings:** assign judges, manage scoring criteria before their respective deadlines, evaluate finalized submissions, preview rankings as management during evaluation, and publish rankings to authenticated users when evaluation ends.
-- **Team chat:** authenticated team members can load chat history over HTTP and exchange live messages through a Socket.IO WebSocket namespace.
+- **Chat:** authenticated team members can use team chat, and accepted friends can start private chats. Both support persisted history over HTTP and live messages through Socket.IO; friend lists also show live online/offline presence.
 - **Authorisation:** platform-level `ROLE_USER` and `ROLE_ADMIN` roles, plus hackathon-specific membership roles. An authenticated user can create a hackathon; its organiser or a platform administrator can edit it.
 
 MinIO runs as local object storage using a Chainguard image pinned by immutable digest. The backend uploads files through an S3 file manager strategy. Caddy is enabled in the development stack as the local HTTPS reverse proxy; it routes `/api/*` to the backend and other requests to the frontend.
@@ -131,30 +131,35 @@ Hackathon permissions distinguish **global platform roles** from **membership ro
 
 See [Routes](docs/ROUTES.md) for existing frontend and HTTP endpoints. Existing API request and response naming is not yet uniform; the [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md) describe the agreed conventions for new and standardised code.
 
-## Team chat and WebSockets
+## Chat and WebSockets
 
-Team chat uses two transports:
+Team and private chats use two transports:
 
 - `GET /api/chat-rooms/:chatRoomId/messages` loads persisted message history.
+- `POST /api/chat-rooms/private/:friendId` creates or reuses a private chat with an accepted friend and returns `{ "chatRoomId": number }`.
 - Socket.IO namespace `/chat` handles room membership and live messages.
 
-The local Caddy entry point proxies Socket.IO traffic at `/socket.io/*` to the backend. The browser-facing development connection is therefore created from the HTTPS application origin, for example:
+Team chat rooms are created with their team. Team membership is mirrored in chat membership, so only current team members can join or send messages. Private chat creation is limited to accepted friends; the existing room is reused when one exists. Removing a friendship removes both users from that room and immediately evicts their connected sockets, while the stored messages remain.
+
+The local Caddy entry point proxies Socket.IO traffic at `/socket.io/*` to the backend. `VITE_SOCKET_URL` configures the socket server URL (the local default is `https://localhost:8443`). The browser-facing development connection is therefore created from the HTTPS application origin, for example:
 
 ```ts
-io("https://localhost/chat", {
+io("https://localhost:8443/chat", {
   withCredentials: true,
   transports: ["websocket"],
 });
 ```
 
-The `accessToken` HTTP-only cookie is used during the Socket.IO handshake. The gateway verifies it before accepting the connection. Connecting to the `/chat` namespace does not grant access to every team room: the client must emit `join-chat`, and the backend verifies chat membership before joining `chat:<chatRoomId>`.
+The `accessToken` HTTP-only cookie is used during the Socket.IO handshake. The gateway verifies it before accepting the connection. Connecting to the `/chat` namespace does not grant access to any chat room: the client must emit `join-chat`, and the backend verifies chat membership before joining `chat:<chatRoomId>`. Membership is checked again for every message.
 
 The live event flow is:
 
 1. Client emits `join-chat` with `{ chatRoomId }`; the server acknowledges success or failure.
-2. Client emits `send-message` with `{ chatRoomId, content }`; the server validates membership, persists the message and acknowledges the result.
-3. The server broadcasts `new-message` to the room `chat:<chatRoomId>`.
-4. Room members update their cached message list.
+2. Client emits `send-message` with `{ chatRoomId, content }`; the server checks membership, trims and persists non-empty content (up to 4,000 characters), and acknowledges the result.
+3. The server broadcasts `new-message` with the saved message and `chatRoomId` to `chat:<chatRoomId>`.
+4. Room members update their cached message list. On leaving a chat view, the client emits `leave-chat` with `{ chatRoomId }`.
+
+The same authenticated namespace tracks presence. `user-online` is broadcast when a user's first socket connects, and `user-offline` when their last socket disconnects; both events carry `{ userId }`. Presence is held in backend process memory, not persisted or shared across multiple backend instances. Friend and request list responses also include an `isOnline` snapshot.
 
 Socket acknowledgements use a five-second client timeout. The client must handle both a server response (`success: true` or `success: false`) and a timeout error.
 

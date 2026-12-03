@@ -17,6 +17,7 @@ import UserProfile from "./pages/UserProfile";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
+import { usePresence } from "./hooks/usePresence";
 
 function App() {
   const { data: user } = useQuery({
@@ -26,7 +27,8 @@ function App() {
   });
 
   const isAuthenticated = !!user;
-  const { isConnected } = useSocket(isAuthenticated);
+  const { isConnected, connectionError } = useSocket(isAuthenticated);
+  usePresence();
   return (
     <BrowserRouter>
       <Navbar />
@@ -70,7 +72,10 @@ function App() {
             path="/hackathons/:id/team"
             element={
               <ProtectedRoute>
-                <HackathonTeam isConnected={isConnected} />
+                <HackathonTeam
+                  isConnected={isConnected}
+                  connectionError={connectionError}
+                />
               </ProtectedRoute>
             }
           />
@@ -97,7 +102,10 @@ function App() {
             path="/friends"
             element={
               <ProtectedRoute>
-                <Friends isConnected={isConnected} />
+                <Friends
+                  isConnected={isConnected}
+                  connectionError={connectionError}
+                />
               </ProtectedRoute>
             }
           />
