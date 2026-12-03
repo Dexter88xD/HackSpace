@@ -9,6 +9,7 @@ import {
   PublicHackathonsController,
 } from './hackathons.controller';
 import { AuthModule } from '../auth/auth.module';
+import { ApiKeysModule } from '../auth/api-keys/api-keys.module';
 import { User } from '../users/entities/user.entity';
 import { HackathonUser } from './entities/hackathon-user.entity';
 import { FilesModule } from '../../shared/files/files.module';
@@ -24,6 +25,7 @@ import { FilesModule } from '../../shared/files/files.module';
     ]),
     AuthModule,
     FilesModule,
+    ApiKeysModule,
   ],
   controllers: [HackathonsController, PublicHackathonsController],
   providers: [HackathonsService],

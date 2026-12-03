@@ -17,6 +17,15 @@ async function bootstrap() {
     .setTitle('HackSpace API')
     .setDescription('HackSpace backend API')
     .setVersion('1.0')
+    .addCookieAuth(
+      'accessToken',
+      { type: 'apiKey', in: 'cookie' },
+      'accessToken',
+    )
+    .addApiKey(
+      { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+      'publicApiKey',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

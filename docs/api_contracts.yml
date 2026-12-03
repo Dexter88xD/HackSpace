@@ -319,6 +319,51 @@ paths:
             description: Redirect to frontend,
             setting accessToken cookie on success,
           }
+  /users/me/api-keys:
+    get:
+      tags: [API keys]
+      summary: List your active API key metadata
+      responses:
+        "200":
+          description: Active key metadata or an empty array
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items: { $ref: "#/components/schemas/ApiKeyMetadata" }
+        "401": { description: A signed-in session is required }
+    post:
+      tags: [API keys]
+      summary: Issue an API key and return its credential once
+      responses:
+        "201":
+          description: Issued key metadata and its full credential
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuedApiKey" }
+        "401": { description: A signed-in session is required }
+        "409": { description: Revoke the active API key before issuing another }
+  /users/me/api-keys/{id}:
+    delete:
+      tags: [API keys]
+      summary: Revoke one of your API keys
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Key revoked or already revoked }
+        "400": { description: Invalid key ID }
+        "401": { description: A signed-in session is required }
+        "404": { description: Key not found for this account }
   /users/me/profile:
     get:
       tags: [Profiles]
@@ -474,6 +519,96 @@ paths:
                 items: { $ref: "#/components/schemas/SearchUser" }
         "400": { description: Search must contain between 2 and 50 characters }
         "401": { description: Authentication required }
+  /public/v1/hackathons:
+    get:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: List hackathons
+      parameters:
+        - $ref: "#/components/parameters/HackathonFiltersSearch"
+        - $ref: "#/components/parameters/HackathonFiltersPhase"
+        - $ref: "#/components/parameters/HackathonFiltersStartDate"
+        - $ref: "#/components/parameters/HackathonFiltersEndDate"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: sortBy
+          schema: { type: string, enum: [startAt, title, createdAt], default: startAt }
+        - in: query
+          name: sortOrder
+          schema: { type: string, enum: [asc, desc], default: asc }
+        - in: query
+          name: upcomingOnly
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Paginated hackathons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonList" }
+        "400": { description: Invalid filter }
+        "401": { description: Missing or invalid API key }
+    post:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Create a hackathon and assign the key owner as organizer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HackathonInput" }
+      responses:
+        "201":
+          description: Created hackathon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid input or phase schedule }
+        "401": { description: Missing or invalid API key }
+  /public/v1/hackathons/{id}:
+    parameters:
+      - $ref: "#/components/parameters/HackathonId"
+    get:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Read a hackathon with its phases and settings
+      responses:
+        "200":
+          description: Hackathon details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid hackathon ID }
+        "401": { description: Missing or invalid API key }
+        "404": { description: Hackathon not found }
+    put:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Replace a hackathon as its organizer or a platform admin
+      description: Omitted settings use their defaults. Omitted hackathon and phase descriptions are cleared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HackathonInput" }
+      responses:
+        "200":
+          description: Updated hackathon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid ID, input, or phase schedule }
+        "401": { description: Missing or invalid API key }
+        "403": { description: Organizer or platform admin required }
+        "404": { description: Hackathon or settings not found }
+        "409": { description: Proposed maximum team size is below an existing team's current membership count }
+    delete:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Delete a hackathon
+      responses:
+        "401": { description: Missing or invalid API key }
+        "501": { description: Hackathon deletion is pending }
   /hackathons:
     get:
       tags: [Hackathons]
@@ -1277,6 +1412,10 @@ components:
       type: apiKey
       in: cookie
       name: accessToken
+    publicApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
   parameters:
     SkillId:
       in: path
@@ -1372,6 +1511,21 @@ components:
         role: { type: string, enum: [ROLE_USER, ROLE_ADMIN] }
         email: { type: string, format: email }
         emailVerified: { type: boolean }
+    ApiKeyMetadata:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    IssuedApiKey:
+      allOf:
+        - $ref: "#/components/schemas/ApiKeyMetadata"
+        - type: object
+          required: [apiKey]
+          properties:
+            apiKey:
+              type: string
+              description: Full credential in <id>.<secret> format, shown only when issued.
     ProfileInput:
       type: object
       additionalProperties: false

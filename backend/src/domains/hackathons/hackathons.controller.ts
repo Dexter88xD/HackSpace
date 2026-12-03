@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
   NotImplementedException,
   Param,
   ParseIntPipe,
@@ -14,10 +13,20 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiForbiddenResponse,
+  ApiNotImplementedResponse,
+  ApiOperation,
+  ApiParam,
+  ApiSecurity,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { HackathonsService } from './hackathons.service';
 import { CreateHackathonDto } from './dto/create-hackathon.dto';
 import { UpdateHackathonDto } from './dto/update-hackathon.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { ApiKeyGuard } from '../auth/api-keys/api-key.guard';
 import { HackathonFiltersDto } from './dto/hackathons-filters.dto';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 
@@ -125,30 +134,35 @@ export class HackathonsController {
   }
 }
 
+@ApiTags('Public hackathons')
+@ApiSecurity('publicApiKey')
+@ApiUnauthorizedResponse({ description: 'Missing or invalid API key' })
+@UseGuards(ApiKeyGuard)
 @Controller('public/v1/hackathons')
 export class PublicHackathonsController {
   constructor(private readonly hackathonsService: HackathonsService) {}
 
   @Get()
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'List hackathons' })
   findAll(@Query() query: HackathonFiltersDto) {
     return this.hackathonsService.findAll(query);
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Read a hackathon' })
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.hackathonsService.findOne(id);
   }
 
   @Post()
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Create a hackathon as the key owner' })
   create(@Body() dto: CreateHackathonDto, @Req() req: AuthenticatedRequest) {
     return this.hackathonsService.create(dto, req.user.userId);
   }
 
   @Put(':id')
-  @UseGuards(JwtAuthGuard)
+  @ApiOperation({ summary: 'Replace a hackathon as its organizer or an admin' })
+  @ApiForbiddenResponse({ description: 'Organizer or platform admin required' })
   replace(
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: CreateHackathonDto,
@@ -158,7 +172,12 @@ export class PublicHackathonsController {
   }
 
   @Delete(':id')
-  @HttpCode(204)
+  @ApiParam({ name: 'id', type: Number })
+  @ApiOperation({
+    summary: 'Delete a hackathon',
+    description: 'Reserved for a later release.',
+  })
+  @ApiNotImplementedResponse({ description: 'Hackathon deletion is pending' })
   remove() {
     throw new NotImplementedException();
   }
