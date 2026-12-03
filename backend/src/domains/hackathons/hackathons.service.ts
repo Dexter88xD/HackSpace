@@ -508,12 +508,7 @@ export class HackathonsService {
         ],
       });
 
-      if (files.length > 0) {
-        await manager.delete(
-          StoredFile,
-          files.map((file) => file.id),
-        );
-      }
+      await manager.remove(files);
       await manager.delete(Hackathon, hackathonId);
 
       return files;
@@ -524,7 +519,7 @@ export class HackathonsService {
         await this.storage.deleteObject(file);
       } catch (error) {
         this.logger.error(
-          `Failed to clean up hackathon file ${file.id}`,
+          `Failed to clean up hackathon file ${file.bucket}/${file.storedName}`,
           error,
         );
       }
