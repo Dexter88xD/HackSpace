@@ -31,7 +31,7 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
         mergedMessages.set(message.id, message);
       }
 
-      return Array.from(mergedMessages.values());
+      return Array.from(mergedMessages.values()).sort((a, b) => a.id - b.id);
     },
   });
 
