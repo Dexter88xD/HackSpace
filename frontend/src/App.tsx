@@ -26,8 +26,8 @@ function App() {
     retry: false,
   });
 
-  const isAuthenticated = !!user;
-  const { isConnected, connectionError } = useSocket(isAuthenticated);
+  
+  const { isConnected, connectionError } = useSocket(user?.id);
   usePresence();
   return (
     <BrowserRouter>
@@ -74,7 +74,7 @@ function App() {
               <ProtectedRoute>
                 <HackathonTeam
                   isConnected={isConnected}
-                  connectionError={connectionError}
+                  connectionError={connectionError}               
                 />
               </ProtectedRoute>
             }
@@ -103,6 +103,7 @@ function App() {
             element={
               <ProtectedRoute>
                 <Friends
+                 
                   isConnected={isConnected}
                   connectionError={connectionError}
                 />
