@@ -3,7 +3,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
   NotImplementedException,
   Param,
   ParseIntPipe,
