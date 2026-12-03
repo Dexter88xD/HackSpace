@@ -14,7 +14,8 @@ export const getHackathons = async (params?: HackathonFiltersType) => {
 };
 
 export const getMyHackathons = async (
-  params?: Pick<HackathonFiltersType, "page" | "limit">,
+  params: Required<Pick<HackathonFiltersType, "role">> &
+    Pick<HackathonFiltersType, "page" | "limit">,
 ) => {
   const response = await api.get<HackathonsResponse>("/hackathons/mine", {
     params,

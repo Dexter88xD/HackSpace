@@ -541,18 +541,29 @@ paths:
   /hackathons/mine:
     get:
       tags: [Hackathons]
-      summary: List hackathons organised by the current user
-      description: Applies the authenticated user's ORGANIZER membership; global administrator role does not by itself expand this endpoint.
+      summary: List current user's hackathons by membership role
+      description: |
+        Returns hackathons associated with the authenticated user.
+        Administrators use GET /hackathons for the platform-wide list.
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - name: role
+          in: query
+          required: true
+          description: Membership role used to filter the current user's hackathons.
+          schema:
+            type: string
+            enum: [PARTICIPANT, JURY, ORGANIZER, MENTOR]
       responses:
         "200":
-          description: Paginated organised hackathons
+          description: Paginated hackathons matching the user's membership role
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/HackathonList" }
-        "401": { description: Authentication required }
+              schema:
+                $ref: "#/components/schemas/HackathonList"
+        "401":
+          description: Authentication required
   /hackathons/{id}:
     parameters:
       - $ref: "#/components/parameters/HackathonId"
