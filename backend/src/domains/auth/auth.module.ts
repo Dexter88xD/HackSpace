@@ -8,7 +8,6 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
 import { UserProfile } from '../users/entities/user-profile.entity';
 import { Skill } from '../skills/entities/skill.entity';
-import { UserRole } from '../users/entities/user-role.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { StringValue } from 'ms';
 import { RolesGuard } from './guards/roles.guard';
@@ -27,13 +26,7 @@ import { OAuthIdentity } from './entities/oauth-identity.entity';
       },
     }),
     EmailModule,
-    TypeOrmModule.forFeature([
-      User,
-      UserProfile,
-      Skill,
-      UserRole,
-      OAuthIdentity,
-    ]),
+    TypeOrmModule.forFeature([User, UserProfile, Skill, OAuthIdentity]),
   ],
   controllers: [AuthController],
   providers: [AuthService, EmailService, JwtStrategy, RolesGuard],

@@ -7,8 +7,7 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { SkillsService } from './skills.service';
 import { Skill } from './entities/skill.entity';
 import { UserProfile } from '../users/entities/user-profile.entity';
-import { User } from '../users/entities/user.entity';
-import { RoleName } from '../users/entities/user-role.entity';
+import { RoleName, User } from '../users/entities/user.entity';
 
 const makeSkill = (id = 1, name = 'TypeScript'): Skill =>
   ({ id, name, normalizedName: name.toLowerCase() }) as Skill;
@@ -50,7 +49,7 @@ describe('SkillsService', () => {
     profiles.findOneBy.mockResolvedValue({ id: 10 });
     profiles.existsBy.mockResolvedValue(true);
     users.findOne.mockResolvedValue({
-      role: { roleName: RoleName.ROLE_ADMIN },
+      role: RoleName.ROLE_ADMIN,
     });
     skills.findOneBy.mockResolvedValue(makeSkill());
     skills.findBy.mockResolvedValue([makeSkill()]);
@@ -300,11 +299,10 @@ describe('SkillsService', () => {
     );
     expect(users.findOne).toHaveBeenCalledWith({
       where: { id: 7 },
-      relations: { role: true },
     });
   });
 
-  it.each([null, { role: { roleName: RoleName.ROLE_USER } }])(
+  it.each([null, { role: RoleName.ROLE_USER }])(
     'rejects nonowners without admin status: %p',
     async (user) => {
       profiles.existsBy.mockResolvedValue(false);
@@ -411,7 +409,7 @@ describe('SkillsService', () => {
 
   it('prevents nonadmins from renaming or deleting shared skills', async () => {
     users.findOne.mockResolvedValue({
-      role: { roleName: RoleName.ROLE_USER },
+      role: RoleName.ROLE_USER,
     });
     await expect(service.update(1, { name: 'TS' }, 7)).rejects.toBeInstanceOf(
       ForbiddenException,
