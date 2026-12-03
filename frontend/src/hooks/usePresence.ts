@@ -8,11 +8,11 @@ export function usePresence() {
   useEffect(() => {
     if (!socket) return;
     function setPresence(userId: number, isOnline: boolean) {
-      queryClient.setQueryData<Friend[]>(["friends", "list"], (old) => {
+      queryClient.setQueryData<Friend[]>(["friends", "list"], (old) =>
         old?.map((item) =>
           item.user.id == userId ? { ...item, isOnline } : item,
-        );
-      });
+        ),
+      );
     }
 
     function handleUserOnline(data: { userId: number }) {
