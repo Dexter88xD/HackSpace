@@ -548,6 +548,7 @@ paths:
               schema: { $ref: "#/components/schemas/HackathonList" }
         "400": { description: Invalid filter }
         "401": { description: Missing or invalid API key }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
     post:
       tags: [Public hackathons]
       security: [{ publicApiKey: [] }]
@@ -565,6 +566,7 @@ paths:
               schema: { $ref: "#/components/schemas/HackathonWithSettings" }
         "400": { description: Invalid input or phase schedule }
         "401": { description: Missing or invalid API key }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
   /public/v1/hackathons/{id}:
     parameters:
       - $ref: "#/components/parameters/HackathonId"
@@ -581,6 +583,7 @@ paths:
         "400": { description: Invalid hackathon ID }
         "401": { description: Missing or invalid API key }
         "404": { description: Hackathon not found }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
     put:
       tags: [Public hackathons]
       security: [{ publicApiKey: [] }]
@@ -602,12 +605,14 @@ paths:
         "403": { description: Organizer or platform admin required }
         "404": { description: Hackathon or settings not found }
         "409": { description: Proposed maximum team size is below an existing team's current membership count }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
     delete:
       tags: [Public hackathons]
       security: [{ publicApiKey: [] }]
       summary: Delete a hackathon
       responses:
         "401": { description: Missing or invalid API key }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
         "501": { description: Hackathon deletion is pending }
   /hackathons:
     get:
@@ -1407,6 +1412,13 @@ paths:
         "403": { description: Submission access denied }
         "404": { description: Team or submission file not found }
 components:
+  responses:
+    PublicApiRateLimited:
+      description: Shared public hackathon limit reached. Allows 20 requests per 60 seconds per client IP without a valid key, or 60 per 60 seconds per verified user.
+      headers:
+        Retry-After:
+          description: Seconds until a request can be retried
+          schema: { type: integer, minimum: 0 }
   securitySchemes:
     accessToken:
       type: apiKey

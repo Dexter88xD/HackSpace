@@ -1,7 +1,8 @@
 import { ForbiddenException, ValidationPipe } from '@nestjs/common';
-import type { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import cookieParser from 'cookie-parser';
 import { createHash, randomUUID } from 'node:crypto';
@@ -14,6 +15,7 @@ import { JwtStrategy } from '../strategies/jwt.strategy';
 import { ACTIVE_API_KEY_INDEX, ApiKey } from './api-key.entity';
 import { ApiKeysController } from './api-keys.controller';
 import { ApiKeysService } from './api-keys.service';
+import { publicApiThrottleOptions } from './public-api.guard';
 
 describe('API key HTTP endpoints', () => {
   const jwtSecret = 'test-only-signing-secret';
@@ -33,16 +35,25 @@ describe('API key HTTP endpoints', () => {
     create: jest.fn(),
     replace: jest.fn(),
   };
-  let app: INestApplication<Server>;
+  let app: NestExpressApplication<Server>;
   const api = () => request(app.getHttpServer());
   const keyPath = '/api/users/me/api-keys';
   const publicPath = '/api/public/v1/hackathons';
 
-  beforeAll(async () => {
+  beforeEach(async () => {
+    jest.resetAllMocks();
     const original = process.env.JWT_SECRET;
     process.env.JWT_SECRET = jwtSecret;
     try {
       const module = await Test.createTestingModule({
+        imports: [
+          ThrottlerModule.forRoot(
+            publicApiThrottleOptions({
+              unauthenticatedLimit: 4,
+              authenticatedLimit: 3,
+            }),
+          ),
+        ],
         controllers: [ApiKeysController, PublicHackathonsController],
         providers: [
           ApiKeysService,
@@ -51,7 +62,7 @@ describe('API key HTTP endpoints', () => {
           { provide: HackathonsService, useValue: hackathons },
         ],
       }).compile();
-      app = module.createNestApplication<INestApplication<Server>>();
+      app = module.createNestApplication<NestExpressApplication<Server>>();
     } finally {
       if (original === undefined) delete process.env.JWT_SECRET;
       else process.env.JWT_SECRET = original;
@@ -68,8 +79,7 @@ describe('API key HTTP endpoints', () => {
     await app.init();
   });
 
-  beforeEach(() => jest.resetAllMocks());
-  afterAll(async () => app?.close());
+  afterEach(async () => app?.close());
 
   it('issues a credential once and only lists metadata for the session owner', async () => {
     const response = await api()
@@ -236,5 +246,115 @@ describe('API key HTTP endpoints', () => {
       .send(dto)
       .expect(403);
     expect(hackathons.replace).toHaveBeenCalledWith(11, dto, 7);
+  });
+
+  it('shares one unauthenticated IP budget across routes and ignores untrusted forwarding headers', async () => {
+    let now = Date.now();
+    const clock = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    try {
+      keys.findOne.mockResolvedValueOnce(null);
+      await api()
+        .get(publicPath)
+        .set('X-Forwarded-For', '192.0.2.1')
+        .expect(401);
+      await api()
+        .get(`${publicPath}/11`)
+        .set('X-Forwarded-For', '192.0.2.2')
+        .set('X-API-Key', 'malformed')
+        .expect(401);
+      await api()
+        .post(publicPath)
+        .set('X-Forwarded-For', '192.0.2.3')
+        .set('X-API-Key', `${randomUUID()}.${'a'.repeat(64)}`)
+        .expect(401);
+      await api().delete(`${publicPath}/11`).expect(401);
+      await api()
+        .put(`${publicPath}/11`)
+        .set('X-Forwarded-For', '192.0.2.4')
+        .expect(429)
+        .expect('Retry-After', '60');
+
+      const secret = 'b'.repeat(64);
+      keys.findOne.mockResolvedValue({
+        userId: 7,
+        secretDigest: createHash('sha256').update(secret).digest(),
+      });
+      hackathons.findAll.mockResolvedValue({ data: [] });
+      await api()
+        .get(publicPath)
+        .set('X-API-Key', `${randomUUID()}.${secret}`)
+        .expect(200)
+        .expect('X-RateLimit-Limit', '3');
+
+      now += 60_000;
+      await api().get(publicPath).expect(401);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it('has separate IP budgets when Express trusts the immediate proxy address', async () => {
+    app.set('trust proxy', '127.0.0.1');
+    for (let hit = 0; hit < 4; hit++) {
+      await api()
+        .get(publicPath)
+        .set('X-Forwarded-For', '192.0.2.1')
+        .expect(401);
+    }
+    await api().get(publicPath).set('X-Forwarded-For', '192.0.2.1').expect(429);
+    await api().get(publicPath).set('X-Forwarded-For', '192.0.2.2').expect(401);
+  });
+
+  it('shares a verified user budget across routes, addresses, and rotated keys', async () => {
+    app.set('trust proxy', '127.0.0.1');
+    const secret = 'c'.repeat(64);
+    const first = `${randomUUID()}.${secret}`;
+    const rotatedSecret = 'd'.repeat(64);
+    const rotated = `${randomUUID()}.${rotatedSecret}`;
+    const otherSecret = 'e'.repeat(64);
+    const other = `${randomUUID()}.${otherSecret}`;
+    keys.findOne.mockResolvedValue({
+      userId: 7,
+      secretDigest: createHash('sha256').update(secret).digest(),
+    });
+    hackathons.findAll.mockResolvedValue({ data: [] });
+    hackathons.findOne.mockResolvedValue({ id: 11 });
+
+    await api()
+      .get(publicPath)
+      .set('X-Forwarded-For', '192.0.2.1')
+      .set('X-API-Key', first)
+      .expect(200);
+    await api()
+      .get(`${publicPath}/11`)
+      .set('X-Forwarded-For', '192.0.2.2')
+      .set('X-API-Key', first)
+      .expect(200);
+    await api()
+      .get(`${publicPath}/11`)
+      .set('X-Forwarded-For', '192.0.2.3')
+      .set('X-API-Key', first)
+      .expect(200);
+
+    keys.findOne.mockResolvedValue({
+      userId: 7,
+      secretDigest: createHash('sha256').update(rotatedSecret).digest(),
+    });
+    await api()
+      .get(publicPath)
+      .set('X-Forwarded-For', '192.0.2.4')
+      .set('X-API-Key', rotated)
+      .expect(429);
+    expect(keys.findOne).toHaveBeenCalledTimes(4);
+
+    keys.findOne.mockResolvedValue({
+      userId: 9,
+      secretDigest: createHash('sha256').update(otherSecret).digest(),
+    });
+    await api()
+      .get(publicPath)
+      .set('X-Forwarded-For', '192.0.2.4')
+      .set('X-API-Key', other)
+      .expect(200);
   });
 });

@@ -104,6 +104,8 @@ Sign in to HackSpace before using the key management endpoints in Swagger at `/a
 
 Send the full key in `X-API-Key` over HTTPS. In Swagger, use **Authorize** to set the `publicApiKey` credential. Missing, invalid, and revoked keys return `401`. A valid key without permission to edit the hackathon returns `403`. The key owner’s current account permissions apply to each request.
 
+The public hackathon routes share a rolling 60-second rate limit. Requests without a valid key use 20 requests per client IP. Requests with a valid key use 60 requests per account across addresses and key rotations. A request over its limit returns `429` with `Retry-After` in seconds. Counters are held in the Nest process and reset on restart. Key management uses the app session and has a separate route group.
+
 ### Teams
 
 | Method   | Path                                | Access                               | Purpose                                      |

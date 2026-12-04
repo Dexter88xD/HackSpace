@@ -20,13 +20,14 @@ import {
   ApiParam,
   ApiSecurity,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { HackathonsService } from './hackathons.service';
 import { CreateHackathonDto } from './dto/create-hackathon.dto';
 import { UpdateHackathonDto } from './dto/update-hackathon.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { ApiKeyGuard } from '../auth/api-keys/api-key.guard';
+import { PublicApiGuard } from '../auth/api-keys/public-api.guard';
 import { HackathonFiltersDto } from './dto/hackathons-filters.dto';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
 
@@ -137,7 +138,17 @@ export class HackathonsController {
 @ApiTags('Public hackathons')
 @ApiSecurity('publicApiKey')
 @ApiUnauthorizedResponse({ description: 'Missing or invalid API key' })
-@UseGuards(ApiKeyGuard)
+@ApiTooManyRequestsResponse({
+  description:
+    'Shared per-minute limit reached (20 per IP without a valid key or 60 per authenticated user)',
+  headers: {
+    'Retry-After': {
+      description: 'Seconds until a request can be retried',
+      schema: { type: 'integer', minimum: 0 },
+    },
+  },
+})
+@UseGuards(PublicApiGuard)
 @Controller('public/v1/hackathons')
 export class PublicHackathonsController {
   constructor(private readonly hackathonsService: HackathonsService) {}
