@@ -3,7 +3,7 @@ import {
   Controller,
   Delete,
   Get,
-  NotImplementedException,
+  HttpCode,
   Param,
   ParseIntPipe,
   Patch,
@@ -15,9 +15,9 @@ import {
 } from '@nestjs/common';
 import {
   ApiForbiddenResponse,
-  ApiNotImplementedResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
   ApiOperation,
-  ApiParam,
   ApiSecurity,
   ApiTags,
   ApiTooManyRequestsResponse,
@@ -183,13 +183,15 @@ export class PublicHackathonsController {
   }
 
   @Delete(':id')
-  @ApiParam({ name: 'id', type: Number })
-  @ApiOperation({
-    summary: 'Delete a hackathon',
-    description: 'Reserved for a later release.',
-  })
-  @ApiNotImplementedResponse({ description: 'Hackathon deletion is pending' })
-  remove() {
-    throw new NotImplementedException();
+  @HttpCode(204)
+  @ApiOperation({ summary: 'Delete a hackathon as its organizer or an admin' })
+  @ApiNoContentResponse({ description: 'Hackathon deleted' })
+  @ApiForbiddenResponse({ description: 'Organizer or platform admin required' })
+  @ApiNotFoundResponse({ description: 'Hackathon not found' })
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<void> {
+    return this.hackathonsService.remove(id, req.user.userId);
   }
 }

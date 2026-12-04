@@ -34,6 +34,7 @@ describe('API key HTTP endpoints', () => {
     findOne: jest.fn(),
     create: jest.fn(),
     replace: jest.fn(),
+    remove: jest.fn(),
   };
   let app: NestExpressApplication<Server>;
   const api = () => request(app.getHttpServer());
@@ -194,10 +195,12 @@ describe('API key HTTP endpoints', () => {
       .get(`${publicPath}/11`)
       .set('X-API-Key', credential)
       .expect(200, { id: 11 });
+    hackathons.remove.mockResolvedValue(undefined);
     await api()
       .delete(`${publicPath}/1`)
       .set('X-API-Key', credential)
-      .expect(501);
+      .expect(204);
+    expect(hackathons.remove).toHaveBeenCalledWith(1, 7);
     expect(keys.findOne).toHaveBeenCalledWith({
       where: { id, revokedAt: expect.any(Object) as unknown },
       select: { userId: true, secretDigest: true },
@@ -246,6 +249,13 @@ describe('API key HTTP endpoints', () => {
       .send(dto)
       .expect(403);
     expect(hackathons.replace).toHaveBeenCalledWith(11, dto, 7);
+
+    hackathons.remove.mockRejectedValue(new ForbiddenException());
+    await api()
+      .delete(`${publicPath}/11`)
+      .set('X-API-Key', credential)
+      .expect(403);
+    expect(hackathons.remove).toHaveBeenCalledWith(11, 7);
   });
 
   it('shares one unauthenticated IP budget across routes and ignores untrusted forwarding headers', async () => {

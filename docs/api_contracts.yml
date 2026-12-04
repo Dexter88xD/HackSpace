@@ -611,9 +611,12 @@ paths:
       security: [{ publicApiKey: [] }]
       summary: Delete a hackathon
       responses:
+        "204": { description: Hackathon deleted }
+        "400": { description: Invalid hackathon ID }
         "401": { description: Missing or invalid API key }
+        "403": { description: Organizer or platform admin required }
+        "404": { description: Hackathon not found }
         "429": { $ref: "#/components/responses/PublicApiRateLimited" }
-        "501": { description: Hackathon deletion is pending }
   /hackathons:
     get:
       tags: [Hackathons]

@@ -100,7 +100,7 @@ Sign in to HackSpace before using the key management endpoints in Swagger at `/a
 | `GET` | `/public/v1/hackathons/:id` | `X-API-Key` | Read a hackathon (`200`) |
 | `POST` | `/public/v1/hackathons` | `X-API-Key` | Create a hackathon and assign the key owner as organizer (`201`) |
 | `PUT` | `/public/v1/hackathons/:id` | `X-API-Key` | Replace editable fields as organizer or platform admin (`200`) |
-| `DELETE` | `/public/v1/hackathons/:id` | `X-API-Key` | Reserved for hackathon deletion (`501`) |
+| `DELETE` | `/public/v1/hackathons/:id` | `X-API-Key` | Delete a hackathon as organizer or platform admin (`204`) |
 
 Send the full key in `X-API-Key` over HTTPS. In Swagger, use **Authorize** to set the `publicApiKey` credential. Missing, invalid, and revoked keys return `401`. A valid key without permission to edit the hackathon returns `403`. The key owner’s current account permissions apply to each request.
 
