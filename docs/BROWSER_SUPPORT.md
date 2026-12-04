@@ -4,7 +4,7 @@ HackSpace supports **Google Chrome** (the required browser) and two additional b
 
 | Browser | Minimum version | Tested with |
 |---|---|---|
-| Chrome | 111 | Chromium 159 (Chrome's engine) |
+| Chrome | 111 | Chrome 158 |
 | Firefox | 128 | Firefox 159 |
 | Brave | 1.52 | Brave 1.100 (Chromium 158), default Shields |
 
