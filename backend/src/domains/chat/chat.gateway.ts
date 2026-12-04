@@ -218,6 +218,11 @@ export class ChatGateway
     await client.leave(`chat:${data.chatRoomId}`);
   }
 
+  // Every socket of a user is in their presence room (see handleConnection).
+  disconnectUser(userId: number) {
+    this.server.in(`presence:${userId}`).disconnectSockets(true);
+  }
+
   async removeUserFromRoom(userId: number, chatRoomId: number) {
     const room = `chat:${chatRoomId}`;
 

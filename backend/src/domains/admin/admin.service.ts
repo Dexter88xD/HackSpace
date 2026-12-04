@@ -1,11 +1,20 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, ILike, IsNull, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  ILike,
+  IsNull,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 
+import { ChatGateway } from '../chat/chat.gateway';
 import { User } from '../users/entities/user.entity';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
@@ -17,6 +26,7 @@ export class AdminService {
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
     private readonly dataSource: DataSource,
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   async findUsers(query: AdminUsersQueryDto) {
@@ -49,25 +59,39 @@ export class AdminService {
   }
 
   async updateUser(userId: number, body: UpdateUserDto) {
+    if (body.username === undefined && body.fullName === undefined)
+      throw new BadRequestException('Provide a username or a full name');
+
     const user = await this.userRepository.findOne({
       where: { id: userId, deletedAt: IsNull() },
       relations: { role: true },
     });
     if (!user) throw new NotFoundException('User not found');
 
-    if (body.username && body.username !== user.username) {
+    if (body.username && body.username !== user.username)
+    {
       const isTaken = await this.userRepository.existsBy({
         username: body.username,
       });
       if (isTaken) throw new ConflictException('Username is already taken');
-
-      user.username = body.username;
     }
 
-    if (body.fullName) user.fullName = body.fullName;
+    await this.userRepository
+      .update({ id: userId, deletedAt: IsNull() }, body)
+      .catch((error: unknown) => {
+        if (
+          error instanceof QueryFailedError &&
+          (error.driverError as { code?: string }).code === '23505'
+        )
+          throw new ConflictException('Username is already taken');
+        throw error;
+      });
 
-    await this.userRepository.save(user);
-    return this.toResponse(user);
+    const updated = await this.userRepository.findOneOrFail({
+      where: { id: userId },
+      relations: { role: true },
+    });
+    return this.toResponse(updated);
   }
 
   async updateRole(userId: number, roleName: RoleName) {
@@ -98,6 +122,9 @@ export class AdminService {
 
       await manager.update(User, user.id, { deletedAt: new Date() });
     });
+
+    // After the commit: close the sockets the user already has open.
+    this.chatGateway.disconnectUser(userId);
   }
 
   // Locks the ROLE_ADMIN row first so concurrent role changes and deletions

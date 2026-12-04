@@ -6,9 +6,10 @@ import { AdminService } from './admin.service';
 import { User } from '../users/entities/user.entity';
 import { UserRole } from '../users/entities/user-role.entity';
 import { AuthModule } from '../auth/auth.module';
+import { ChatModule } from '../chat/chat.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([User, UserRole]), AuthModule],
+  imports: [TypeOrmModule.forFeature([User, UserRole]), AuthModule, ChatModule],
   controllers: [AdminController],
   providers: [AdminService],
 })

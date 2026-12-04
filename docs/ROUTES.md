@@ -190,9 +190,9 @@ All endpoints use `RolesGuard` with `@Roles(ROLE_ADMIN)`; other users receive `4
 | Method  | Path                    | Access       | Purpose                                                                                       |
 | ------- | ----------------------- | ------------ | --------------------------------------------------------------------------------------------- |
 | `GET`   | `/admin/users`          | `ROLE_ADMIN` | Paginated users (`page`, `limit` up to 100, optional `search` up to 100 characters, case-insensitive match on username, full name or email); returns `{ data, total, page, limit }` |
-| `PATCH` | `/admin/users/:id`      | `ROLE_ADMIN` | Edit `{ username?, fullName? }`; other fields return `400`; `404` for unknown or deleted users; `409` when the username is taken |
+| `PATCH` | `/admin/users/:id`      | `ROLE_ADMIN` | Edit `{ username?, fullName? }` (trimmed; username lowercased); empty, blank, `null` or unknown fields return `400`; `404` for unknown or deleted users; `409` when the username is taken |
 | `PATCH` | `/admin/users/:id/role` | `ROLE_ADMIN` | Set `{ role: "ROLE_USER" \| "ROLE_ADMIN" }`; `409` when it would demote the last administrator |
-| `DELETE` | `/admin/users/:id`      | `ROLE_ADMIN` | Soft-delete a user (`204`): sets `deleted_at`, blocks sign-in, OAuth, sessions and sockets; `409` for the last administrator |
+| `DELETE` | `/admin/users/:id`      | `ROLE_ADMIN` | Soft-delete a user (`204`): sets `deleted_at`, blocks sign-in, OAuth and sessions, disconnects open sockets and rejects new ones; `409` for the last administrator |
 
 ## Socket.IO chat protocol
 
