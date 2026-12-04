@@ -62,21 +62,9 @@ export class AdminService {
     if (body.username === undefined && body.fullName === undefined)
       throw new BadRequestException('Provide a username or a full name');
 
-    const user = await this.userRepository.findOne({
-      where: { id: userId, deletedAt: IsNull() },
-      relations: { role: true },
-    });
-    if (!user) throw new NotFoundException('User not found');
-
-    if (body.username && body.username !== user.username)
-    {
-      const isTaken = await this.userRepository.existsBy({
-        username: body.username,
-      });
-      if (isTaken) throw new ConflictException('Username is already taken');
-    }
-
-    await this.userRepository
+    // update() writes only the sent fields; save() would also write back an
+    // outdated role or deletedAt.
+    const result = await this.userRepository
       .update({ id: userId, deletedAt: IsNull() }, body)
       .catch((error: unknown) => {
         if (
@@ -86,12 +74,13 @@ export class AdminService {
           throw new ConflictException('Username is already taken');
         throw error;
       });
+    if (!result.affected) throw new NotFoundException('User not found');
 
-    const updated = await this.userRepository.findOneOrFail({
+    const user = await this.userRepository.findOneOrFail({
       where: { id: userId },
       relations: { role: true },
     });
-    return this.toResponse(updated);
+    return this.toResponse(user);
   }
 
   async updateRole(userId: number, roleName: RoleName) {
