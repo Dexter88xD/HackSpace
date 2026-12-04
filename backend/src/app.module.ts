@@ -12,6 +12,7 @@ import { UserModule } from './domains/users/user.module';
 import { FilesModule } from './shared/files/files.module';
 import { ChatModule } from './domains/chat/chat.module';
 import { FriendshipsModule } from './domains/friendships/friendships.module';
+import { AdminModule } from './domains/admin/admin.module';
 import { JuryModule } from './domains/jury/jury.module';
 import { PresenceModule } from './domains/presence/presence.module';
 
@@ -46,6 +47,7 @@ import { PresenceModule } from './domains/presence/presence.module';
     ChatModule,
     JuryModule,
     PresenceModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],
