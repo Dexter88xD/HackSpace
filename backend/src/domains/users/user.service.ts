@@ -42,8 +42,13 @@ export class UserService {
     private readonly fileManager: FileManager,
   ) {}
 
-  async getProfile(userId: number): Promise<ProfileResponseDto> {
-    return this.toResponse(await this.findProfile(userId));
+  async getProfile(userId: number): Promise<ProfileResponseDto | null> {
+    // A new user has no profile yet, which is not an error.
+    const profile = await this.userProfileRepository.findOne({
+      relations: { avatar: true },
+      where: { user: { id: userId } },
+    });
+    return profile ? this.toResponse(profile) : null;
   }
 
   async getAvatar(userId: number): Promise<StreamableFile> {
