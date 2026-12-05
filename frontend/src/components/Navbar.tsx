@@ -89,7 +89,11 @@ function Navbar() {
     meQuery.error.response?.status === 401;
   const isAuthenticated = meQuery.isSuccess;
   const showNavigation = isAuthenticated || isGuest;
-  const navLinks = isAuthenticated ? authenticatedLinks : guestLinks;
+  const navLinks = !isAuthenticated
+    ? guestLinks
+    : meQuery.data.role === "ROLE_ADMIN"
+      ? [...authenticatedLinks, { label: "Admin", to: "/admin/users" }]
+      : authenticatedLinks;
 
   return (
     <nav

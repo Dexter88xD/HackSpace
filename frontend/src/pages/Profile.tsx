@@ -9,6 +9,7 @@ import { getProfile } from "@/api/profile";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { ProfileInfo } from "@/components/profile/ProfileInfo";
 import { ProfileForm } from "@/components/profile/ProfileForm";
+import { ProfileApiKey } from "@/components/profile/ProfileApiKey";
 import type { Profile as ProfileData } from "@/types/profile";
 import type { User } from "@/types/user";
 
@@ -95,6 +96,8 @@ function ProfileDetails({
       ) : (
         <ProfileInfo profile={profile} onEdit={() => setIsEditing(true)} />
       )}
+
+      <ProfileApiKey />
     </div>
   );
 }

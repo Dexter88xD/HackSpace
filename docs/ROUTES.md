@@ -23,6 +23,7 @@ The following paths are defined in `frontend/src/App.tsx`.
 | `/login`               | Login                | Public        | Password sign-in and OAuth initiation                                           |
 | `/register`            | Register             | Public        | Account registration                                                            |
 | `/verify-otp`          | OTP Verification     | Public        | Email verification                                                              |
+| `/admin/users`         | User Administration  | `ROLE_ADMIN`  | Search and list users, edit username and full name, grant or remove the administrator role and delete users; link shown to admins only |
 
 Frontend `ProtectedRoute` verifies authentication using `GET /api/auth/me`; access controls in the UI do **not** replace backend permission checks.
 
@@ -85,6 +86,25 @@ can be partial. New maximum team sizes cannot be below an existing team's
 membership count; the minimum team size is checked at submission time.
 
 **Platform and hackathon roles are distinct.** Any authenticated `ROLE_USER` or `ROLE_ADMIN` may create a hackathon. A user may edit a hackathon if they are an `ORGANIZER` for it, or if their platform role is `ROLE_ADMIN`. The edit rule is enforced by `HackathonsService.canEditHackathon()`. Lack of valid authentication normally produces `401`; a denied update produces `403`.
+
+### API keys and public hackathons
+
+Sign in to HackSpace before using the key management endpoints in Swagger at `/api/docs`. Each account can have one active key. Copy the full `apiKey` from the issue response and store it securely. Listing keys returns metadata, and issuing a replacement requires revoking the active key first.
+
+| Method | Path | Credential | Result |
+| --- | --- | --- | --- |
+| `GET` | `/users/me/api-keys` | Session cookie | List your active key metadata (`200`) |
+| `POST` | `/users/me/api-keys` | Session cookie | Issue your key and return the credential once (`201`) |
+| `DELETE` | `/users/me/api-keys/:id` | Session cookie | Revoke an owned key (`204`) |
+| `GET` | `/public/v1/hackathons` | `X-API-Key` | List hackathons (`200`) |
+| `GET` | `/public/v1/hackathons/:id` | `X-API-Key` | Read a hackathon (`200`) |
+| `POST` | `/public/v1/hackathons` | `X-API-Key` | Create a hackathon and assign the key owner as organizer (`201`) |
+| `PUT` | `/public/v1/hackathons/:id` | `X-API-Key` | Replace editable fields as organizer or platform admin (`200`) |
+| `DELETE` | `/public/v1/hackathons/:id` | `X-API-Key` | Delete a hackathon as organizer or platform admin (`204`) |
+
+Send the full key in `X-API-Key` over HTTPS. In Swagger, use **Authorize** to set the `publicApiKey` credential. Missing, invalid, and revoked keys return `401`. A valid key without permission to edit the hackathon returns `403`. The key owner’s current account permissions apply to each request.
+
+The public hackathon routes share a rolling 60-second rate limit. Requests without a valid key use 20 requests per client IP. Requests with a valid key use 60 requests per account across addresses and key rotations. A request over its limit returns `429` with `Retry-After` in seconds. Counters are held in the Nest process and reset on restart. Key management uses the app session and has a separate route group.
 
 ### Teams
 
@@ -182,6 +202,17 @@ The chat history endpoint returns messages in ascending `sentAt` order. Each mes
 
 The `sender` is `null` if the account that sent the message has since been deleted. Authentication alone is not sufficient: the authenticated user must be a member of the requested chat room. A non-member receives `403`.
 
+### Administration
+
+All endpoints use `RolesGuard` with `@Roles(ROLE_ADMIN)`; other users receive `403`.
+
+| Method  | Path                    | Access       | Purpose                                                                                       |
+| ------- | ----------------------- | ------------ | --------------------------------------------------------------------------------------------- |
+| `GET`   | `/admin/users`          | `ROLE_ADMIN` | Paginated users (`page`, `limit` up to 100, optional `search` up to 100 characters, case-insensitive match on username, full name or email); returns `{ data, total, page, limit }` |
+| `PATCH` | `/admin/users/:id`      | `ROLE_ADMIN` | Edit `{ username?, fullName? }` (trimmed; username lowercased); empty, blank, `null` or unknown fields return `400`; `404` for unknown or deleted users; `409` when the username is taken |
+| `PATCH` | `/admin/users/:id/role` | `ROLE_ADMIN` | Set `{ role: "ROLE_USER" \| "ROLE_ADMIN" }`; `409` when it would demote the last administrator |
+| `DELETE` | `/admin/users/:id`      | `ROLE_ADMIN` | Soft-delete a user (`204`): sets `deleted_at`, blocks sign-in, OAuth and sessions, disconnects open sockets and rejects new ones; `409` for the last administrator |
+
 ## Socket.IO chat protocol
 
 Socket.IO uses the `/chat` namespace for team and private chats and presence. Through the normal local Caddy entry point, the Socket.IO transport is proxied at `/socket.io/*`; the browser connects to the HTTPS application origin with credentials so the `accessToken` cookie is available during the handshake. The frontend connects only while authenticated and requests the WebSocket transport.
@@ -267,6 +298,7 @@ Avatar uploads take one JPG/JPEG or PNG in the multipart `file` field. The brows
 | `/friends`                           | `/users/search`, `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints       |
 | `/users/:id`                          | `/users/:id/public`, `/users/:id/public/avatar`, and friendship endpoints                       |
 | `/login`, `/register`, `/verify-otp` | `/auth` endpoints                                                                                 |
+| `/admin/users`                       | `GET /admin/users`, `PATCH /admin/users/:id`, `PATCH /admin/users/:id/role`, `DELETE /admin/users/:id` |
 
 ## Local development tools
 

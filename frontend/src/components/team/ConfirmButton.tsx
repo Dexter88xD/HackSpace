@@ -19,6 +19,7 @@ type ConfirmButtonProps = {
   isPending: boolean;
   disabled?: boolean;
   size?: "default" | "sm";
+  destructive?: boolean;
 };
 
 function ConfirmButton({
@@ -30,13 +31,20 @@ function ConfirmButton({
   isPending,
   disabled = false,
   size = "default",
+  destructive = false,
 }: ConfirmButtonProps) {
   const isDisabled = isPending || disabled;
 
   return (
     <AlertDialog>
       <AlertDialogTrigger
-        render={<Button variant="outline" size={size} disabled={isDisabled} />}
+        render={
+          <Button
+            variant={destructive ? "destructive" : "outline"}
+            size={size}
+            disabled={isDisabled}
+          />
+        }
       >
         {label}
       </AlertDialogTrigger>
@@ -50,9 +58,9 @@ function ConfirmButton({
         <AlertDialogCancel>Cancel</AlertDialogCancel>
 
         <AlertDialogAction
+          variant={destructive ? "destructive" : "default"}
           render={
             <Button
-              variant="default"
               size="lg"
               disabled={isDisabled}
               onClick={() => {

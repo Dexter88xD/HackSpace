@@ -14,6 +14,7 @@ import HackathonDetails from "./pages/HackathonDetails";
 import HackathonTeam from "./pages/HackathonTeam";
 import Friends from "./pages/Friends";
 import UserProfile from "./pages/UserProfile";
+import AdminUsers from "./pages/AdminUsers";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
@@ -107,6 +108,14 @@ function App() {
                   isConnected={isConnected}
                   connectionError={connectionError}
                 />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute requiredRole="ROLE_ADMIN">
+                <AdminUsers />
               </ProtectedRoute>
             }
           />
