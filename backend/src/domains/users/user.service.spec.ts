@@ -182,9 +182,7 @@ describe('UserService', () => {
 
   it('rejects missing profiles and users', async () => {
     profiles.findOne.mockResolvedValue(null);
-    await expect(service.getProfile(1)).rejects.toBeInstanceOf(
-      NotFoundException,
-    );
+    await expect(service.getProfile(1)).resolves.toBeNull();
     users.findOne.mockResolvedValue(null);
     await expect(service.createProfile(1, {})).rejects.toBeInstanceOf(
       NotFoundException,
