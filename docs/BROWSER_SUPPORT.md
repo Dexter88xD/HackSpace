@@ -12,7 +12,7 @@ The minimums come from the CSS features used by Tailwind v4 (`oklch()`, `color-m
 
 ## What was tested
 
-Each browser was tested with all of the app's features in mind: email sign-up and login, hackathons, teams, submissions, judging and ranking, chat and online status, friends, profile and API keys, and administration, at desktop (1366 px) and mobile (390 px) widths. Google and 42 sign-in buttons open the provider's page. Pages render the same in all three browsers, and no browser-specific bug was found.
+Each browser was tested with all of the app's features in mind: email sign-up and login, hackathons, teams, submissions, judging and ranking, chat and online status, friends, profile and API keys, and administration, at desktop (1366 px) and mobile (390 px) widths. Google and 42 sign-in were tested too. Pages render the same in all three browsers, and no browser-specific bug was found.
 
 ## Differences between browsers
 
