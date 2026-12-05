@@ -126,23 +126,34 @@ useForm({
 
 Put reusable validation schemas in `frontend/src/schemas/`; keep forms, API types and backend DTOs aligned. Protecting a React route improves UX but cannot replace backend authorisation.
 
+### Reactive time and phase-specific rendering
+
+`HackathonDetails` and `HackathonTeam` reuse `frontend/src/hooks/use-current-time.ts`. The lazy state initializer (`useState(() => Date.now())`) captures the first timestamp; an effect updates it every 10 seconds by default and clears its interval when the component unmounts or the interval changes. Each mounted hook has its own timer.
+
+A time check alone does not discover changed dates in PostgreSQL. TanStack Query polling refreshes the saved schedule and current phase, while the local clock lets React recalculate elapsed deadlines and completed timeline steps. The details page refreshes both schedule and phase every 10 seconds. The team page polls its current-phase query every 4 seconds. These are separate mechanisms and may update at different times; server-side permission checks remain the final authority.
+
+Phase-dependent actions combine successful query status, the active phase, membership/leadership and submission status. For example, changing membership requires registration or in progress and a successfully loaded, unsubmitted team state. Conditional rendering hides prohibited actions; `isPending` on mutation controls prevents repeated actions while a request is in flight. Neither is a replacement for backend checks.
+
+`HackathonPhaseSchedule` follows the canonical phase order and compares dates to the supplied clock. `HackathonRankings` renders mobile cards and a desktop table from one query result. The preview exposes evaluation counts and status, while published results show rank, team and score. Two presentations do not require two network requests.
+
 ## 6. WebSockets and Socket.IO chat
 
-HackSpace team chat combines HTTP for history with Socket.IO for live updates:
+HackSpace team and private chats combine HTTP for history with Socket.IO for live updates:
 
 ```text
 GET /chat-rooms/:chatRoomId/messages  -> existing messages
+POST /chat-rooms/private/:friendId    -> create/reuse an accepted friend's private room
 Socket.IO /chat                       -> live connection
-chat:<chatRoomId>                     -> one team chat room
+chat:<chatRoomId>                     -> one team or private chat room
 ```
 
 ### Namespace, connection and room
 
 - A **namespace** is a logical Socket.IO endpoint. The chat gateway uses `/chat`.
 - A **socket connection** is the authenticated, long-lived client connection to that namespace.
-- A **room** is a server-side group of sockets. Team messages are broadcast to `chat:<chatRoomId>`.
+- A **room** is a server-side group of sockets. Chat messages are broadcast to `chat:<chatRoomId>`.
 
-Being connected to the namespace does not automatically grant access to every room. The gateway verifies the `accessToken` cookie during the handshake, then verifies database membership when it receives `join-chat`.
+Team chat rooms are created atomically with a team, and team membership is reflected in chat membership. Private chats are created or reused only for accepted friends. Being connected to the namespace does not automatically grant access to any room: the gateway verifies the `accessToken` cookie during the handshake, then verifies database membership on both `join-chat` and `send-message`.
 
 ### Events and acknowledgements
 
@@ -151,6 +162,7 @@ Socket.IO events are named messages. The client emits:
 ```ts
 socket.emit("join-chat", { chatRoomId }, callback);
 socket.emit("send-message", { chatRoomId, content }, callback);
+socket.emit("leave-chat", { chatRoomId });
 ```
 
 The callback is an **acknowledgement** for that specific request. It is not the same as a broadcast. The server calls it with a result such as:
@@ -165,6 +177,12 @@ The server broadcasts a saved message separately:
 ```ts
 server.to(`chat:${chatRoomId}`).emit("new-message", message);
 ```
+
+`new-message` contains the saved message plus `chatRoomId`; the HTTP history response omits `chatRoomId`. The sender can be `null` in history if the sender's account has been deleted. Message content is trimmed before persistence, cannot be blank, and is limited to 4,000 characters.
+
+### Presence
+
+The authenticated chat namespace also tracks online presence. The backend emits `user-online` with `{ userId }` when the first socket for a user connects, and `user-offline` when that user's last socket disconnects. The Friends page consumes those events and friend/request HTTP results include an `isOnline` snapshot. Presence is kept in process memory, so it is neither persisted nor synchronized between multiple backend instances.
 
 When an acknowledgement is used with a client timeout, the callback must handle both arguments:
 
@@ -203,7 +221,7 @@ Membership must be checked both when joining and sending. A previous successful 
 ### Debugging checklist
 
 - `connect_error`: inspect the URL, local TLS certificate, CORS origin and `accessToken` cookie.
-- Connected but no live messages: verify `join-chat` succeeded and that both clients use the same `chatRoomId`.
+- Connected but no live messages: verify `join-chat` succeeded, both clients use the same `chatRoomId`, and the account still has membership in that room.
 - Sender name missing on live messages: verify the backend loads `sender.id` and `sender.username` before broadcasting.
 - Timeout: verify the backend calls the acknowledgement on every success and failure path.
 

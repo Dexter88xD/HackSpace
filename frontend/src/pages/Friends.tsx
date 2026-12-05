@@ -3,35 +3,93 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import UserSearch from "@/components/friends/UserSearch";
+// import { socket } from "@/api/socket";
+import { UserAvatar } from "@/components/profile/UserAvatar";
+import { getPublicProfile } from "@/api/users";
+
+import PresenceIndicator from "@/components/profile/PresenceIndicator";
+import type { PresenceStatus } from "@/components/profile/PresenceIndicator";
 
 import {
   getFriends,
   getIncomingRequests,
   getOutgoingRequests,
-  sendFriendRequest,
   acceptFriendRequest,
   rejectFriendRequest,
   cancelFriendRequest,
   removeFriend,
 } from "@/api/friendships";
+// import { Friend } from "@/types/friends";
+import Chat from "@/components/Chat/Chat";
+import { getOrCreatePrivateChat } from "@/api/chat";
+import { MessageCircle } from "lucide-react";
+import { getMe } from "@/api/auth";
+import { shouldRetryQuery } from "@/lib/query-retry";
+import { useSearchParams } from "react-router-dom";
 
-type Tab = "friends" | "incoming" | "outgoing";
+import { Link } from "react-router-dom";
+
+type Tab = "friends" | "incoming" | "outgoing" | "search";
 type Action = "accept" | "reject" | "cancel" | "remove";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
     const message = error.response?.data?.message;
+
     if (Array.isArray(message)) return message.join(". ");
     if (message) return message;
   }
+
   return fallback;
 }
 
-export default function Friends() {
+function FriendIdentity({ id, username }: { id: number; username: string }) {
+  const profileQuery = useQuery({
+    queryKey: ["users", "public", id],
+    queryFn: () => getPublicProfile(id),
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  return (
+    <Link
+      to={`/users/${id}`}
+      className="flex min-w-0 items-center gap-3 hover:opacity-80"
+    >
+      <UserAvatar
+        username={username}
+        avatarUrl={profileQuery.data?.avatarUrl ?? null}
+        size="h-11 w-11"
+      />
+
+      <div className="min-w-0">
+        <p className="truncate font-medium">@{username}</p>
+
+        <p className="text-xs text-muted-foreground">View profile</p>
+      </div>
+    </Link>
+  );
+}
+
+export default function Friends({
+  isConnected,
+  connectionError,
+}: {
+  isConnected: boolean;
+  connectionError: string | null;
+}) {
   const [activeTab, setActiveTab] = useState<Tab>("friends");
-  const [targetUserId, setTargetUserId] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
+  const chatRoomId = Number(searchParams.get("chatRoomId")) || 0;
+  const chatTitle = searchParams.get("chatTitle") ?? "Chat";
 
   const queryClient = useQueryClient();
+
+  const { data: currentUser } = useQuery({
+    queryKey: ["me"],
+    queryFn: getMe,
+    retry: shouldRetryQuery,
+  });
 
   const friendsQuery = useQuery({
     queryKey: ["friends", "list"],
@@ -51,16 +109,6 @@ export default function Friends() {
     refetchInterval: 4000,
   });
 
-  const sendMutation = useMutation({
-    mutationFn: sendFriendRequest,
-    onSuccess: async () => {
-      setTargetUserId("");
-      await queryClient.invalidateQueries({
-        queryKey: ["friends"],
-      });
-    },
-  });
-
   const actionMutation = useMutation({
     mutationFn: async ({
       action,
@@ -72,17 +120,35 @@ export default function Friends() {
       switch (action) {
         case "accept":
           return acceptFriendRequest(friendshipId);
+
         case "reject":
           return rejectFriendRequest(friendshipId);
+
         case "cancel":
           return cancelFriendRequest(friendshipId);
+
         case "remove":
           return removeFriend(friendshipId);
       }
     },
+
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["friends"],
+      });
+    },
+  });
+
+  const privateChatMutation = useMutation({
+    mutationFn: getOrCreatePrivateChat,
+    onSuccess: (data, userId) => {
+      const friend = friendsQuery.data?.find((item) => item.user.id === userId);
+
+      const username = friend?.user.username ?? "Chat";
+
+      setSearchParams({
+        chatRoomId: String(data.chatRoomId),
+        chatTitle: username,
       });
     },
   });
@@ -96,64 +162,48 @@ export default function Friends() {
 
   const users = activeQuery.data ?? [];
 
-  function handleSend(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const id = Number(targetUserId);
-
-    if (!Number.isSafeInteger(id) || id <= 0) return;
-
-    sendMutation.mutate(id);
-  }
-
   function handleAction(action: Action, friendshipId: number) {
     actionMutation.reset();
     actionMutation.mutate({ action, friendshipId });
   }
 
+  if (isChatOpen && currentUser) {
+    return (
+      <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
+        <Button
+          variant="outline"
+          onClick={() => {
+            setSearchParams({});
+          }}
+          className="mb-4"
+        >
+          ← Back to friends
+        </Button>
+
+        <Chat
+          chatRoomId={chatRoomId}
+          currentUserId={currentUser?.id}
+          title={chatTitle}
+          isConnected={isConnected}
+          connectionError={connectionError}
+        />
+      </section>
+    );
+  }
   return (
     <div className="mx-auto max-w-3xl p-6">
       <h1 className="mb-6 text-3xl font-bold">My Friends</h1>
-      <UserSearch />
-      <form
-        onSubmit={handleSend}
-        className="mb-6 space-y-3 rounded-lg border p-4"
+
+      {/* Navigation */}
+      <div
+        role="tablist"
+        aria-label="Friendship sections"
+        className="mb-6 flex flex-wrap gap-2 border-b pb-4"
       >
-        <h2 className="text-lg font-semibold">Add a friend</h2>
-
-        <div className="flex gap-2">
-          <input
-            type="number"
-            min="1"
-            step="1"
-            required
-            value={targetUserId}
-            onChange={(event) => {
-              setTargetUserId(event.target.value);
-              sendMutation.reset();
-            }}
-            placeholder="Enter user ID"
-            aria-label="User ID"
-            className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2"
-          />
-
-          <Button type="submit" disabled={sendMutation.isPending}>
-            {sendMutation.isPending ? "Sending..." : "Send Request"}
-          </Button>
-        </div>
-
-        {sendMutation.isError && (
-          <p role="alert" className="text-sm text-destructive">
-            {getErrorMessage(
-              sendMutation.error,
-              "Request failed. Check the user ID or existing friendship.",
-            )}
-          </p>
-        )}
-      </form>
-
-      <div className="mb-6 flex flex-wrap gap-2">
         <Button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "friends"}
           variant={activeTab === "friends" ? "default" : "outline"}
           onClick={() => setActiveTab("friends")}
         >
@@ -161,6 +211,9 @@ export default function Friends() {
         </Button>
 
         <Button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "incoming"}
           variant={activeTab === "incoming" ? "default" : "outline"}
           onClick={() => setActiveTab("incoming")}
         >
@@ -168,102 +221,185 @@ export default function Friends() {
         </Button>
 
         <Button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "outgoing"}
           variant={activeTab === "outgoing" ? "default" : "outline"}
           onClick={() => setActiveTab("outgoing")}
         >
           Outgoing ({outgoingQuery.data?.length ?? "..."})
         </Button>
+
+        <Button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "search"}
+          variant={activeTab === "search" ? "default" : "outline"}
+          onClick={() => setActiveTab("search")}
+        >
+          Find People
+        </Button>
       </div>
 
-      {activeQuery.isPending && (
-        <p className="text-muted-foreground">Loading...</p>
-      )}
+      {/* Find People tab */}
+      {activeTab === "search" ? (
+        <UserSearch />
+      ) : (
+        /* Friendship tabs */
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">
+            {activeTab === "friends"
+              ? "Your Friends"
+              : activeTab === "incoming"
+                ? "Incoming Requests"
+                : "Outgoing Requests"}
+          </h2>
 
-      {activeQuery.isError && (
-        <div className="space-y-2">
-          <p role="alert" className="text-destructive">
-            Could not load friendship data.
-          </p>
-          <Button variant="outline" onClick={() => void activeQuery.refetch()}>
-            Retry
-          </Button>
-        </div>
-      )}
-
-      {actionMutation.isError && (
-        <p role="alert" className="mb-4 text-sm text-destructive">
-          {getErrorMessage(
-            actionMutation.error,
-            "Action failed. Please try again.",
+          {activeQuery.isPending && (
+            <p role="status" className="text-muted-foreground">
+              Loading...
+            </p>
           )}
-        </p>
-      )}
 
-      {activeQuery.isSuccess && users.length === 0 && (
-        <p className="py-8 text-center text-muted-foreground">
-          Nothing to display.
-        </p>
-      )}
+          {activeQuery.isError && (
+            <div className="space-y-2">
+              <p role="alert" className="text-destructive">
+                Could not load friendship data.
+              </p>
 
-      {activeQuery.isSuccess && (
-        <div className="space-y-3">
-          {users.map((item) => {
-            const friendshipId =
-              "friendshipId" in item ? item.friendshipId : item.id;
-
-            return (
-              <div
-                key={friendshipId}
-                className="flex items-center justify-between gap-3 rounded-lg border p-4"
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => void activeQuery.refetch()}
               >
-                <div>
-                  <p className="font-medium">{item.user.username}</p>
-                  <p className="text-sm text-muted-foreground">
-                    User #{item.user.id}
-                  </p>
-                </div>
+                Retry
+              </Button>
+            </div>
+          )}
 
-                {activeTab === "friends" && (
-                  <Button
-                    variant="destructive"
-                    disabled={actionMutation.isPending}
-                    onClick={() => handleAction("remove", friendshipId)}
+          {actionMutation.isError && (
+            <p role="alert" className="text-sm text-destructive">
+              {getErrorMessage(
+                actionMutation.error,
+                "Action failed. Please try again.",
+              )}
+            </p>
+          )}
+
+          {privateChatMutation.isError && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              {getErrorMessage(
+                privateChatMutation.error,
+                "Unable to open conversation. Please try again.",
+              )}
+            </p>
+          )}
+
+          {activeQuery.isSuccess && users.length === 0 && (
+            <p className="py-8 text-center text-muted-foreground">
+              {activeTab === "friends"
+                ? "You haven't added any friends yet."
+                : activeTab === "incoming"
+                  ? "No incoming friend requests."
+                  : "No outgoing friend requests."}
+            </p>
+          )}
+
+          {activeQuery.isSuccess && users.length > 0 && (
+            <div className="space-y-3">
+              {users.map((item) => {
+                const friendshipId =
+                  "friendshipId" in item ? item.friendshipId : item.id;
+
+                const status: PresenceStatus =
+                  !isConnected ||
+                  !("isOnline" in item) ||
+                  typeof item.isOnline !== "boolean"
+                    ? "unknown"
+                    : item.isOnline
+                      ? "online"
+                      : "offline";
+
+                return (
+                  <div
+                    key={friendshipId}
+                    className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    Remove
-                  </Button>
-                )}
+                    {/* User information */}
+                    <div className="min-w-0 space-y-1">
+                      <FriendIdentity
+                        id={item.user.id}
+                        username={item.user.username}
+                      />
 
-                {activeTab === "incoming" && (
-                  <div className="flex gap-2">
-                    <Button
-                      disabled={actionMutation.isPending}
-                      onClick={() => handleAction("accept", friendshipId)}
-                    >
-                      Accept
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={actionMutation.isPending}
-                      onClick={() => handleAction("reject", friendshipId)}
-                    >
-                      Reject
-                    </Button>
+                      {activeTab === "friends" && (
+                        <PresenceIndicator status={status} />
+                      )}
+                    </div>
+
+                    {/* Friendship actions */}
+                    {activeTab === "friends" && (
+                      <div className="flex items-center gap-3">
+                        <MessageCircle
+                          className={`cursor-pointer ${
+                            privateChatMutation.isPending
+                              ? "pointer-events-none opacity-50"
+                              : ""
+                          }`}
+                          onClick={() => {
+                            if (privateChatMutation.isPending) return;
+
+                            privateChatMutation.mutate(item.user.id);
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          disabled={actionMutation.isPending}
+                          onClick={() => handleAction("remove", friendshipId)}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    )}
+
+                    {activeTab === "incoming" && (
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          disabled={actionMutation.isPending}
+                          onClick={() => handleAction("accept", friendshipId)}
+                        >
+                          Accept
+                        </Button>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={actionMutation.isPending}
+                          onClick={() => handleAction("reject", friendshipId)}
+                        >
+                          Reject
+                        </Button>
+                      </div>
+                    )}
+
+                    {activeTab === "outgoing" && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={actionMutation.isPending}
+                        onClick={() => handleAction("cancel", friendshipId)}
+                      >
+                        Cancel
+                      </Button>
+                    )}
                   </div>
-                )}
-
-                {activeTab === "outgoing" && (
-                  <Button
-                    variant="outline"
-                    disabled={actionMutation.isPending}
-                    onClick={() => handleAction("cancel", friendshipId)}
-                  >
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

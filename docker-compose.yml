@@ -19,7 +19,7 @@ services:
     build:
       context: ./backend
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -27,6 +27,7 @@ services:
     environment:
       NODE_ENV: ${NODE_ENV:-development}
       PORT: ${PORT:-3000}
+      TRUSTED_PROXY_IP: ${CADDY_BACKEND_PROXY_IP:-172.30.254.2}
       POSTGRES_HOST: ${POSTGRES_HOST:-db}
       POSTGRES_PORT: ${POSTGRES_PORT:-5432}
       POSTGRES_USER: ${POSTGRES_USER}
@@ -34,6 +35,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      PUBLIC_API_RATE_LIMIT_UNAUTHENTICATED: ${PUBLIC_API_RATE_LIMIT_UNAUTHENTICATED:-20}
+      PUBLIC_API_RATE_LIMIT_AUTHENTICATED: ${PUBLIC_API_RATE_LIMIT_AUTHENTICATED:-60}
+      PUBLIC_API_RATE_LIMIT_WINDOW_SECONDS: ${PUBLIC_API_RATE_LIMIT_WINDOW_SECONDS:-60}
       FRONTEND_URL: ${FRONTEND_URL:-https://localhost:8443}
       CORS_ORIGIN: ${CORS_ORIGIN:-https://localhost:8443}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -49,6 +53,7 @@ services:
       MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?Set MINIO_ACCESS_KEY in .env}
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?Set MINIO_SECRET_KEY in .env}
       MAX_FILE_UPLOAD_BYTES: ${MAX_FILE_UPLOAD_BYTES:-10485760}
+      FILE_URL_EXPIRATION_SECONDS: ${FILE_URL_EXPIRATION_SECONDS:-3600}
       SEED_DEV_DATA: ${SEED_DEV_DATA:-false}
       SEED_EXPECTED_DB: ${SEED_EXPECTED_DB:-transcendence}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
@@ -59,7 +64,11 @@ services:
       minio-init:
         condition: service_completed_successfully
     networks:
-      - hackspace_network
+      hackspace_network: {}
+      backend_proxy:
+        ipv4_address: ${BACKEND_PROXY_IP:-172.30.254.3}
+        aliases:
+          - backend-proxy
 
   db:
     image: postgres:15
@@ -99,7 +108,7 @@ services:
       MINIO_API_DOMAIN: ${MINIO_API_DOMAIN:-minio.localhost}
       MINIO_CONSOLE_DOMAIN: ${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}
       # Docker service addresses Caddy forwards to
-      BACKEND_HOST: backend:3000
+      BACKEND_HOST: backend-proxy:3000
       FRONTEND_HOST: frontend:5173
       MINIO_API_HOST: minio:9000
       MINIO_CONSOLE_HOST: minio:9001
@@ -107,7 +116,9 @@ services:
       - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
     networks:
-      - hackspace_network
+      hackspace_network: {}
+      backend_proxy:
+        ipv4_address: ${CADDY_BACKEND_PROXY_IP:-172.30.254.2}
 
   minio:
     # Immutable multi-platform pin; no floating tag or private version-tag access.
@@ -119,6 +130,8 @@ services:
       MINIO_BROWSER_REDIRECT_URL: https://${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}:8443
     volumes:
       - minio_data:/data
+    ports:
+      - 127.0.0.1:9000:9000 # S3 api
     healthcheck:
       test:
         - CMD-SHELL
@@ -158,3 +171,8 @@ volumes:
 networks:
   hackspace_network:
     driver: bridge
+  backend_proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${CADDY_BACKEND_PROXY_SUBNET:-172.30.254.0/29}

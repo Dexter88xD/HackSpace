@@ -8,6 +8,7 @@ export interface PublicUser {
   major: string | null;
   organizationName: string | null;
   avatarUrl: string | null;
+  skills: string[];
 }
 
 export async function getPublicProfile(userId: number): Promise<PublicUser> {
@@ -20,6 +21,7 @@ export interface SearchUser {
   id: number;
   username: string;
   fullName: string;
+  avatarUrl: string | null;
 }
 
 export async function searchUsers(query: string): Promise<SearchUser[]> {

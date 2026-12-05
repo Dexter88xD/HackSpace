@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
 import { Menu, X } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,6 +50,7 @@ function Navbar() {
   const logoutMutation = useMutation({
     mutationFn: logout,
     onSuccess: () => {
+      queryClient.setQueryData(["me"], null);
       queryClient.clear();
       setLogoutDialogOpen(false);
       setMenuOpen(false);
@@ -60,7 +62,7 @@ function Navbar() {
     setLogoutDialogOpen(true);
   };
 
-  const { data: user, isLoading } = useQuery({
+  const meQuery = useQuery({
     queryKey: ["me"],
     queryFn: getMe,
     retry: false,
@@ -81,8 +83,17 @@ function Navbar() {
     </Button>
   );
 
-  const isAuthenticated = !!user;
-  const navLinks = isAuthenticated ? authenticatedLinks : guestLinks;
+  const isGuest =
+    meQuery.isError &&
+    isAxiosError(meQuery.error) &&
+    meQuery.error.response?.status === 401;
+  const isAuthenticated = meQuery.isSuccess;
+  const showNavigation = isAuthenticated || isGuest;
+  const navLinks = !isAuthenticated
+    ? guestLinks
+    : meQuery.data.role === "ROLE_ADMIN"
+      ? [...authenticatedLinks, { label: "Admin", to: "/admin/users" }]
+      : authenticatedLinks;
 
   return (
     <nav
@@ -99,7 +110,7 @@ function Navbar() {
         </NavLink>
 
         <div className="hidden md:flex md:items-center md:gap-6">
-          {!isLoading && (
+          {showNavigation && (
             <>
               {navLinks.map((link) => (
                 <NavLink key={link.to} to={link.to} className={getNavLinkClass}>
@@ -127,7 +138,7 @@ function Navbar() {
       </div>
 
       <div id="mobile-navigation" className="md:hidden">
-        {menuOpen && !isLoading && (
+        {menuOpen && showNavigation && (
           <div className="flex flex-col items-end gap-1 pt-3">
             {navLinks.map((link) => (
               <NavLink

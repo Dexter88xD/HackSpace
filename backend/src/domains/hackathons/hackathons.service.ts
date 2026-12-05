@@ -3,6 +3,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -30,9 +31,13 @@ import { Team } from '../teams/entities/team.entity';
 import { TeamMember } from '../teams/entities/team-member.entity';
 import { validatePhaseSchedule } from './utils/validate-phase-schedule';
 import { HackathonPhase } from './entities/hackathon-phase.entity';
+import { StoredFile } from '../../shared/files/entities/stored-file.entity';
+import { FileManager } from '../../shared/files/file-manager';
 
 @Injectable()
 export class HackathonsService {
+  private readonly logger = new Logger(HackathonsService.name);
+
   constructor(
     @InjectRepository(Hackathon)
     private readonly hackathonRepository: Repository<Hackathon>,
@@ -44,9 +49,10 @@ export class HackathonsService {
     private readonly hackathonUserRepository: Repository<HackathonUser>,
 
     private readonly dataSource: DataSource,
+    private readonly storage: FileManager,
   ) {}
 
-  private async canEditHackathon(
+  async canEditHackathon(
     hackathonId: number,
     userId: number,
     manager?: EntityManager,
@@ -93,6 +99,11 @@ export class HackathonsService {
     const query = this.hackathonRepository.createQueryBuilder('hackathon');
     const pageNumber = filterQuery.page ?? 1;
     const pageLimit = filterQuery.limit ?? 12;
+    const now = new Date();
+
+    if (filterQuery.upcomingOnly === true) {
+      query.andWhere('hackathon.startAt > :now', { now });
+    }
 
     if (filterQuery.search) {
       query.andWhere(
@@ -120,10 +131,11 @@ export class HackathonsService {
     }
 
     if (filterQuery.phase) {
-      const now = new Date();
       query
         .innerJoin('hackathon.phases', 'phase')
-        .andWhere('phase.phaseName = :phase', { phase: filterQuery.phase })
+        .andWhere('phase.phaseName = :phase', {
+          phase: filterQuery.phase,
+        })
         .andWhere('phase.startAt <= :now', { now })
         .andWhere('phase.endAt > :now', { now });
     }
@@ -165,6 +177,9 @@ export class HackathonsService {
   }
 
   async findMine(userId: number, filterQuery: HackathonFiltersDto) {
+    if (!filterQuery.role) {
+      throw new BadRequestException('The role query parameter is required');
+    }
     const query = this.hackathonRepository
       .createQueryBuilder('hackathon')
       .innerJoin('hackathon.hackathonUsers', 'membership');
@@ -172,7 +187,7 @@ export class HackathonsService {
       userId,
     });
     query.andWhere('membership.hackRoleName = :role', {
-      role: HackRoleName.ORGANIZER,
+      role: filterQuery.role,
     });
     const pageNumber = filterQuery.page ?? 1;
     const pageLimit = filterQuery.limit ?? 12;
@@ -266,6 +281,30 @@ export class HackathonsService {
         relations: { phases: true, settings: true },
       });
     });
+  }
+
+  replace(hackathonId: number, dto: CreateHackathonDto, userId: number) {
+    const defaults = new HackathonSettings();
+    return this.update(
+      hackathonId,
+      {
+        ...dto,
+        description: dto.description ?? null,
+        phases: dto.phases.map((phase) => ({
+          ...phase,
+          description: phase.description ?? null,
+        })),
+        settings: {
+          minTeamMembers:
+            dto.settings?.minTeamMembers ?? defaults.minTeamMembers,
+          maxTeamMembers:
+            dto.settings?.maxTeamMembers ?? defaults.maxTeamMembers,
+          filesLimit: dto.settings?.filesLimit ?? defaults.filesLimit,
+          fileMaxSize: dto.settings?.fileMaxSize ?? defaults.fileMaxSize,
+        },
+      },
+      userId,
+    );
   }
 
   async update(hackathonId: number, dto: UpdateHackathonDto, userId: number) {
@@ -383,6 +422,48 @@ export class HackathonsService {
 
       validatePhaseSchedule(phasesToValidate, startAt, endAt);
 
+      const now = new Date();
+
+      for (const existingPhase of hackathon.phases) {
+        const proposedPhase = phasesToValidate.find(
+          (phase) => phase.phaseName === existingPhase.phaseName,
+        );
+
+        if (!proposedPhase) {
+          continue;
+        }
+
+        const proposedStartAt = new Date(proposedPhase.startAt);
+        const proposedEndAt = new Date(proposedPhase.endAt);
+
+        const hasStarted = now >= existingPhase.startAt;
+        const hasEnded = now >= existingPhase.endAt;
+
+        if (
+          hasStarted &&
+          proposedStartAt.getTime() !== existingPhase.startAt.getTime()
+        ) {
+          throw new BadRequestException(
+            `Cannot change the start date of ${existingPhase.phaseName} after it starts`,
+          );
+        }
+
+        if (
+          hasEnded &&
+          proposedEndAt.getTime() !== existingPhase.endAt.getTime()
+        ) {
+          throw new BadRequestException(
+            `Cannot change the end date of ${existingPhase.phaseName} after it ends`,
+          );
+        }
+
+        if (hasStarted && !hasEnded && proposedEndAt <= now) {
+          throw new BadRequestException(
+            `The end date of active phase ${existingPhase.phaseName} must be in the future`,
+          );
+        }
+      }
+
       hackathon.title = dto.title ?? hackathon.title;
       hackathon.description =
         dto.description === undefined ? hackathon.description : dto.description;
@@ -423,6 +504,50 @@ export class HackathonsService {
 
       return hackathon;
     });
+  }
+
+  async remove(hackathonId: number, userId: number): Promise<void> {
+    const files = await this.dataSource.transaction(async (manager) => {
+      const hackathon = await manager.findOne(Hackathon, {
+        where: { id: hackathonId },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!hackathon) {
+        throw new NotFoundException('Hackathon not found');
+      }
+
+      const canEdit = await this.canEditHackathon(hackathonId, userId, manager);
+
+      if (!canEdit) {
+        throw new ForbiddenException('Forbidden');
+      }
+
+      // Files only get SET NULL on delete, so remove the hackathon's and its
+      // teams' files here, then their MinIO objects once the delete is saved.
+      const files = await manager.find(StoredFile, {
+        where: [
+          { hackathon: { id: hackathonId } },
+          { team: { hackathon: { id: hackathonId } } },
+        ],
+      });
+
+      await manager.remove(files);
+      await manager.delete(Hackathon, hackathonId);
+
+      return files;
+    });
+
+    for (const file of files) {
+      try {
+        await this.storage.deleteObject(file);
+      } catch (error) {
+        this.logger.error(
+          `Failed to clean up hackathon file ${file.bucket}/${file.storedName}`,
+          error,
+        );
+      }
+    }
   }
 
   async getHackathonCurrentPhase(hackathonId: number) {

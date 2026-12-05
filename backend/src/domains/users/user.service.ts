@@ -7,7 +7,14 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, ILike, Not, QueryFailedError, Repository } from 'typeorm';
+import {
+  DataSource,
+  ILike,
+  IsNull,
+  Not,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 
 import { User } from './entities/user.entity';
 import { UserProfile } from './entities/user-profile.entity';
@@ -15,6 +22,8 @@ import { UserProfile } from './entities/user-profile.entity';
 import { CreateProfileDto } from './dto/create-profile.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfileResponseDto } from './dto/profile-response-dto';
+import { PublicProfileResponseDto } from './dto/public-profile-response.dto';
+
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
 import { FileManager, UploadFile } from '../../shared/files/file-manager';
 import { FileBucket } from '../../shared/files/file-bucket';
@@ -161,9 +170,9 @@ export class UserService {
     return profile;
   }
 
-  async getPublicProfile(userId: number) {
+  async getPublicProfile(userId: number): Promise<PublicProfileResponseDto> {
     const user = await this.userRepository.findOne({
-      where: { id: userId },
+      where: { id: userId, deletedAt: IsNull() },
     });
 
     if (!user) {
@@ -174,6 +183,7 @@ export class UserService {
       where: { user: { id: userId } },
       relations: {
         avatar: true,
+        skills: true,
       },
     });
 
@@ -184,9 +194,8 @@ export class UserService {
       bio: profile?.bio ?? null,
       major: profile?.major ?? null,
       organizationName: profile?.organizationName ?? null,
-      avatarUrl: profile?.avatar
-        ? await this.fileManager.getFile(profile.avatar)
-        : null,
+      avatarUrl: profile?.avatar ? `/api/users/${userId}/public/avatar` : null,
+      skills: profile?.skills?.map((skill) => skill.name) ?? [],
     };
   }
 
@@ -205,11 +214,17 @@ export class UserService {
       where: {
         id: Not(currentUserId),
         username: ILike(`%${escaped}%`),
+        deletedAt: IsNull(),
       },
       select: {
         id: true,
         username: true,
         fullName: true,
+      },
+      relations: {
+        profile: {
+          avatar: true,
+        },
       },
       order: {
         username: 'ASC',
@@ -221,6 +236,9 @@ export class UserService {
       id: user.id,
       username: user.username,
       fullName: user.fullName,
+      avatarUrl: user.profile?.avatar
+        ? `/api/users/${user.id}/public/avatar`
+        : null,
     }));
   }
 

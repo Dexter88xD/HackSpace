@@ -21,11 +21,15 @@ import type {
 import { JoinRoomDto } from './dto/join-room.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ChatMember } from './entities/chat-member.entity';
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { MessageDto } from './dto/message.dto';
 import { ChatService } from './chat.service';
 import { LeaveRoomDto } from './dto/leave-room.dto';
 import { Message } from './entities/message.entity';
+import { User } from '../users/entities/user.entity';
+import { PresenceService } from '../presence/presence.service';
+import { FriendshipsService } from '../friendships/friendships.service';
+import { forwardRef, Inject } from '@nestjs/common';
 
 @WebSocketGateway({
   namespace: '/chat',
@@ -40,8 +44,13 @@ export class ChatGateway
   constructor(
     private readonly jwtService: JwtService,
     private readonly chatService: ChatService,
+    private readonly presenceService: PresenceService,
+    @Inject(forwardRef(() => FriendshipsService))
+    private readonly friendshipsService: FriendshipsService,
     @InjectRepository(ChatMember)
     private readonly chatMembershipRepository: Repository<ChatMember>,
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
   ) {}
 
   @WebSocketServer()
@@ -65,6 +74,13 @@ export class ChatGateway
         }
 
         const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+        const exists = await this.userRepository.existsBy({
+          id: payload.sub,
+          deletedAt: IsNull(),
+        });
+        if (!exists) {
+          return next(new Error('Unauthorized'));
+        }
 
         client.data.user = payload;
         next();
@@ -73,11 +89,45 @@ export class ChatGateway
       }
     });
   }
-  handleConnection(client: AuthenticatedSocket) {
-    console.log(`Client connected ${client.id}`);
+
+  async handleConnection(client: AuthenticatedSocket) {
+    const userId = client.data.user?.sub;
+
+    if (!userId) return;
+
+    const isConnected = this.presenceService.addConnection(userId, client.id);
+    await client.join(`presence:${userId}`);
+
+    if (isConnected) {
+      const friendIds = (await this.friendshipsService.getFriends(userId)).map(
+        (friend) => friend.user.id,
+      );
+
+      for (const id of friendIds) {
+        this.server.to(`presence:${id}`).emit('user-online', { userId });
+      }
+    }
   }
-  handleDisconnect(client: AuthenticatedSocket) {
-    console.log(`Client disconnected ${client.id}`);
+
+  async handleDisconnect(client: AuthenticatedSocket) {
+    const userId = client.data.user?.sub;
+
+    if (!userId) return;
+
+    const isDisconnected = this.presenceService.removeConnection(
+      userId,
+      client.id,
+    );
+
+    if (isDisconnected) {
+      const friendIds = (await this.friendshipsService.getFriends(userId)).map(
+        (friend) => friend.user.id,
+      );
+
+      for (const id of friendIds) {
+        this.server.to(`presence:${id}`).emit('user-offline', { userId });
+      }
+    }
   }
 
   @SubscribeMessage('join-chat')
@@ -142,9 +192,10 @@ export class ChatGateway
         data.content,
       );
 
-      this.server
-        .to(`chat:${data.chatRoomId}`)
-        .emit('new-message', savedMessage);
+      this.server.to(`chat:${data.chatRoomId}`).emit('new-message', {
+        ...savedMessage,
+        chatRoomId: data.chatRoomId,
+      });
 
       ack({
         success: true,
@@ -165,6 +216,11 @@ export class ChatGateway
     @MessageBody() data: LeaveRoomDto,
   ) {
     await client.leave(`chat:${data.chatRoomId}`);
+  }
+
+  // Every socket of a user is in their presence room (see handleConnection).
+  disconnectUser(userId: number) {
+    this.server.in(`presence:${userId}`).disconnectSockets(true);
   }
 
   async removeUserFromRoom(userId: number, chatRoomId: number) {

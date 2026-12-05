@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import {
@@ -29,7 +29,6 @@ import { Spinner } from "@/components/ui/spinner";
 import { Button } from "@/components/ui/button";
 import {
   Card,
-  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -40,7 +39,11 @@ import { shouldRetryQuery } from "@/lib/query-retry";
 import type { TeamFormValues } from "@/schemas/team.schema";
 import type { Team } from "@/types/team";
 import Chat from "@/components/Chat/Chat";
-import { MessageCircle } from "lucide-react";
+import { Info, MessageCircle } from "lucide-react";
+import { getHackathonCurrentPhase } from "@/api/hackathon";
+import { getSubmission } from "@/api/team-submission";
+import { HackathonPhaseName } from "@/types/hackathon";
+import { useCurrentTime } from "@/hooks/use-current-time";
 
 function errorMessage(error: unknown, fallback: string) {
   return isAxiosError(error)
@@ -55,12 +58,19 @@ function toPayload(values: TeamFormValues) {
   };
 }
 
-export default function HackathonTeam() {
+export default function HackathonTeam({
+  isConnected,
+  connectionError,
+}: {
+  isConnected: boolean;
+  connectionError: string | null;
+}) {
   const { id } = useParams<{ id: string }>();
   const hackathonId = parseHackathonId(id);
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
-  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
 
   const { data: currentUser } = useQuery({
     queryKey: ["me"],
@@ -84,6 +94,59 @@ export default function HackathonTeam() {
   });
   const team = data?.team ?? null;
   const isLeader = team !== null && team.leaderId === currentUser?.id;
+  const phaseQuery = useQuery({
+    queryKey: ["hackathon-current-phase", hackathonId],
+    queryFn: () => {
+      if (hackathonId === null) {
+        throw new Error("Invalid hackathon ID");
+      }
+
+      return getHackathonCurrentPhase(hackathonId);
+    },
+    enabled: hackathonId !== null,
+    retry: shouldRetryQuery,
+    refetchInterval: 4000,
+  });
+
+  const submissionQuery = useQuery({
+    queryKey: ["team-submission", team?.id],
+    queryFn: ({ signal }) => {
+      if (team === null) {
+        throw new Error("No team");
+      }
+
+      return getSubmission(team.id, signal);
+    },
+    enabled: team !== null,
+    retry: shouldRetryQuery,
+    refetchInterval: 4000,
+  });
+
+  const currentPhase = phaseQuery.data;
+
+  const now = useCurrentTime();
+
+  const isRegistration =
+    phaseQuery.isSuccess &&
+    currentPhase?.phaseName === HackathonPhaseName.REGISTRATION &&
+    now >= new Date(currentPhase.startAt).getTime() &&
+    now < new Date(currentPhase.endAt).getTime();
+
+  const isInProgress =
+    phaseQuery.isSuccess &&
+    currentPhase?.phaseName === HackathonPhaseName.IN_PROGRESS &&
+    now >= new Date(currentPhase.startAt).getTime() &&
+    now < new Date(currentPhase.endAt).getTime();
+
+  const canEditTeam = isRegistration || isInProgress;
+
+  const canChangeMembership =
+    (isRegistration || isInProgress) &&
+    submissionQuery.isSuccess &&
+    !submissionQuery.data?.isSubmitted;
+
+  const canLeaveTeam =
+    canChangeMembership && !(isInProgress && team?.members.length === 1);
 
   const { data: teams } = useQuery({
     queryKey: ["teams", hackathonId],
@@ -252,13 +315,21 @@ export default function HackathonTeam() {
       <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
           variant="outline"
-          onClick={() => setIsChatOpen(false)}
+          onClick={() => {
+            setSearchParams({});
+          }}
           className="mb-4"
         >
           ← Back to team
         </Button>
 
-        <Chat chatRoomId={team.chatRoom.id} currentUserId={currentUser.id} />
+        <Chat
+          chatRoomId={team.chatRoom.id}
+          currentUserId={currentUser.id}
+          title="Team Chat"
+          isConnected={isConnected}
+          connectionError={connectionError}
+        />
       </section>
     );
   }
@@ -272,12 +343,18 @@ export default function HackathonTeam() {
       </Link>
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">
-          {team ? "Your team" : "Join or create a team"}
+          {team
+            ? "Your team"
+            : isRegistration
+              ? "Join or create a team"
+              : "Teams"}
         </h1>
         {team && (
           <MessageCircle
             className="cursor-pointer"
-            onClick={() => setIsChatOpen(true)}
+            onClick={() => {
+              setSearchParams({ chatRoomId: String(team.chatRoom.id) });
+            }}
           />
         )}
       </div>
@@ -289,18 +366,14 @@ export default function HackathonTeam() {
 
       {team ? (
         <>
-          {isEditing ? (
+          {isEditing && isLeader && canEditTeam ? (
             <Card>
               <CardHeader>
                 <CardTitle className="text-xl font-semibold">
                   Edit team
                 </CardTitle>
-                <CardAction>
-                  <Button variant="ghost" onClick={() => setIsEditing(false)}>
-                    Cancel
-                  </Button>
-                </CardAction>
               </CardHeader>
+
               <CardContent>
                 <CreateTeamForm
                   defaultValues={{
@@ -308,9 +381,12 @@ export default function HackathonTeam() {
                     description: team.description ?? "",
                   }}
                   submitLabel="Save"
-                  onSubmit={(values) =>
-                    updateMutation.mutate({ teamId: team.id, values })
-                  }
+                  onSubmit={(values) => {
+                    if (isLeader && canEditTeam) {
+                      updateMutation.mutate({ teamId: team.id, values });
+                    }
+                  }}
+                  onCancel={() => setIsEditing(false)}
                   isSubmitting={updateMutation.isPending}
                 />
               </CardContent>
@@ -325,43 +401,59 @@ export default function HackathonTeam() {
                   : undefined
               }
               isRemoving={removeMutation.isPending}
+              canRemoveMember={canChangeMembership}
               actions={
-                <>
-                  {isLeader && (
-                    <Button
-                      variant="outline"
-                      onClick={() => setIsEditing(true)}
-                    >
-                      Edit
-                    </Button>
-                  )}
-                  {isLeader && (
-                    <ConfirmButton
-                      label="Delete"
-                      title="Delete this team?"
-                      description="All members will be removed. This cannot be undone."
-                      confirmLabel="Delete"
-                      onConfirm={() => deleteMutation.mutate(team.id)}
-                      isPending={deleteMutation.isPending}
-                    />
-                  )}
-                  <ConfirmButton
-                    label="Leave"
-                    title="Leave this team?"
-                    description={
-                      isLeader
-                        ? "The next oldest member becomes leader. If you are the last member, the team will be deleted."
-                        : "If you are the last member, the team will be deleted."
-                    }
-                    confirmLabel="Leave"
-                    onConfirm={() => leaveMutation.mutate(team.id)}
-                    isPending={leaveMutation.isPending}
-                  />
-                </>
+                <div className="flex max-w-sm flex-col items-end gap-2">
+                  <div className="flex flex-wrap justify-end gap-2">
+                    {isLeader && canEditTeam && (
+                      <Button
+                        variant="outline"
+                        onClick={() => setIsEditing(true)}
+                      >
+                        Edit
+                      </Button>
+                    )}
+
+                    {isLeader && isRegistration && (
+                      <ConfirmButton
+                        label="Delete"
+                        title="Delete this team?"
+                        description="All members will be removed. This cannot be undone."
+                        confirmLabel="Delete"
+                        onConfirm={() => deleteMutation.mutate(team.id)}
+                        isPending={deleteMutation.isPending}
+                      />
+                    )}
+
+                    {canLeaveTeam && (
+                      <ConfirmButton
+                        label="Leave"
+                        title="Leave this team?"
+                        description={
+                          isLeader
+                            ? "The next oldest member becomes leader. If you are the last member, the team will be deleted."
+                            : "If you are the last member, the team will be deleted."
+                        }
+                        confirmLabel="Leave"
+                        onConfirm={() => leaveMutation.mutate(team.id)}
+                        isPending={leaveMutation.isPending}
+                      />
+                    )}
+                  </div>
+                </div>
               }
             />
           )}
-
+          {isInProgress &&
+            submissionQuery.isSuccess &&
+            submissionQuery.data?.isSubmitted && (
+              <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                <Info className="mt-0.5 size-4 shrink-0" />
+                <span>
+                  Unsubmit your project to make changes to team membership.
+                </span>
+              </p>
+            )}
           <TeamSubmissionCard key={team.id} teamId={team.id} />
 
           {isLeader && (
@@ -384,7 +476,12 @@ export default function HackathonTeam() {
                 ) : (
                   <JoinRequestList
                     requests={joinRequests}
-                    onAccept={(requestId) => acceptMutation.mutate(requestId)}
+                    canAccept={isRegistration}
+                    onAccept={(requestId) => {
+                      if (isRegistration) {
+                        acceptMutation.mutate(requestId);
+                      }
+                    }}
                     onReject={(requestId) => rejectMutation.mutate(requestId)}
                     isBusy={
                       acceptMutation.isPending || rejectMutation.isPending
@@ -396,39 +493,58 @@ export default function HackathonTeam() {
           )}
         </>
       ) : (
-        <div className="grid items-start gap-6 md:grid-cols-2">
+        <div
+          className={`grid items-start gap-6 ${
+            isRegistration ? "md:grid-cols-2" : ""
+          }`}
+        >
           <Card>
             <CardHeader>
               <CardTitle className="text-xl font-semibold">Teams</CardTitle>
-              <CardDescription>
-                Ask to join a team. Its leader accepts or rejects you.
-              </CardDescription>
+              {isRegistration && (
+                <CardDescription>
+                  Ask to join a team. Its leader accepts or rejects you.
+                </CardDescription>
+              )}
             </CardHeader>
             <CardContent>
               <TeamList
                 teams={teams ?? []}
                 myRequests={myRequests ?? []}
-                onRequest={(teamId) => requestMutation.mutate(teamId)}
+                canRequest={isRegistration}
+                onRequest={(teamId) => {
+                  if (isRegistration) {
+                    requestMutation.mutate(teamId);
+                  }
+                }}
                 onCancel={(requestId) => cancelMutation.mutate(requestId)}
                 isBusy={requestMutation.isPending || cancelMutation.isPending}
               />
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-xl font-semibold">
-                Create a team
-              </CardTitle>
-              <CardDescription>You will be its leader.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CreateTeamForm
-                onSubmit={(values) => mutation.mutate(values)}
-                isSubmitting={mutation.isPending}
-              />
-            </CardContent>
-          </Card>
+          {isRegistration && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-xl font-semibold">
+                  Create a team
+                </CardTitle>
+
+                <CardDescription>You will be its leader.</CardDescription>
+              </CardHeader>
+
+              <CardContent>
+                <CreateTeamForm
+                  onSubmit={(values) => {
+                    if (isRegistration) {
+                      mutation.mutate(values);
+                    }
+                  }}
+                  isSubmitting={mutation.isPending}
+                />
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </section>

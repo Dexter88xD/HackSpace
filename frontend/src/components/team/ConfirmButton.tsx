@@ -17,10 +17,11 @@ type ConfirmButtonProps = {
   confirmLabel: string;
   onConfirm: () => void;
   isPending: boolean;
+  disabled?: boolean;
   size?: "default" | "sm";
+  destructive?: boolean;
 };
 
-// A button that asks "are you sure?" before running the action.
 function ConfirmButton({
   label,
   title,
@@ -28,12 +29,22 @@ function ConfirmButton({
   confirmLabel,
   onConfirm,
   isPending,
+  disabled = false,
   size = "default",
+  destructive = false,
 }: ConfirmButtonProps) {
+  const isDisabled = isPending || disabled;
+
   return (
     <AlertDialog>
       <AlertDialogTrigger
-        render={<Button variant="outline" size={size} disabled={isPending} />}
+        render={
+          <Button
+            variant={destructive ? "destructive" : "outline"}
+            size={size}
+            disabled={isDisabled}
+          />
+        }
       >
         {label}
       </AlertDialogTrigger>
@@ -47,7 +58,16 @@ function ConfirmButton({
         <AlertDialogCancel>Cancel</AlertDialogCancel>
 
         <AlertDialogAction
-          render={<Button variant="default" size="lg" onClick={onConfirm} />}
+          variant={destructive ? "destructive" : "default"}
+          render={
+            <Button
+              size="lg"
+              disabled={isDisabled}
+              onClick={() => {
+                if (!isDisabled) onConfirm();
+              }}
+            />
+          }
         >
           {confirmLabel}
         </AlertDialogAction>

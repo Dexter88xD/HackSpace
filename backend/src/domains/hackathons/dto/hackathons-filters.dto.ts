@@ -1,5 +1,6 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsDateString,
   IsEnum,
   IsInt,
@@ -9,6 +10,7 @@ import {
   Min,
 } from 'class-validator';
 import { HackathonPhaseName } from '../entities/hackathon-phase.entity';
+import { HackRoleName } from '../entities/hackathon-user.entity';
 
 export enum HackathonSortField {
   START_AT = 'startAt',
@@ -58,4 +60,17 @@ export class HackathonFiltersDto {
   @IsOptional()
   @IsEnum(SortOrder)
   sortOrder?: SortOrder;
+
+  @IsOptional()
+  @IsEnum(HackRoleName)
+  role?: HackRoleName;
+
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  })
+  @IsBoolean()
+  upcomingOnly?: boolean;
 }

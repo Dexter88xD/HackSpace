@@ -26,6 +26,7 @@ export type HackathonFormProps = {
 export type HackathonTableProps = {
   hackathons: Hackathon[];
   total: number;
+  canEdit: boolean;
 };
 
 export type HackathonDetails = Hackathon & {

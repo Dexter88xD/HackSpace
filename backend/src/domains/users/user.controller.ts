@@ -68,6 +68,12 @@ export class UserController {
     return this.userService.getAvatar(req.user.userId);
   }
 
+  @Get(':id/public/avatar')
+  @Header('X-Content-Type-Options', 'nosniff')
+  getPublicAvatar(@Param('id', ParseIntPipe) userId: number) {
+    return this.userService.getAvatar(userId);
+  }
+
   @Delete('me/profile/avatar')
   @HttpCode(204)
   deleteAvatar(@Req() req: AuthenticatedRequest): Promise<void> {

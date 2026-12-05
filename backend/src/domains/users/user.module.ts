@@ -31,7 +31,7 @@ function maxFileUploadBytes(config: ConfigService): number {
       useFactory: (config: ConfigService) => ({
         defParamCharset: 'utf8',
         limits: {
-          fileSize: maxFileUploadBytes(config),
+          fileSize: maxFileUploadBytes(config) + 1,
         },
       }),
     }),

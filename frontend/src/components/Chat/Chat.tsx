@@ -1,18 +1,22 @@
 import ChatMessages from "./ChatMessages";
 import ChatInput from "./ChatInput";
-import { useSocket } from "@/hooks/useSocket";
 import { useChat } from "@/hooks/useChat";
 import { useEffect, useRef } from "react";
 
 export default function Chat({
   chatRoomId,
   currentUserId,
+  title,
+  isConnected,
+  connectionError,
 }: {
   chatRoomId: number;
   currentUserId: number;
+  title: string;
+  isConnected: boolean;
+  connectionError: string | null;
 }) {
-  const { isConnected } = useSocket();
-  const { messages, isPending, isError, joinError, isJoined} = useChat(
+  const { messages, isPending, isError, joinError, isJoined } = useChat(
     chatRoomId,
     isConnected,
   );
@@ -40,12 +44,21 @@ export default function Chat({
       behavior: "smooth",
     });
   };
+
   return (
     <div className="flex h-[500px] w-full max-w-md flex-col rounded-lg border">
       <div className="shrink-0 border-b p-3">
-        <h3 className="font-semibold">Team Chat</h3>
+        <h3 className="font-semibold">{title}</h3>
       </div>
-
+      {connectionError ? (
+        <div className="bg-red-50 text-red-700 text-sm p-2 text-center">
+          Chat connection failed. Reconnecting...
+        </div>
+      ) : !isConnected ? (
+        <div className="bg-yellow-50 text-yellow-800 text-sm p-2 text-center">
+          Connecting to chat...
+        </div>
+      ) : null}
       {joinError && (
         <p className="border-b px-3 py-2 text-sm text-destructive">
           {joinError}
@@ -66,7 +79,11 @@ export default function Chat({
           Scroll to bottom ↓
         </button>
       </div>
-      <ChatInput chatRoomId={chatRoomId} isConnected={isConnected} isJoined={isJoined} />
+      <ChatInput
+        chatRoomId={chatRoomId}
+        isConnected={isConnected}
+        isJoined={isJoined}
+      />
     </div>
   );
 }

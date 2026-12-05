@@ -6,6 +6,7 @@ import { UserProfile } from '../domains/users/entities/user-profile.entity';
 import { Skill } from '../domains/skills/entities/skill.entity';
 import { Hackathon } from '../domains/hackathons/entities/hackathon.entity';
 import { OAuthIdentity } from '../domains/auth/entities/oauth-identity.entity';
+import { ApiKey } from '../domains/auth/api-keys/api-key.entity';
 import { HackathonPhase } from '../domains/hackathons/entities/hackathon-phase.entity';
 import { HackathonSettings } from '../domains/hackathons/entities/hackathon-settings.entity';
 import { HackathonUser } from '../domains/hackathons/entities/hackathon-user.entity';
@@ -18,6 +19,8 @@ import { ChatMember } from '../domains/chat/entities/chat-member.entity';
 import { Message } from '../domains/chat/entities/message.entity';
 import { ChatRoom } from '../domains/chat/entities/chat-room.entity';
 import { Friendship } from '../domains/friendships/entities/friendship.entity';
+import { Score } from '../domains/jury/entities/score.entity';
+import { ScoringCriterion } from '../domains/jury/entities/scoring-criterion.entity';
 
 loadEnv({ path: '../.env', quiet: true });
 
@@ -35,6 +38,7 @@ export default new DataSource({
     UserProfile,
     Skill,
     OAuthIdentity,
+    ApiKey,
     Hackathon,
     HackathonPhase,
     HackathonSettings,
@@ -48,6 +52,8 @@ export default new DataSource({
     ChatMember,
     Message,
     Friendship,
+    Score,
+    ScoringCriterion,
   ],
 
   migrations: [__dirname + '/migrations/*{.ts,.js}'],

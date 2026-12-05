@@ -2,7 +2,11 @@ import { useLocation, useNavigate, useParams } from "react-router-dom";
 import HackathonForm from "@/components/hackathon/HackathonForm";
 import type { HackathonFormValues } from "@/schemas/hackathon.schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getHackathonById, updateHackathon } from "@/api/hackathon-management";
+import {
+  deleteHackathon,
+  getHackathonById,
+  updateHackathon,
+} from "@/api/hackathon-management";
 import type {
   HackathonPhasePayload,
   HackathonSettingsPayload,
@@ -17,6 +21,18 @@ import { getReturnTo } from "@/lib/navigation";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { parseHackathonId } from "@/lib/hackathon-id";
 import { BYTES_PER_MIB } from "@/lib/file-size";
+import ConfirmButton from "@/components/team/ConfirmButton";
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  if (!isAxiosError(error)) return fallback;
+
+  const message = error.response?.data?.message;
+
+  if (Array.isArray(message)) return message.map(String).join(", ");
+  if (typeof message === "string") return message;
+
+  return fallback;
+}
 
 function EditHackathon() {
   const location = useLocation();
@@ -65,30 +81,53 @@ function EditHackathon() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["management-hackathons"],
+          queryKey: ["my-hackathons"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["hackathon-count"],
         }),
         queryClient.invalidateQueries({
           queryKey: ["hackathons"],
         }),
       ]);
-
       navigate(returnTo);
     },
   });
 
-  const fallbackMessage = "Failed to update hackathon. Please try again.";
+  const deleteMutation = useMutation({
+    mutationFn: () => {
+      if (hackathonId === null) {
+        throw new Error("Invalid hackathon ID");
+      }
 
-  let updateErrorMessage = fallbackMessage;
+      return deleteHackathon(hackathonId);
+    },
+    onSuccess: async () => {
+      // Leave first so this page doesn't refetch the deleted hackathon.
+      navigate("/hackathons?category=ORGANIZER");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["my-hackathons"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["hackathon-count"],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["hackathons"],
+        }),
+      ]);
+    },
+  });
 
-  if (mutation.isError && isAxiosError(mutation.error)) {
-    const message = mutation.error.response?.data?.message;
+  const updateErrorMessage = getErrorMessage(
+    mutation.error,
+    "Failed to update hackathon. Please try again.",
+  );
 
-    if (Array.isArray(message)) {
-      updateErrorMessage = message.map(String).join(", ");
-    } else if (typeof message === "string") {
-      updateErrorMessage = message;
-    }
-  }
+  const deleteErrorMessage = getErrorMessage(
+    deleteMutation.error,
+    "Failed to delete hackathon. Please try again.",
+  );
 
   if (hackathonId === null) {
     return <HackathonDetailsState variant="invalid" />;
@@ -200,7 +239,20 @@ function EditHackathon() {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-4 py-8">
-      <h1 className="mb-6 text-3xl font-bold">Edit Hackathon</h1>
+      <div className="mb-6 flex items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold">Edit Hackathon</h1>
+
+        <ConfirmButton
+          label={deleteMutation.isPending ? "Deleting..." : "Delete"}
+          title="Delete this hackathon?"
+          description="This permanently deletes the hackathon with its phases, teams, submissions, uploaded files, scores and chats. This cannot be undone."
+          confirmLabel="Delete"
+          onConfirm={() => deleteMutation.mutate()}
+          isPending={deleteMutation.isPending}
+          disabled={mutation.isPending}
+          destructive
+        />
+      </div>
 
       {mutation.isError && (
         <p role="alert" className="mb-4 text-sm text-destructive">
@@ -208,10 +260,16 @@ function EditHackathon() {
         </p>
       )}
 
+      {deleteMutation.isError && (
+        <p role="alert" className="mb-4 text-sm text-destructive">
+          {deleteErrorMessage}
+        </p>
+      )}
+
       <HackathonForm
         hackathon={hackathon}
         onSubmit={handleEdit}
-        isSubmitting={mutation.isPending}
+        isSubmitting={mutation.isPending || deleteMutation.isPending}
         cancelTo={returnTo}
       />
     </section>

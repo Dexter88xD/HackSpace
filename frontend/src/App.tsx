@@ -14,22 +14,29 @@ import HackathonDetails from "./pages/HackathonDetails";
 import HackathonTeam from "./pages/HackathonTeam";
 import Friends from "./pages/Friends";
 import UserProfile from "./pages/UserProfile";
+import AdminUsers from "./pages/AdminUsers";
+import { useQuery } from "@tanstack/react-query";
+import { getMe } from "./api/auth";
+import { useSocket } from "./hooks/useSocket";
+import { usePresence } from "./hooks/usePresence";
 
 function App() {
+  const { data: user } = useQuery({
+    queryKey: ["me"],
+    queryFn: getMe,
+    retry: false,
+  });
+
+  
+  const { isConnected, connectionError } = useSocket(user?.id);
+  usePresence();
   return (
     <BrowserRouter>
       <Navbar />
 
       <main>
         <Routes>
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <Home />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/" element={<Home />} />
           <Route
             path="/hackathon-explorer"
             element={
@@ -66,7 +73,10 @@ function App() {
             path="/hackathons/:id/team"
             element={
               <ProtectedRoute>
-                <HackathonTeam />
+                <HackathonTeam
+                  isConnected={isConnected}
+                  connectionError={connectionError}               
+                />
               </ProtectedRoute>
             }
           />
@@ -85,15 +95,27 @@ function App() {
             path="/profile"
             element={
               <ProtectedRoute>
-                <Profile/>
+                <Profile />
               </ProtectedRoute>
-            } 
+            }
           />
           <Route
             path="/friends"
             element={
               <ProtectedRoute>
-                <Friends />
+                <Friends
+                 
+                  isConnected={isConnected}
+                  connectionError={connectionError}
+                />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <ProtectedRoute requiredRole="ROLE_ADMIN">
+                <AdminUsers />
               </ProtectedRoute>
             }
           />
@@ -104,7 +126,7 @@ function App() {
                 <UserProfile />
               </ProtectedRoute>
             }
-          /> 
+          />
         </Routes>
       </main>
     </BrowserRouter>

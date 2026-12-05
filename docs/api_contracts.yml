@@ -3,10 +3,10 @@ info:
   title: HackSpace API
   version: 0.2.0
   description: |
-    HTTP API served at the backend root. The interactive Swagger UI is at /api;
-    /api is not a prefix for these endpoint paths. JSON property names use camelCase.
+    HTTP API served under /api. The interactive Swagger UI is at /api/docs.
+    Endpoint paths below are relative to /api. JSON property names use camelCase.
 servers:
-  - url: /
+  - url: /api
 security:
   - accessToken: []
 paths:
@@ -314,7 +314,56 @@ paths:
           name: error
           schema: { type: string }
       responses:
-        "302": { description: Redirect to frontend, setting accessToken cookie on success }
+        "302":
+          {
+            description: Redirect to frontend,
+            setting accessToken cookie on success,
+          }
+  /users/me/api-keys:
+    get:
+      tags: [API keys]
+      summary: List your active API key metadata
+      responses:
+        "200":
+          description: Active key metadata or an empty array
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items: { $ref: "#/components/schemas/ApiKeyMetadata" }
+        "401": { description: A signed-in session is required }
+    post:
+      tags: [API keys]
+      summary: Issue an API key and return its credential once
+      responses:
+        "201":
+          description: Issued key metadata and its full credential
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IssuedApiKey" }
+        "401": { description: A signed-in session is required }
+        "409": { description: Revoke the active API key before issuing another }
+  /users/me/api-keys/{id}:
+    delete:
+      tags: [API keys]
+      summary: Revoke one of your API keys
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: Key revoked or already revoked }
+        "400": { description: Invalid key ID }
+        "401": { description: A signed-in session is required }
+        "404": { description: Key not found for this account }
   /users/me/profile:
     get:
       tags: [Profiles]
@@ -360,6 +409,214 @@ paths:
               schema: { $ref: "#/components/schemas/Profile" }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /users/me/profile/avatar:
+    get:
+      tags: [Profiles]
+      summary: Read the authenticated user's current avatar
+      responses:
+        "200":
+          description: Avatar image streamed inline
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+            Content-Disposition:
+              schema: { type: string, example: inline }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+        "401": { description: Authentication required }
+        "404": { description: Profile or avatar not found }
+    post:
+      tags: [Profiles]
+      summary: Upload or replace the authenticated user's avatar
+      description: >-
+        Accepts JPG/JPEG or PNG with a matching filename extension, declared MIME
+        type, and image signature. The file can be up to MAX_FILE_UPLOAD_BYTES.
+        An initial upload creates a profile if needed.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: "image/jpeg, image/png"
+      responses:
+        "201":
+          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          content:
+            text/html:
+              schema: { type: string, format: uri }
+        "400": { description: Missing file or invalid image extension, MIME type, or contents }
+        "401": { description: Authentication required }
+        "404": { description: User or profile not found }
+        "413": { description: File exceeds the server upload limit }
+    delete:
+      tags: [Profiles]
+      summary: Remove the authenticated user's avatar
+      responses:
+        "204": { description: Avatar removed or already absent }
+        "401": { description: Authentication required }
+  /users/{id}/public:
+    get:
+      tags: [Profiles]
+      summary: Read the approved public fields for a user
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Public profile fields, including an avatar URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicProfile" }
+        "401": { description: Authentication required }
+        "404": { description: User not found }
+  /users/{id}/public/avatar:
+    get:
+      tags: [Profiles]
+      summary: Stream a user's public avatar
+      description: Requires authentication.
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Avatar image
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "401": { description: Authentication required }
+        "404": { description: User profile or avatar not found }
+  /users/search:
+    get:
+      tags: [Profiles]
+      summary: Search users by username
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 50 }
+      responses:
+        "200":
+          description: Up to 10 matching users ordered by username
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SearchUser" }
+        "400": { description: Search must contain between 2 and 50 characters }
+        "401": { description: Authentication required }
+  /public/v1/hackathons:
+    get:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: List hackathons
+      parameters:
+        - $ref: "#/components/parameters/HackathonFiltersSearch"
+        - $ref: "#/components/parameters/HackathonFiltersPhase"
+        - $ref: "#/components/parameters/HackathonFiltersStartDate"
+        - $ref: "#/components/parameters/HackathonFiltersEndDate"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: sortBy
+          schema: { type: string, enum: [startAt, title, createdAt], default: startAt }
+        - in: query
+          name: sortOrder
+          schema: { type: string, enum: [asc, desc], default: asc }
+        - in: query
+          name: upcomingOnly
+          schema: { type: boolean, default: false }
+      responses:
+        "200":
+          description: Paginated hackathons
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonList" }
+        "400": { description: Invalid filter }
+        "401": { description: Missing or invalid API key }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
+    post:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Create a hackathon and assign the key owner as organizer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HackathonInput" }
+      responses:
+        "201":
+          description: Created hackathon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid input or phase schedule }
+        "401": { description: Missing or invalid API key }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
+  /public/v1/hackathons/{id}:
+    parameters:
+      - $ref: "#/components/parameters/HackathonId"
+    get:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Read a hackathon with its phases and settings
+      responses:
+        "200":
+          description: Hackathon details
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid hackathon ID }
+        "401": { description: Missing or invalid API key }
+        "404": { description: Hackathon not found }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
+    put:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Replace a hackathon as its organizer or a platform admin
+      description: Omitted settings use their defaults. Omitted hackathon and phase descriptions are cleared.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/HackathonInput" }
+      responses:
+        "200":
+          description: Updated hackathon
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HackathonWithSettings" }
+        "400": { description: Invalid ID, input, or phase schedule }
+        "401": { description: Missing or invalid API key }
+        "403": { description: Organizer or platform admin required }
+        "404": { description: Hackathon or settings not found }
+        "409": { description: Proposed maximum team size is below an existing team's current membership count }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
+    delete:
+      tags: [Public hackathons]
+      security: [{ publicApiKey: [] }]
+      summary: Delete a hackathon
+      responses:
+        "204": { description: Hackathon deleted }
+        "400": { description: Invalid hackathon ID }
+        "401": { description: Missing or invalid API key }
+        "403": { description: Organizer or platform admin required }
+        "404": { description: Hackathon not found }
+        "429": { $ref: "#/components/responses/PublicApiRateLimited" }
   /hackathons:
     get:
       tags: [Hackathons]
@@ -371,6 +628,27 @@ paths:
         - $ref: "#/components/parameters/HackathonFiltersEndDate"
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: sortBy
+          schema:
+            type: string
+            enum: [startAt, title, createdAt]
+            default: startAt
+        - in: query
+          name: sortOrder
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: asc
+        - in: query
+          name: upcomingOnly
+          description: >
+            When true, only return hackathons whose start time
+            is strictly in the future. Applied before pagination
+            and combined with existing filters.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: Paginated hackathons
@@ -394,23 +672,41 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HackathonWithSettings" }
-        "400": { description: Invalid input, missing or duplicate phases, invalid dates, gaps, overlaps or misaligned hackathon boundaries }
+        "400":
+          {
+            description: Invalid input,
+            missing or duplicate phases,
+            invalid dates,
+            gaps,
+            overlaps or misaligned hackathon boundaries,
+          }
         "401": { description: Authentication required }
   /hackathons/mine:
     get:
       tags: [Hackathons]
-      summary: List hackathons organised by the current user
-      description: Applies the authenticated user's ORGANIZER membership; global administrator role does not by itself expand this endpoint.
+      summary: List current user's hackathons by membership role
+      description: |
+        Returns hackathons associated with the authenticated user.
+        Administrators use GET /hackathons for the platform-wide list.
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Limit"
+        - name: role
+          in: query
+          required: true
+          description: Membership role used to filter the current user's hackathons.
+          schema:
+            type: string
+            enum: [PARTICIPANT, JURY, ORGANIZER, MENTOR]
       responses:
         "200":
-          description: Paginated organised hackathons
+          description: Paginated hackathons matching the user's membership role
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/HackathonList" }
-        "401": { description: Authentication required }
+              schema:
+                $ref: "#/components/schemas/HackathonList"
+        "401":
+          description: Authentication required
   /hackathons/{id}:
     parameters:
       - $ref: "#/components/parameters/HackathonId"
@@ -440,11 +736,20 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HackathonWithSettings" }
-        "400": { description: Empty or invalid update; duplicate phases, invalid dates, gaps, overlaps or misaligned hackathon boundaries }
+        "400":
+          {
+            description: Empty or invalid update; duplicate phases,
+            invalid dates,
+            gaps,
+            overlaps or misaligned hackathon boundaries,
+          }
         "401": { description: Authentication required }
         "403": { description: Organiser or platform administrator required }
         "404": { description: Hackathon or settings not found }
-        "409": { description: Proposed maximum team size is below an existing team's current membership count }
+        "409":
+          {
+            description: Proposed maximum team size is below an existing team's current membership count,
+          }
   /hackathons/{id}/current-phase:
     parameters:
       - $ref: "#/components/parameters/HackathonId"
@@ -604,6 +909,29 @@ paths:
         "400": { description: Hackathon has ended }
         "401": { description: Authentication required }
         "404": { description: Team membership not found }
+  /chat-rooms/private/{friendId}:
+    parameters:
+      - in: path
+        name: friendId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Chat]
+      summary: Create or reuse a private chat with an accepted friend
+      description: Rejects self-chat and users who are not currently accepted friends. Returns the existing private room for the pair when available.
+      responses:
+        "201":
+          description: Private chat room
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [chatRoomId]
+                properties:
+                  chatRoomId: { type: integer }
+        "400": { description: Invalid friend ID or self-chat }
+        "401": { description: Authentication required }
+        "403": { description: Accepted friendship required }
   /chat-rooms/{chatRoomId}/messages:
     parameters:
       - in: path
@@ -625,12 +953,484 @@ paths:
         "400": { description: Invalid chat room ID }
         "401": { description: Authentication required }
         "403": { description: Chat room membership required }
+  /hackathons/{hackathonId}/judges:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+    post:
+      tags:
+        - Jury
+      summary: Assign judge
+      description:
+        Organiser or platform administrator before the scheduled EVALUATION start, including pre-launch.
+        Rejected if EVALUATION is missing or has begun. Target must have no existing hackathon membership.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignJudge"
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssignedJudge"
+        "401":
+          description: Authentication required
+        "400":
+          description: Invalid input or assignment closed
+        "403":
+          description: Management permission required
+        "404":
+          description: Hackathon or user not found
+        "409":
+          description: Existing hackathon membership
+    get:
+      tags:
+        - Jury
+      summary: List judges
+      description: Any authenticated user; ordered by membership ID.
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HackathonJudge"
+        "401":
+          description: Authentication required
+        "404":
+          description: Hackathon not found
+  /hackathons/{hackathonId}/judges/{judgeId}:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+      - name: judgeId
+        in: path
+        required: true
+        description: JURY membership ID (hackathon_users.id), not platform user ID.
+        schema:
+          type: integer
+          minimum: 1
+    delete:
+      tags:
+        - Jury
+      summary: Remove judge
+      description:
+        Organiser or platform administrator before the scheduled EVALUATION start. Rejected if EVALUATION
+        is missing or has begun. Removes only the specified JURY membership in this hackathon; the account
+        and other memberships are preserved. The removed user may register as a participant if registration is open.
+      responses:
+        "204":
+          description: Judge removed; no response body
+        "400":
+          description: Invalid ID, missing EVALUATION phase or judge management closed
+        "401":
+          description: Authentication required
+        "403":
+          description: Management permission required
+        "404":
+          description: Hackathon or JURY membership in this hackathon not found
+  /hackathons/{hackathonId}/criteria:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+    post:
+      tags:
+        - Jury
+      summary: Create scoring criterion
+      description:
+        Organiser or platform administrator before the scheduled IN_PROGRESS start, including pre-launch.
+        Rejected if IN_PROGRESS is missing or has begun. Title is trimmed and must remain non-empty;
+        exact title must be unique within hackathon.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateScoringCriterion"
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringCriterion"
+        "401":
+          description: Authentication required
+        "400":
+          description: Invalid input or criteria creation closed
+        "403":
+          description: Management permission required
+        "404":
+          description: Hackathon not found
+        "409":
+          description: Duplicate criterion title
+    get:
+      tags:
+        - Jury
+      summary: List scoring criteria
+      description: Any authenticated user; ordered by criterion ID.
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ScoringCriterion"
+        "401":
+          description: Authentication required
+        "404":
+          description: Hackathon not found
+  /hackathons/{hackathonId}/criteria/{criterionId}:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+      - name: criterionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    patch:
+      tags:
+        - Jury
+      summary: Update scoring criterion
+      description:
+        Organiser or platform administrator before the scheduled IN_PROGRESS start, including pre-launch.
+        Rejected if IN_PROGRESS is missing or has begun. Only criteria belonging to the specified hackathon
+        can be updated. At least one field is required; omitted fields are preserved. Title is trimmed,
+        non-empty and unique within the hackathon, excluding the current criterion. Null description clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateScoringCriterion"
+      responses:
+        "200":
+          description: Updated criterion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScoringCriterion"
+        "400":
+          description: Invalid input, missing IN_PROGRESS phase or criteria management closed
+        "401":
+          description: Authentication required
+        "403":
+          description: Management permission required
+        "404":
+          description: Hackathon or criterion in this hackathon not found
+        "409":
+          description: Duplicate criterion title
+    delete:
+      tags:
+        - Jury
+      summary: Delete scoring criterion
+      description:
+        Organiser or platform administrator before the scheduled IN_PROGRESS start, including pre-launch.
+        Rejected if IN_PROGRESS is missing or has begun. Deletes only the specified criterion in this hackathon.
+      responses:
+        "204":
+          description: Criterion deleted; no response body
+        "400":
+          description: Invalid ID, missing IN_PROGRESS phase or criteria management closed
+        "401":
+          description: Authentication required
+        "403":
+          description: Management permission required
+        "404":
+          description: Hackathon or criterion in this hackathon not found
+  /hackathons/{hackathonId}/jury/teams:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+    get:
+      tags:
+        - Jury
+      summary: List eligible jury teams
+      description:
+        Assigned judge during active EVALUATION (start inclusive, end exclusive). Only finalised submissions, ordered
+        by team ID; progress is specific to requester. Completion requires at least one criterion and all criteria scored.
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JuryEligibleTeam"
+        "401":
+          description: Authentication required
+        "400":
+          description: Evaluation is not open
+        "403":
+          description: Assigned judge required
+        "404":
+          description: Hackathon not found
+  /hackathons/{hackathonId}/teams/{teamId}/scores:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+      - in: path
+        name: teamId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    put:
+      tags:
+        - Jury
+      summary: Upsert personal team scores
+      description:
+        Assigned judge during active EVALUATION only; finalised team in same hackathon. Partial updates allowed;
+        criterion IDs must be distinct and belong to hackathon. Transactional upsert returns full personal evaluation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertTeamScores"
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamEvaluation"
+        "401":
+          description: Authentication required
+        "400":
+          description: Invalid scores, duplicate or foreign criteria, unfinalised submission or evaluation closed
+        "403":
+          description: Assigned judge required
+        "404":
+          description: Hackathon or team not found
+  /hackathons/{hackathonId}/teams/{teamId}/scores/me:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+      - in: path
+        name: teamId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags:
+        - Jury
+      summary: Read personal team scores
+      description:
+        Assigned judge; finalised team in same hackathon. No evaluation phase restriction. All criteria ordered by
+        ID, with null score and comment if not scored.
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamEvaluation"
+        "401":
+          description: Authentication required
+        "400":
+          description: Submission not finalised
+        "403":
+          description: Assigned judge required
+        "404":
+          description: Hackathon or team not found
+  /hackathons/{hackathonId}/rankings:
+    parameters:
+      - $ref: "#/components/parameters/HackathonIdNamed"
+    get:
+      tags:
+        - Jury
+      summary: Get hackathon rankings
+      description:
+        Before evaluation ends, organiser or platform administrator only; afterwards any authenticated user. Finalised
+        teams only. Average each complete judge evaluation across all criteria, then average complete evaluations equally. Partial
+        evaluations excluded. Round team averages to two decimals before sorting by rounded average descending then team ID ascending.
+        Equal rounded averages share competition ranks (1, 1, 3). Teams without complete evaluations sort last by ID
+        with null rank and average.
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamRanking"
+        "401":
+          description: Authentication required
+        "403":
+          description: Rankings not available to requester yet
+        "404":
+          description: Hackathon not found
+  /teams/{teamId}/submission:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags:
+        - Teams
+      summary: Read submission state
+      description:
+        Team member, or assigned judge of the same hackathon during active EVALUATION for a finalised submission.
+        Judge access is read-only.
+      responses:
+        "200":
+          description: Submission state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JuryReadableSubmission"
+        "401":
+          description: Authentication required
+        "403":
+          description: Submission access denied
+        "404":
+          description: Team not found
+  /teams/{teamId}/submission/files:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      tags: [Teams]
+      summary: Upload a file to the team's draft submission
+      description: >-
+        Requires team membership, active IN_PROGRESS, a team size within the configured range,
+        an unfinalised submission, and space under the file count limit. Each file can be up to
+        the lower of the hackathon's fileMaxSize and MAX_FILE_UPLOAD_BYTES.
+        The server checks the extension, declared MIME type, and contents. JPG/JPEG, PNG, and PDF
+        must match their file signatures. DOCX and PPTX must contain the expected Office ZIP entries.
+        TXT and CSV must be valid UTF-8 without zero bytes, and CSV must also pass parsing.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              additionalProperties: false
+              properties:
+                file: { type: string, format: binary }
+            encoding:
+              file:
+                contentType: >-
+                  application/pdf,
+                  application/vnd.openxmlformats-officedocument.wordprocessingml.document,
+                  application/vnd.openxmlformats-officedocument.presentationml.presentation,
+                  text/plain, text/csv, application/csv, image/jpeg, image/png
+      responses:
+        "201":
+          description: Updated submission state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JuryReadableSubmission" }
+        "400": { description: Invalid team ID or missing or invalid file }
+        "401": { description: Authentication required }
+        "403": { description: The caller is not a member of the team }
+        "404": { description: Team not found }
+        "409": { description: Upload blocked by phase, team size, submission status, or file count limit }
+        "413": { description: File exceeds the effective upload limit }
+  /teams/{teamId}/submission/files/{fileId}:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - in: path
+        name: fileId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags:
+        - Teams
+      summary: Download submission file
+      description:
+        Team member, or assigned judge of the same hackathon during active EVALUATION for a finalised submission.
+        Judge access is read-only.
+      responses:
+        "200":
+          description: Submission file streamed as an attachment
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+            Content-Disposition:
+              description: Attachment with the UTF-8 encoded original filename in filename*
+              schema: { type: string, example: "attachment; filename*=UTF-8''project.pdf" }
+            X-Content-Type-Options:
+              schema: { type: string, example: nosniff }
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "400": { description: Invalid team or file ID }
+        "401":
+          description: Authentication required
+        "403":
+          description: Submission access denied
+        "404":
+          description: Team or file not found
+  /teams/{teamId}/submission/files/{fileId}/url:
+    parameters:
+      - in: path
+        name: teamId
+        required: true
+        schema: { type: integer, minimum: 1 }
+      - in: path
+        name: fileId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Teams]
+      summary: Get a presigned URL for a submission file
+      description: >-
+        Team members can request a URL in any phase. Judges assigned to the same hackathon can
+        request a URL for a finalised submission during active EVALUATION. The URL gives its holder
+        direct read access to the file in storage until expiry.
+      responses:
+        "200":
+          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          headers:
+            Cache-Control:
+              schema: { type: string, example: "private, no-store" }
+          content:
+            text/html:
+              schema: { type: string, format: uri }
+        "400": { description: Invalid team or file ID }
+        "401": { description: Authentication required }
+        "403": { description: Submission access denied }
+        "404": { description: Team or submission file not found }
 components:
+  responses:
+    PublicApiRateLimited:
+      description: Shared public hackathon limit reached. Allows 20 requests per 60 seconds per client IP without a valid key, or 60 per 60 seconds per verified user.
+      headers:
+        Retry-After:
+          description: Seconds until a request can be retried
+          schema: { type: integer, minimum: 0 }
   securitySchemes:
     accessToken:
       type: apiKey
       in: cookie
       name: accessToken
+    publicApiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
   parameters:
     SkillId:
       in: path
@@ -696,6 +1496,7 @@ components:
         sentAt: { type: string, format: date-time }
         sender:
           type: object
+          nullable: true
           required: [id, username]
           properties:
             id: { type: integer }
@@ -725,24 +1526,71 @@ components:
         role: { type: string, enum: [ROLE_USER, ROLE_ADMIN] }
         email: { type: string, format: email }
         emailVerified: { type: boolean }
+    ApiKeyMetadata:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    IssuedApiKey:
+      allOf:
+        - $ref: "#/components/schemas/ApiKeyMetadata"
+        - type: object
+          required: [apiKey]
+          properties:
+            apiKey:
+              type: string
+              description: Full credential in <id>.<secret> format, shown only when issued.
     ProfileInput:
       type: object
       additionalProperties: false
-      description: All properties optional; avatarUrl accepts a valid URL when supplied.
+      description: All properties are optional. Use the avatar endpoint to upload an image.
       properties:
         bio: { type: string, maxLength: 500 }
-        avatarUrl: { type: string, format: uri }
         organizationName: { type: string, maxLength: 100 }
         major: { type: string, maxLength: 100 }
     Profile:
       type: object
-      required: [id, bio, avatarUrl, organizationName, major]
+      required: [id, bio, avatarUrl, avatarFileId, organizationName, major]
       properties:
         id: { type: integer }
         bio: { type: string, nullable: true }
         avatarUrl: { type: string, format: uri, nullable: true }
+        avatarFileId: { type: string, format: uuid, nullable: true }
         organizationName: { type: string, nullable: true }
         major: { type: string, nullable: true }
+    PublicProfile:
+      type: object
+      required: [id, username, fullName, bio, major, organizationName, avatarUrl, skills]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        fullName: { type: string }
+        bio: { type: string, nullable: true }
+        major: { type: string, nullable: true }
+        organizationName: { type: string, nullable: true }
+        avatarUrl:
+          {
+            type: string,
+            nullable: true,
+            description: "When present, the URL is /api/users/{id}/public/avatar.",
+          }
+        skills:
+          type: array
+          items: { type: string }
+    SearchUser:
+      type: object
+      required: [id, username, fullName, avatarUrl]
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        fullName: { type: string }
+        avatarUrl:
+          {
+            type: string,
+            nullable: true,
+            description: "When present, the URL is /api/users/{id}/public/avatar.",
+          }
     PhaseName:
       type: string
       enum: [LAUNCH, REGISTRATION, IN_PROGRESS, EVALUATION, FINISHED]
@@ -755,7 +1603,12 @@ components:
       required: [phaseName, startAt, endAt]
       properties:
         phaseName: { $ref: "#/components/schemas/PhaseName" }
-        description: { type: string, nullable: true, description: "Optional; defaults to null on creation. On update, omit to preserve the existing description, or send null to clear it." }
+        description:
+          {
+            type: string,
+            nullable: true,
+            description: "Optional; defaults to null on creation. On update, omit to preserve the existing description, or send null to clear it.",
+          }
         startAt: { type: string, format: date-time }
         endAt: { type: string, format: date-time }
     HackathonSettingsInput:
@@ -763,10 +1616,32 @@ components:
       additionalProperties: false
       description: "Optional settings fields. Omitted values use defaults on create (minTeamMembers 1, maxTeamMembers 5, filesLimit 1, fileMaxSize 10485760 bytes), or retain saved values on update. Minimum must not exceed maximum. Changes to file limits do not delete existing uploaded files; new uploads and replacements must comply with current limits. Submission-time enforcement is handled by the submission feature."
       properties:
-        minTeamMembers: { type: integer, minimum: 1, description: "Minimum team size required at project submission." }
-        maxTeamMembers: { type: integer, minimum: 1, description: "Maximum allowed team membership; cannot be reduced below an existing team's size." }
-        filesLimit: { type: integer, minimum: 1, maximum: 2147483647, description: "Maximum submission file count; at least one file may be uploaded." }
-        fileMaxSize: { type: integer, minimum: 1, maximum: 2147483647, description: "Maximum size per uploaded file, in bytes; the frontend displays MiB." }
+        minTeamMembers:
+          {
+            type: integer,
+            minimum: 1,
+            description: "Minimum team size required at project submission.",
+          }
+        maxTeamMembers:
+          {
+            type: integer,
+            minimum: 1,
+            description: "Maximum allowed team membership; cannot be reduced below an existing team's size.",
+          }
+        filesLimit:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 2147483647,
+            description: "Maximum submission file count; at least one file may be uploaded.",
+          }
+        fileMaxSize:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 2147483647,
+            description: "Maximum size per uploaded file, in bytes; the frontend displays MiB.",
+          }
     HackathonSettings:
       type: object
       additionalProperties: false
@@ -776,7 +1651,13 @@ components:
         minTeamMembers: { type: integer, minimum: 1 }
         maxTeamMembers: { type: integer, minimum: 1 }
         filesLimit: { type: integer, minimum: 1, maximum: 2147483647 }
-        fileMaxSize: { type: integer, minimum: 1, maximum: 2147483647, description: "Bytes" }
+        fileMaxSize:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 2147483647,
+            description: "Bytes",
+          }
     HackathonInput:
       type: object
       additionalProperties: false
@@ -813,7 +1694,17 @@ components:
           items: { $ref: "#/components/schemas/HackathonPhaseInput" }
     Hackathon:
       type: object
-      required: [id, title, description, organizationName, startAt, endAt, createdAt, updatedAt]
+      required:
+        [
+          id,
+          title,
+          description,
+          organizationName,
+          startAt,
+          endAt,
+          createdAt,
+          updatedAt,
+        ]
       properties:
         id: { type: integer }
         title: { type: string }
@@ -912,7 +1803,17 @@ components:
         joinedAt: { type: string, format: date-time }
     Team:
       type: object
-      required: [id, name, description, createdAt, hackathonId, minMembers, maxMembers, members]
+      required:
+        [
+          id,
+          name,
+          description,
+          createdAt,
+          hackathonId,
+          minMembers,
+          maxMembers,
+          members,
+        ]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -960,3 +1861,295 @@ components:
         - required: [name]
           properties:
             id: { type: integer, nullable: true, enum: [null] }
+    AssignJudge:
+      type: object
+      required:
+        - userId
+      properties:
+        userId:
+          type: integer
+          minimum: 1
+      additionalProperties: false
+    AssignedJudge:
+      type: object
+      required:
+        - id
+        - userId
+        - hackathonId
+        - role
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          minimum: 1
+        hackathonId:
+          type: integer
+          minimum: 1
+        role:
+          type: string
+          enum:
+            - JURY
+    HackathonJudge:
+      type: object
+      required:
+        - id
+        - userId
+        - username
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        userId:
+          type: integer
+          minimum: 1
+        username:
+          type: string
+    CreateScoringCriterion:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          nullable: true
+      additionalProperties: false
+    UpdateScoringCriterion:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Trimmed before persistence; must not be blank or null.
+        description:
+          type: string
+          nullable: true
+          description: Null clears the description; omission preserves it.
+      additionalProperties: false
+    ScoringCriterion:
+      type: object
+      required:
+        - id
+        - hackathonId
+        - title
+        - description
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        hackathonId:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          nullable: true
+    CriterionScoreInput:
+      type: object
+      required:
+        - criterionId
+        - score
+      properties:
+        criterionId:
+          type: integer
+          minimum: 1
+        score:
+          type: integer
+          minimum: 0
+          maximum: 10
+        comment:
+          type: string
+          nullable: true
+          maxLength: 1000
+          description: Omit to preserve existing feedback; null or whitespace-only clears it.
+      additionalProperties: false
+    UpsertTeamScores:
+      type: object
+      required:
+        - scores
+      properties:
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/CriterionScoreInput"
+          minItems: 1
+      additionalProperties: false
+    CriterionScore:
+      type: object
+      required:
+        - criterionId
+        - title
+        - score
+        - comment
+      properties:
+        criterionId:
+          type: integer
+          minimum: 1
+        title:
+          type: string
+        score:
+          type: integer
+          minimum: 0
+          maximum: 10
+          nullable: true
+        comment:
+          type: string
+          nullable: true
+    TeamEvaluation:
+      type: object
+      required:
+        - hackathonId
+        - teamId
+        - judgeId
+        - isComplete
+        - scoredCount
+        - totalCriteria
+        - scores
+      properties:
+        hackathonId:
+          type: integer
+          minimum: 1
+        teamId:
+          type: integer
+          minimum: 1
+        judgeId:
+          type: integer
+          minimum: 1
+          description: Hackathon membership ID, not user ID.
+        isComplete:
+          type: boolean
+        scoredCount:
+          type: integer
+          minimum: 0
+        totalCriteria:
+          type: integer
+          minimum: 0
+        scores:
+          type: array
+          items:
+            $ref: "#/components/schemas/CriterionScore"
+    JuryEligibleTeam:
+      type: object
+      required:
+        - teamId
+        - teamName
+        - submittedAt
+        - scoredCount
+        - totalCriteria
+        - isComplete
+      properties:
+        teamId:
+          type: integer
+          minimum: 1
+        teamName:
+          type: string
+        submittedAt:
+          type: string
+          format: date-time
+        scoredCount:
+          type: integer
+          minimum: 0
+        totalCriteria:
+          type: integer
+          minimum: 0
+        isComplete:
+          type: boolean
+    TeamRanking:
+      type: object
+      required:
+        - rank
+        - teamId
+        - teamName
+        - averageScore
+        - completedEvaluations
+        - status
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+          nullable: true
+        teamId:
+          type: integer
+          minimum: 1
+        teamName:
+          type: string
+        averageScore:
+          type: number
+          minimum: 0
+          maximum: 10
+          nullable: true
+        completedEvaluations:
+          type: integer
+          minimum: 0
+        status:
+          type: string
+          enum:
+            - EVALUATED
+            - NOT_EVALUATED
+    JuryReadableSubmission:
+      type: object
+      required:
+        - submittedAt
+        - isSubmitted
+        - files
+        - filesLimit
+        - fileMaxSize
+        - blocked
+      properties:
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        isSubmitted:
+          type: boolean
+        files:
+          type: array
+          items:
+            type: object
+            required:
+              - id
+              - name
+              - fileType
+            properties:
+              id:
+                type: string
+                format: uuid
+              name:
+                type: string
+              fileType:
+                type: string
+        filesLimit:
+          type: integer
+          minimum: 0
+        fileMaxSize:
+          type: integer
+          minimum: 0
+        blocked:
+          type: object
+          required:
+            - upload
+            - delete
+            - submit
+            - unsubmit
+          properties:
+            upload:
+              type: string
+              nullable: true
+            delete:
+              type: string
+              nullable: true
+            submit:
+              type: string
+              nullable: true
+            unsubmit:
+              type: string
+              nullable: true

@@ -33,6 +33,8 @@ export type HackathonFiltersType = {
   limit?: number;
   sortBy?: HackathonSortField;
   sortOrder?: SortOrder;
+  upcomingOnly?: boolean;
+  role?: HackathonRoleName;
 };
 
 export type Hackathon = {
