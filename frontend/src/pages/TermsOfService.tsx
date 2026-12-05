@@ -9,6 +9,7 @@ const sections = [
     title: "2. Your account",
     body: [
       "You must give a valid email address and keep your password secret. You are responsible for everything done with your account.",
+      "If you create a public API key, keep it confidential. You are responsible for what is done with it, and you should revoke it if someone else may have it.",
       "One person may have only one account. Do not create accounts for other people or pretend to be someone else.",
     ],
   },
@@ -31,7 +32,8 @@ const sections = [
   {
     title: "5. Moderation",
     body: [
-      "Platform administrators may edit or remove content and suspend or delete accounts that break these terms.",
+      "Platform administrators may remove spam, inappropriate or non-genuine hackathons, and may delete the accounts of users who engage in harassment, abusive language or other unacceptable behaviour. A deleted account can no longer sign in.",
+      "Administrators may also edit usernames and full names, change user roles and revoke API keys.",
     ],
   },
   {
@@ -60,7 +62,7 @@ function TermsOfService() {
     <div className="mx-auto max-w-3xl p-6">
       <h1 className="mb-2 text-3xl font-bold">Terms of Service</h1>
       <p className="mb-8 text-sm text-muted-foreground">
-        Last updated: 23 November 2026
+        Last updated: 5 December 2026
       </p>
 
       <div className="space-y-8">
