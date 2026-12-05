@@ -19,6 +19,9 @@ import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
 import { usePresence } from "./hooks/usePresence";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import Footer from "./components/Footer";
 
 function App() {
   const { data: user } = useQuery({
@@ -34,7 +37,7 @@ function App() {
     <BrowserRouter>
       <Navbar />
 
-      <main>
+      <main className="flex-1">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
@@ -91,6 +94,8 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/verify-otp" element={<OtpVerification />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
           <Route
             path="/profile"
             element={
@@ -129,6 +134,7 @@ function App() {
           />
         </Routes>
       </main>
+      <Footer />
     </BrowserRouter>
   );
 }
