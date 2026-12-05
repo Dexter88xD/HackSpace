@@ -149,6 +149,11 @@ export function RegistrationForm({
             )}
             <FieldGroup>
               <Field>
+                <FieldDescription className="text-center">
+                  By creating an account, you agree to our{" "}
+                  <Link to="/terms">Terms of Service</Link> and{" "}
+                  <Link to="/privacy">Privacy Policy</Link>.
+                </FieldDescription>
                 <Button
                   className="mt-1 shadow-sm shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/25"
                   type="submit"
@@ -173,10 +178,6 @@ export function RegistrationForm({
                 </FieldDescription>
               </Field>
             </FieldGroup>
-            <FieldDescription className="text-center">
-              Read our <Link to="/terms">Terms of Service</Link> and{" "}
-              <Link to="/privacy">Privacy Policy</Link>.
-            </FieldDescription>
           </FieldGroup>
         </form>
       </CardContent>
