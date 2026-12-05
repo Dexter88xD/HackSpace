@@ -22,7 +22,6 @@ export class StoredFile {
   @Column({
     type: 'enum',
     enum: FileBucket,
-    enumName: 'files_bucket_enum',
     default: FileBucket.DEFAULT,
   })
   bucket!: FileBucket;
@@ -34,7 +33,6 @@ export class StoredFile {
     name: 'file_type',
     type: 'enum',
     enum: FileType,
-    enumName: 'files_file_type_enum',
   })
   fileType!: FileType;
 
