@@ -106,7 +106,9 @@ export class PublicApiGuard extends ThrottlerGuard {
     // Charge the IP budget before returning 401 so failed attempts count too.
     const allowed = await super.canActivate(context);
     if (userId === null) {
-      throw new UnauthorizedException('Missing or invalid API key');
+      throw new UnauthorizedException(
+        'Missing or invalid API key or deleted user.',
+      );
     }
 
     return allowed;

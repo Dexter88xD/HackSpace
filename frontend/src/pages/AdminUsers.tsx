@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { HackathonPagination } from "@/components/hackathon/HackathonPagination";
+import { revokeApiKey } from "@/api/api-keys";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
@@ -37,7 +38,7 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
-type PendingAction = { user: AdminUser; type: "role" | "delete" };
+type PendingAction = { user: AdminUser; type: "role" | "delete" | "revoke" };
 
 export default function AdminUsers() {
   const [page, setPage] = useState(1);
@@ -70,6 +71,7 @@ export default function AdminUsers() {
   const refreshUsers = () => {
     void queryClient.invalidateQueries({ queryKey: ["admin-users"] });
     void queryClient.invalidateQueries({ queryKey: ["me"] });
+    void queryClient.invalidateQueries({ queryKey: ["api-keys", "me"] });
   };
 
   const editMutation = useMutation({
@@ -84,6 +86,10 @@ export default function AdminUsers() {
   const actionMutation = useMutation({
     mutationFn: async ({ user, type }: PendingAction) => {
       if (type === "delete") return deleteUser(user.id);
+      if (type === "revoke") {
+        if (user.keyId) await revokeApiKey(user.keyId);
+        return;
+      }
       await updateUserRole(
         user.id,
         user.role === "ROLE_ADMIN" ? "ROLE_USER" : "ROLE_ADMIN",
@@ -109,6 +115,12 @@ export default function AdminUsers() {
             "They will no longer be able to sign in. Their teams, messages and submissions are kept.",
           confirm: "Delete",
         }
+      : pending?.type === "revoke"
+        ? {
+            title: `Revoke ${username}'s API key?`,
+            description: "They will lose access to public endpoints.",
+            confirm: "Revoke Key",
+          }
       : pending?.user.role === "ROLE_ADMIN"
         ? {
             title: `Remove ${username} as administrator?`,
@@ -226,6 +238,15 @@ export default function AdminUsers() {
                     >
                       Delete
                     </Button>
+                    {user.keyId && 
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => openDialog(user, "revoke")}
+                      >
+                        Revoke Key
+                      </Button>
+                    }
                   </td>
                 </tr>
               ))}

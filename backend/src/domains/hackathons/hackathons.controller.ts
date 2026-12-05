@@ -139,8 +139,7 @@ export class HackathonsController {
 @ApiSecurity('publicApiKey')
 @ApiUnauthorizedResponse({ description: 'Missing or invalid API key' })
 @ApiTooManyRequestsResponse({
-  description:
-    'Shared per-minute limit reached (20 per IP without a valid key or 60 per authenticated user)',
+  description: 'Shared per-minute limit reached',
   headers: {
     'Retry-After': {
       description: 'Seconds until a request can be retried',

@@ -11,6 +11,7 @@ import request from 'supertest';
 import { QueryFailedError } from 'typeorm';
 import { PublicHackathonsController } from '../../hackathons/hackathons.controller';
 import { HackathonsService } from '../../hackathons/hackathons.service';
+import { User } from '../../users/entities/user.entity';
 import { JwtStrategy } from '../strategies/jwt.strategy';
 import { ACTIVE_API_KEY_INDEX, ApiKey } from './api-key.entity';
 import { ApiKeysController } from './api-keys.controller';
@@ -29,6 +30,9 @@ describe('API key HTTP endpoints', () => {
     update: jest.fn(),
     existsBy: jest.fn(),
   };
+  const users = {
+    existsBy: jest.fn(),
+  };
   const hackathons = {
     findAll: jest.fn(),
     findOne: jest.fn(),
@@ -43,6 +47,9 @@ describe('API key HTTP endpoints', () => {
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    users.existsBy.mockImplementation((where: { role?: unknown }) =>
+      Promise.resolve(!where.role),
+    );
     const original = process.env.JWT_SECRET;
     process.env.JWT_SECRET = jwtSecret;
     try {
@@ -60,6 +67,7 @@ describe('API key HTTP endpoints', () => {
           ApiKeysService,
           JwtStrategy,
           { provide: getRepositoryToken(ApiKey), useValue: keys },
+          { provide: getRepositoryToken(User), useValue: users },
           { provide: HackathonsService, useValue: hackathons },
         ],
       }).compile();
@@ -202,8 +210,12 @@ describe('API key HTTP endpoints', () => {
       .expect(204);
     expect(hackathons.remove).toHaveBeenCalledWith(1, 7);
     expect(keys.findOne).toHaveBeenCalledWith({
-      where: { id, revokedAt: expect.any(Object) as unknown },
-      select: { userId: true, secretDigest: true },
+      where: {
+        id,
+        revokedAt: expect.any(Object) as unknown,
+        user: { deletedAt: expect.any(Object) as unknown },
+      },
+      select: { id: true, userId: true, secretDigest: true },
     });
   });
 

@@ -8,6 +8,7 @@ export interface AdminUser {
   email: string;
   role: UserRole;
   createdAt: string;
+  keyId: string | null;
 }
 
 export interface AdminUsersPage {
