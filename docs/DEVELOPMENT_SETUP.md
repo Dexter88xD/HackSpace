@@ -58,6 +58,8 @@ make ps
 
 The Caddy endpoint is the normal browser entry point. Its locally generated certificate may require accepting a browser warning. The direct frontend and backend addresses are for development diagnostics. Other enabled services and ports are defined in `docker-compose.yml`.
 
+Compose binds the direct backend port to loopback and routes Caddy through a private bridge. Nest trusts the configured Caddy address on that bridge to resolve the caller's IP for public API rate limits. If the default subnet overlaps an existing network, set `CADDY_BACKEND_PROXY_SUBNET`, `CADDY_BACKEND_PROXY_IP`, and `BACKEND_PROXY_IP` together in `.env`. For a standalone backend, leave `TRUSTED_PROXY_IP` unset to use the socket address, or set it to the exact address of the trusted reverse proxy.
+
 ### Private MinIO storage
 
 `make storage` starts PostgreSQL, MinIO, and `minio-init`. Provisioning uses the pinned MinIO image and administrator credentials to create private application buckets and attach the restricted backend policy. The backend starts only after provisioning exits successfully. Repeating provisioning preserves existing objects.

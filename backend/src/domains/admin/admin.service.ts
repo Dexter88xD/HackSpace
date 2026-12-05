@@ -19,6 +19,7 @@ import { User } from '../users/entities/user.entity';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { ApiKeysService } from '../auth/api-keys/api-keys.service';
 
 @Injectable()
 export class AdminService {
@@ -27,6 +28,7 @@ export class AdminService {
     private readonly userRepository: Repository<User>,
     private readonly dataSource: DataSource,
     private readonly chatGateway: ChatGateway,
+    private readonly keys: ApiKeysService,
   ) {}
 
   async findUsers(query: AdminUsersQueryDto) {
@@ -50,8 +52,14 @@ export class AdminService {
       take: limit,
     });
 
+    const activeKeys = await this.keys.findActiveIdsByUserIds(
+      users.map((user) => user.id),
+    );
+
     return {
-      data: users.map((user) => this.toResponse(user)),
+      data: users.map((user) =>
+        this.toResponse(user, activeKeys.get(user.id) ?? null),
+      ),
       total,
       page,
       limit,
@@ -80,13 +88,14 @@ export class AdminService {
       where: { id: userId },
       relations: { role: true },
     });
-    return this.toResponse(user);
+    const [activeKey] = await this.keys.list(user.id);
+    return this.toResponse(user, activeKey?.id ?? null);
   }
 
   async updateRole(userId: number, roleName: RoleName) {
-    return this.dataSource.transaction(async (manager) => {
+    const user = await this.dataSource.transaction(async (manager) => {
       const user = await this.lockAndFindUser(manager, userId);
-      if (user.role.roleName === roleName) return this.toResponse(user);
+      if (user.role.roleName === roleName) return user;
 
       const newRole = await manager.findOne(UserRole, {
         where: { roleName },
@@ -98,8 +107,11 @@ export class AdminService {
 
       user.role = newRole;
       await manager.save(user);
-      return this.toResponse(user);
+      return user;
     });
+
+    const [activeKey] = await this.keys.list(user.id);
+    return this.toResponse(user, activeKey?.id ?? null);
   }
 
   async deleteUser(userId: number): Promise<void> {
@@ -145,7 +157,7 @@ export class AdminService {
       throw new ConflictException(`Cannot ${action} the last administrator`);
   }
 
-  private toResponse(user: User) {
+  private toResponse(user: User, keyId: string | null) {
     return {
       id: user.id,
       username: user.username,
@@ -153,6 +165,7 @@ export class AdminService {
       email: user.email,
       role: user.role.roleName,
       createdAt: user.createdAt,
+      keyId,
     };
   }
 }
