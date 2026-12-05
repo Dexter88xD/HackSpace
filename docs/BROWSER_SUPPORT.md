@@ -12,7 +12,7 @@ The minimums come from the CSS features used by Tailwind v4 (`oklch()`, `color-m
 
 ## What was tested
 
-All pages and functionality available at the time of final validation were tested in each browser, at desktop (1366 px) and mobile (390 px) widths, including real-time chat and online status between two users. Pages render the same in all three browsers, and no browser-specific bug was found.
+Each browser was tested with all of the app's features in mind. All pages and functionality available at the time of final validation were covered, at desktop (1366 px) and mobile (390 px) widths, including real-time chat and online status between two users. Pages render the same in all three browsers, and no browser-specific bug was found.
 
 Google and 42 sign-in were checked up to the redirect to the provider.
 
