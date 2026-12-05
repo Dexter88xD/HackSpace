@@ -19,7 +19,7 @@ Each browser was tested with all of the app's features in mind: email sign-up an
 | Browser | Difference | Impact |
 |---|---|---|
 | Firefox | Date/time fields use Firefox's own picker. Number fields always show their arrows. | Looks different, works the same. |
-| Chrome, Brave | DevTools prints "Failed to load resource" when the server refuses a request, such as a wrong password or a deleted page. | Not a JavaScript error; the app shows its own message. |
+| Chrome, Brave | DevTools prints "Failed to load resource" when the server refuses a request, such as checking the session while logged out or a wrong password. | Not a JavaScript error; the app shows its own message. |
 | Brave | None found. Its default Shields (ad and tracker blocking) didn't block anything the app needs. | Same as Chrome. |
 
 ## Testing it yourself
