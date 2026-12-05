@@ -16,7 +16,7 @@ import { OtpVerificationDto } from './dto/otp-verification.dto';
 import { LoginDto } from './dto/login.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ApiResponse } from '@nestjs/swagger';
-import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface';
 import type { Response } from 'express';
 
@@ -93,10 +93,9 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   getMe(@Req() req: AuthenticatedRequest) {
-    // Guests get an empty answer so the browser console stays clean.
-    return req.user ? this.authService.getMe(req.user.userId) : null;
+    return this.authService.getMe(req.user.userId);
   }
 
   @Get('oauth/:provider')

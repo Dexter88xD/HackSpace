@@ -38,6 +38,5 @@ export const resend = async (email: string) => {
 
 export async function getMe(): Promise<AuthenticatedUser> {
     const response = await api.get<AuthenticatedUser>('/auth/me');
-    if (!response.data) throw new Error("Not signed in");
     return response.data;
 }

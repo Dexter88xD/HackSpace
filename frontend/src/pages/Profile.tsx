@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { LoaderCircle } from "lucide-react";
+import axios from "axios";
 
 import { getMe } from "@/api/auth";
 import { getProfile } from "@/api/profile";
@@ -21,7 +22,22 @@ function Profile() {
 
   const profileQuery = useQuery({
     queryKey: ["profile", "me"],
-    queryFn: getProfile,
+    queryFn: async () => {
+      try {
+        return await getProfile();
+      } catch (error) {
+        if (
+          axios.isAxiosError(error) &&
+          error.response?.status === 404 &&
+          error.response?.data?.message === "Profile not found"
+        ) {
+          // Cache absence as data so avatar-triggered refetches keep the editor
+          // mounted instead of returning to the initial loading screen.
+          return null;
+        }
+        throw error;
+      }
+    },
     retry: false,
     enabled: userQuery.isSuccess,
     refetchInterval: 50 * 60 * 1000,

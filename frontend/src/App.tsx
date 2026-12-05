@@ -19,7 +19,6 @@ import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
 import { usePresence } from "./hooks/usePresence";
-import NotFound from "./pages/NotFound";
 
 function App() {
   const { data: user } = useQuery({
@@ -128,7 +127,6 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
     </BrowserRouter>

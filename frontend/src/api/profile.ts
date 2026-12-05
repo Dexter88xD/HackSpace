@@ -4,9 +4,9 @@ import type { Profile } from "@/types/profile";
 import type { ProfileFormData } from "@/schemas/profile.schema";
 import { validateUploadFile } from "@/lib/upload-file-validation";
 
-export async function getProfile(): Promise<Profile | null> {
+export async function getProfile(): Promise<Profile> {
   const response = await api.get("/users/me/profile");
-  return response.data || null;
+  return response.data;
 }
 
 export async function createProfile(data: ProfileFormData): Promise<Profile> {
