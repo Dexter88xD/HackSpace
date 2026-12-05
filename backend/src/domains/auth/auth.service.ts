@@ -2,7 +2,6 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
-  InternalServerErrorException,
   UnauthorizedException,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -16,7 +15,6 @@ import { LoginDto } from './dto/login.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
 import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
-import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
 @Injectable()
@@ -27,8 +25,6 @@ export class AuthService {
     private readonly emailService: EmailService,
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    @InjectRepository(UserRole)
-    private readonly roleRepository: Repository<UserRole>,
     @InjectRepository(OAuthIdentity)
     private readonly oauthIdentityRepository: Repository<OAuthIdentity>,
   ) {}
@@ -52,12 +48,6 @@ export class AuthService {
     const otp = randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 12);
     const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    const defaultRole = await this.roleRepository.findOne({
-      where: { roleName: RoleName.ROLE_USER },
-    });
-    if (!defaultRole) {
-      throw new InternalServerErrorException('Unexpected server error');
-    }
     const user = this.userRepository.create({
       fullName: registerDto.fullName,
       username: normalizedUsername,
@@ -65,7 +55,6 @@ export class AuthService {
       passwordHash: passwordHash,
       otpHash: otpHash,
       otpExpiresAt: otpExpiresAt,
-      role: defaultRole,
     });
     await this.userRepository.save(user);
     await this.emailService.sendVerificationMail(normalizedEmail, otp);
@@ -167,7 +156,6 @@ export class AuthService {
   async getMe(userId: number) {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: { role: true },
     });
     if (!user) {
       throw new UnauthorizedException('User not found');
@@ -176,7 +164,7 @@ export class AuthService {
       id: user.id,
       username: user.username,
       fullName: user.fullName,
-      role: user.role.roleName,
+      role: user.role,
       email: user.email,
       emailVerified: user.emailVerified,
     };
@@ -210,7 +198,6 @@ export class AuthService {
       return await this.dataSource.transaction(async (manager) => {
         const userRepository = manager.getRepository(User);
         const identityRepository = manager.getRepository(OAuthIdentity);
-        const roleRepository = manager.getRepository(UserRole);
         const identity = await identityRepository.findOne({
           where: {
             provider: provider.provider,
@@ -225,12 +212,6 @@ export class AuthService {
             where: { email: normalizedEmail },
           });
           if (!user) {
-            const defaultRole = await roleRepository.findOne({
-              where: { roleName: RoleName.ROLE_USER },
-            });
-            if (!defaultRole) {
-              throw new InternalServerErrorException('Unexpected server error');
-            }
             const username = await this.getAvailableUsername(
               profile.username || normalizedEmail.split('@')[0],
               userRepository,
@@ -244,7 +225,6 @@ export class AuthService {
                 randomBytes(32).toString('hex'),
                 12,
               ),
-              role: defaultRole,
             });
             user = await userRepository.save(user);
           } else if (!user.emailVerified) {

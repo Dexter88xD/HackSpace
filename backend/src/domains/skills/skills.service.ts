@@ -7,8 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, In, QueryFailedError, Repository } from 'typeorm';
 import { UserProfile } from '../users/entities/user-profile.entity';
-import { User } from '../users/entities/user.entity';
-import { RoleName } from '../users/entities/user-role.entity';
+import { RoleName, User } from '../users/entities/user.entity';
 import { AddSkillDto, AddSkillsDto } from './dto/add-skill.dto';
 import { cleanSkillName, SkillNameQueryDto } from './dto/skill-validation.dto';
 import { UpdateSkillDto } from './dto/update-skill.dto';
@@ -163,9 +162,8 @@ export class SkillsService {
   private async requireAdmin(userId: number): Promise<void> {
     const user = await this.userRepository.findOne({
       where: { id: userId },
-      relations: { role: true },
     });
-    if (user?.role?.roleName !== RoleName.ROLE_ADMIN)
+    if (user?.role !== RoleName.ROLE_ADMIN)
       throw new ForbiddenException('Forbidden');
   }
 

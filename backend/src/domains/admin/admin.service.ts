@@ -15,8 +15,7 @@ import {
 } from 'typeorm';
 
 import { ChatGateway } from '../chat/chat.gateway';
-import { User } from '../users/entities/user.entity';
-import { RoleName, UserRole } from '../users/entities/user-role.entity';
+import { RoleName, User } from '../users/entities/user.entity';
 import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiKeysService } from '../auth/api-keys/api-keys.service';
@@ -46,7 +45,6 @@ export class AdminService {
 
     const [users, total] = await this.userRepository.findAndCount({
       where,
-      relations: { role: true },
       order: { id: 'ASC' },
       skip: (page - 1) * limit,
       take: limit,
@@ -84,10 +82,7 @@ export class AdminService {
       });
     if (!result.affected) throw new NotFoundException('User not found');
 
-    const user = await this.userRepository.findOneOrFail({
-      where: { id: userId },
-      relations: { role: true },
-    });
+    const user = await this.userRepository.findOneByOrFail({ id: userId });
     const [activeKey] = await this.keys.list(user.id);
     return this.toResponse(user, activeKey?.id ?? null);
   }
@@ -95,17 +90,12 @@ export class AdminService {
   async updateRole(userId: number, roleName: RoleName) {
     const user = await this.dataSource.transaction(async (manager) => {
       const user = await this.lockAndFindUser(manager, userId);
-      if (user.role.roleName === roleName) return user;
+      if (user.role === roleName) return user;
 
-      const newRole = await manager.findOne(UserRole, {
-        where: { roleName },
-      });
-      if (!newRole) throw new NotFoundException('Role not found');
-
-      if (user.role.roleName === RoleName.ROLE_ADMIN)
+      if (user.role === RoleName.ROLE_ADMIN)
         await this.ensureNotLastAdmin(manager, 'demote');
 
-      user.role = newRole;
+      user.role = roleName;
       await manager.save(user);
       return user;
     });
@@ -118,7 +108,7 @@ export class AdminService {
     await this.dataSource.transaction(async (manager) => {
       const user = await this.lockAndFindUser(manager, userId);
 
-      if (user.role.roleName === RoleName.ROLE_ADMIN)
+      if (user.role === RoleName.ROLE_ADMIN)
         await this.ensureNotLastAdmin(manager, 'delete');
 
       await manager.update(User, user.id, { deletedAt: new Date() });
@@ -128,16 +118,16 @@ export class AdminService {
     this.chatGateway.disconnectUser(userId);
   }
 
-  // Locks the ROLE_ADMIN row first so concurrent role changes and deletions
+  // Locks every admin row first so concurrent role changes and deletions
   // run one after the other; the admin count is then always up to date.
   private async lockAndFindUser(manager: EntityManager, userId: number) {
-    await manager.findOne(UserRole, {
-      where: { roleName: RoleName.ROLE_ADMIN },
+    await manager.find(User, {
+      where: { role: RoleName.ROLE_ADMIN, deletedAt: IsNull() },
+      order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
     const user = await manager.findOne(User, {
       where: { id: userId, deletedAt: IsNull() },
-      relations: { role: true },
     });
     if (!user) throw new NotFoundException('User not found');
     return user;
@@ -149,7 +139,7 @@ export class AdminService {
   ) {
     const adminCount = await manager.count(User, {
       where: {
-        role: { roleName: RoleName.ROLE_ADMIN },
+        role: RoleName.ROLE_ADMIN,
         deletedAt: IsNull(),
       },
     });
@@ -163,7 +153,7 @@ export class AdminService {
       username: user.username,
       fullName: user.fullName,
       email: user.email,
-      role: user.role.roleName,
+      role: user.role,
       createdAt: user.createdAt,
       keyId,
     };

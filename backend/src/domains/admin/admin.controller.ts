@@ -17,7 +17,7 @@ import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { RoleName } from '../users/entities/user-role.entity';
+import { RoleName } from '../users/entities/user.entity';
 import { UpdateUserDto } from './dto/update-user.dto';
 
 @Controller('admin/users')

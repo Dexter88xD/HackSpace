@@ -13,8 +13,7 @@ import {
 } from 'node:crypto';
 import { In, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { ACTIVE_API_KEY_INDEX, ApiKey } from './api-key.entity';
-import { User } from '../../users/entities/user.entity';
-import { RoleName } from '../../users/entities/user-role.entity';
+import { RoleName, User } from '../../users/entities/user.entity';
 
 const credentialPattern =
   /^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})\.([a-f0-9]{64})$/;
@@ -89,7 +88,7 @@ export class ApiKeysService {
     const isAdmin = await this.users.existsBy({
       id: userId,
       deletedAt: IsNull(),
-      role: { roleName: RoleName.ROLE_ADMIN },
+      role: RoleName.ROLE_ADMIN,
     });
 
     const target = isAdmin ? { id } : { userId, id };

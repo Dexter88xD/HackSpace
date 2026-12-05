@@ -5,17 +5,19 @@ import {
   CreateDateColumn,
   UpdateDateColumn,
   OneToOne,
-  ManyToOne,
   OneToMany,
-  JoinColumn,
 } from 'typeorm';
 
 import { UserProfile } from './user-profile.entity';
-import { UserRole } from './user-role.entity';
 import { OAuthIdentity } from '../../auth/entities/oauth-identity.entity';
 import { HackathonUser } from '../../hackathons/entities/hackathon-user.entity';
 import { ChatMember } from '../../chat/entities/chat-member.entity';
 import { Message } from '../../chat/entities/message.entity';
+
+export enum RoleName {
+  ROLE_USER = 'ROLE_USER',
+  ROLE_ADMIN = 'ROLE_ADMIN',
+}
 
 @Entity('users')
 export class User {
@@ -57,9 +59,13 @@ export class User {
   @OneToOne(() => UserProfile, (profile) => profile.user)
   profile!: UserProfile;
 
-  @ManyToOne(() => UserRole, (role) => role.users)
-  @JoinColumn({ name: 'role_id' })
-  role!: UserRole;
+  @Column({
+    type: 'enum',
+    enum: RoleName,
+    enumName: 'user_role_enum',
+    default: RoleName.ROLE_USER,
+  })
+  role!: RoleName;
 
   @OneToMany(() => OAuthIdentity, (identity) => identity.user)
   oauthIdentities!: OAuthIdentity[];

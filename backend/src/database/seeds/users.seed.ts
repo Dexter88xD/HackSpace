@@ -1,11 +1,7 @@
 import * as bcrypt from 'bcrypt';
 import { EntityManager } from 'typeorm';
-import { User } from '../../domains/users/entities/user.entity';
+import { RoleName, User } from '../../domains/users/entities/user.entity';
 import { UserProfile } from '../../domains/users/entities/user-profile.entity';
-import {
-  RoleName,
-  UserRole,
-} from '../../domains/users/entities/user-role.entity';
 
 const accounts = [
   {
@@ -86,26 +82,20 @@ export async function seedUsers(
 ): Promise<Map<string, User>> {
   const userRepository = manager.getRepository(User);
   const profileRepository = manager.getRepository(UserProfile);
-  const roleRepository = manager.getRepository(UserRole);
   const users = new Map<string, User>();
   let created = 0;
   let profilesCreated = 0;
 
   for (const account of accounts) {
-    const role = await roleRepository.findOneBy({ roleName: account.role });
-    if (!role) {
-      throw new Error(`Missing role ${account.role}. Run migrations first.`);
-    }
     const matches = await userRepository.find({
       where: [{ username: account.username }, { email: account.email }],
-      relations: { role: true },
     });
     if (
       matches.some(
         (user) =>
           user.username !== account.username ||
           user.email !== account.email ||
-          user.role?.roleName !== account.role,
+          user.role !== account.role,
       )
     ) {
       throw new Error(
@@ -128,7 +118,7 @@ export async function seedUsers(
           passwordHash: await bcrypt.hash(password, 12),
           otpHash: null,
           otpExpiresAt: null,
-          role,
+          role: account.role,
         }),
       );
       created++;
