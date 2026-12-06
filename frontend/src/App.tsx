@@ -37,7 +37,7 @@ function App() {
     <BrowserRouter>
       <Navbar />
 
-      <main className="flex-1">
+      <main>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route
