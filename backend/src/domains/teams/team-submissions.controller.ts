@@ -78,13 +78,14 @@ export class TeamSubmissionsController {
     return this.submissions.setSubmitted(teamId, req.user.userId, false);
   }
 
-  @Get('files/:fileId/url')
+  @Get('files/:fileId/preview')
   @Header('Cache-Control', 'private, no-store')
-  getUrl(
+  @Header('X-Content-Type-Options', 'nosniff')
+  preview(
     @Param('teamId', ParseIntPipe) teamId: number,
     @Param('fileId', ParseUUIDPipe) fileId: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.submissions.getFileUrl(teamId, req.user.userId, fileId);
+    return this.submissions.preview(teamId, req.user.userId, fileId);
   }
 }

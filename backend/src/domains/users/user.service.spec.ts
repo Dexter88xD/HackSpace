@@ -23,6 +23,8 @@ describe('UserService', () => {
     mimetype: 'image/jpeg',
     buffer: Buffer.from('image'),
   };
+  const expectedAvatarUrl = () =>
+    `/api/users/me/profile/avatar?file=${encodeURIComponent(avatar.id)}`;
   let profile: UserProfile;
   let avatar: StoredFile;
   let users: { findOne: jest.Mock };
@@ -36,7 +38,6 @@ describe('UserService', () => {
   let transaction: jest.Mock;
   let manager: {
     upload: jest.Mock;
-    getFile: jest.Mock;
     getStream: jest.Mock;
     delete: jest.Mock;
     deleteObject: jest.Mock;
@@ -79,9 +80,6 @@ describe('UserService', () => {
         Promise.resolve(Readable.from(Buffer.from('image'))),
       ),
       upload: jest.fn().mockResolvedValue(avatar),
-      getFile: jest
-        .fn()
-        .mockResolvedValue('https://storage.example/signed-avatar'),
       delete: jest.fn().mockResolvedValue(undefined),
       deleteObject: jest.fn(),
     };
@@ -102,16 +100,15 @@ describe('UserService', () => {
       organizationName: null,
       major: null,
     });
-    expect(manager.getFile).not.toHaveBeenCalled();
+    expect(manager.getStream).not.toHaveBeenCalled();
   });
 
-  it('returns the signed URL and file ID for an existing avatar', async () => {
+  it('returns the stream URL and file ID for an existing avatar', async () => {
     profile.avatar = avatar;
     await expect(service.getProfile(1)).resolves.toMatchObject({
       avatarFileId: avatar.id,
-      avatarUrl: 'https://storage.example/signed-avatar',
+      avatarUrl: expectedAvatarUrl(),
     });
-    expect(manager.getFile).toHaveBeenCalledWith(avatar);
   });
 
   it.each([FileType.JPG, FileType.PNG])(
@@ -211,7 +208,7 @@ describe('UserService', () => {
 
   it('uploads to the avatar bucket and saves the reference', async () => {
     await expect(service.uploadAvatar(1, image)).resolves.toBe(
-      'https://storage.example/signed-avatar',
+      expectedAvatarUrl(),
     );
     expect(manager.upload).toHaveBeenCalledWith({
       ...image,
@@ -244,7 +241,7 @@ describe('UserService', () => {
       ),
     );
     await expect(service.uploadAvatar(1, image)).resolves.toBe(
-      'https://storage.example/signed-avatar',
+      expectedAvatarUrl(),
     );
   });
 
@@ -283,18 +280,6 @@ describe('UserService', () => {
     expect(manager.delete).toHaveBeenCalledWith(concurrentAvatar);
   });
 
-  it('cleans up the new upload if signing fails and retains the old avatar', async () => {
-    const old = Object.assign(new StoredFile(), { id: 'old' });
-    profile.avatar = old;
-    manager.getFile.mockRejectedValue(new Error('Signing failed'));
-    await expect(service.uploadAvatar(1, image)).rejects.toThrow(
-      'Signing failed',
-    );
-    expect(profile.avatar).toBe(old);
-    expect(transaction).not.toHaveBeenCalled();
-    expect(manager.delete).toHaveBeenCalledWith(avatar);
-  });
-
   it('cleans up the new upload if the transaction fails', async () => {
     const old = Object.assign(new StoredFile(), { id: 'old' });
     profile.avatar = old;
@@ -312,7 +297,7 @@ describe('UserService', () => {
       .mockImplementation(() => undefined);
     try {
       await expect(service.uploadAvatar(1, image)).resolves.toBe(
-        'https://storage.example/signed-avatar',
+        expectedAvatarUrl(),
       );
       expect(profile.avatar).toBe(avatar);
       expect(log).toHaveBeenCalledWith(

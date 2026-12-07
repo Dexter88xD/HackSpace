@@ -142,14 +142,18 @@ export class UserService {
     }
   }
 
-  private async toResponse(profile: UserProfile): Promise<ProfileResponseDto> {
+  private avatarUrl(avatar: StoredFile | null): string | null {
+    return avatar
+      ? `/api/users/me/profile/avatar?file=${encodeURIComponent(avatar.id)}`
+      : null;
+  }
+
+  private toResponse(profile: UserProfile): ProfileResponseDto {
     return {
       id: profile.id,
       bio: profile.bio,
       avatarFileId: profile.avatar?.id ?? null,
-      avatarUrl: profile.avatar
-        ? await this.fileManager.getFile(profile.avatar)
-        : null,
+      avatarUrl: this.avatarUrl(profile.avatar),
       organizationName: profile.organizationName,
       major: profile.major,
     };
@@ -274,10 +278,8 @@ export class UserService {
       ...file,
       bucket: FileBucket.AVATAR,
     });
-    let url: string;
     let oldAvatar: StoredFile | null;
     try {
-      url = await this.fileManager.getFile(storedAvatar);
       oldAvatar = await this.dataSource.transaction(async (manager) => {
         const profiles = manager.getRepository(UserProfile);
         const locked = await profiles.findOne({
@@ -301,7 +303,7 @@ export class UserService {
     if (oldAvatar && oldAvatar.id !== storedAvatar.id) {
       await this.cleanupAvatar(oldAvatar);
     }
-    return url;
+    return this.avatarUrl(storedAvatar)!;
   }
 
   async deleteAvatar(userId: number): Promise<void> {

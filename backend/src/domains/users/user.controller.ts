@@ -86,7 +86,7 @@ export class UserController {
     @Req() req: AuthenticatedRequest,
     @UploadedFile() file: UploadFile | undefined,
   ) {
-    // Return the avatar signed link
+    // Return the avatar stream URL
     return this.userService.uploadAvatar(req.user.userId, file);
   }
 }
