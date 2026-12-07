@@ -13,7 +13,7 @@ export interface ForgotPasswordData {
 	email: string;
 }
 
-export interface ForgotPasswordData {
+export interface ResetVerificationData {
 	email: string;
 	otp: string;
 	purpose: "reset-password";
