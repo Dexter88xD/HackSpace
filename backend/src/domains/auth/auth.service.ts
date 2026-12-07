@@ -19,6 +19,9 @@ import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -488,6 +491,26 @@ export class AuthService {
       suffix += 1;
     }
     return username;
+  }
+
+  async forgotPassword({ email }: ResendVerificationDto) {
+	const normalizedEmail = email.trim().toLowerCase();
+
+	const user = await this.userRepository.findOne({
+		where: { email: normalizedEmail },
+	});
+	if (user && user.emailVerified) {
+		const otp = randomInt(100000, 1000000).toString();
+		const otpHash = await bcrypt.hash(otp, 12);
+		user.otpHash = otpHash;
+		user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+
+		await this.userRepository.save(user);
+		await this.emailService.sendVerificationMail(normalizedEmail, otp)
+	}
+	return {
+		message: 'If an account with that email exists, a code has been sent',
+	};
   }
 }
 
