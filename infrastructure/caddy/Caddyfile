@@ -20,11 +20,6 @@ http://{$CADDY_HOST} {
 	}
 }
 
-{$MINIO_API_DOMAIN} {
-	tls internal
-	reverse_proxy {$MINIO_API_HOST}
-}
-
 {$MINIO_CONSOLE_DOMAIN} {
 	tls internal
 	reverse_proxy {$MINIO_CONSOLE_HOST}

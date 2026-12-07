@@ -103,12 +103,10 @@ services:
       - "8443:443"
     environment:
       CADDY_HOST: ${CADDY_HOST:-localhost}
-      MINIO_API_DOMAIN: ${MINIO_API_DOMAIN:-minio.localhost}
       MINIO_CONSOLE_DOMAIN: ${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}
       # Docker service addresses Caddy forwards to
       BACKEND_HOST: backend-proxy:3000
       FRONTEND_HOST: frontend:5173
-      MINIO_API_HOST: minio:9000
       MINIO_CONSOLE_HOST: minio:9001
     volumes:
       - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile
