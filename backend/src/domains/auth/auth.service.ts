@@ -512,6 +512,35 @@ export class AuthService {
 		message: 'If an account with that email exists, a code has been sent',
 	};
   }
+
+  async updatePassword(updatePasswordDto: UpdatePasswordDto) {
+	if (updatePasswordDto.password !== updatePasswordDto.confirmPassword)
+		throw new BadRequestException('Passwords do not match');
+
+	let payload: { sub: number; pwd: string };
+	try {
+		payload = this.jwtService.verify(updatePasswordDto.resetToken, {
+			secret: process.env.RESET_TOKEN_SECRET,
+		});
+	} catch {
+		throw new BadRequestException('Invalid or expired token');
+	}
+	const user = await this.userRepository.findOne({
+		where: { id: payload.sub}
+	});
+
+	if (!user || payload.pwd !== user.passwordHash.slice(-10)) {
+		throw new BadRequestException('Invalid or expired token');
+	}
+
+	const newPasswordHash = await bcrypt.hash(updatePasswordDto.password, 12);
+	user.passwordHash = newPasswordHash;
+	await this.userRepository.save(user);
+
+	return {
+		message: 'Password updated successfully',
+	};
+  }
 }
 
 interface OAuthProfile {
