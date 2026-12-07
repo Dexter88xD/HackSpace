@@ -19,6 +19,7 @@ import { ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface';
 import type { Response } from 'express';
+import { UpdatePasswordDto } from './dto/update-password.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -153,5 +154,16 @@ export class AuthController {
       return redirectToLogin('OAuth authentication failed');
     }
   }
+
+  	@Post('forgot-password')
+	forgotPassword(@Body() dto: ResendVerificationDto) {
+		return this.authService.forgotPassword(dto);
+	}
+
+	@Post('update-password')
+	updatePassword(@Body() dto: UpdatePasswordDto) {
+		return this.authService.updatePassword(dto);
+	}
+
   // TODO: Saad — create the forgot-password endpoint and implement the password reset flow.
 }
