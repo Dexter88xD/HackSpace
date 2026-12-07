@@ -8,3 +8,28 @@ export interface AuthenticatedUser {
     emailVerified: boolean;
     role: UserRole;
 }
+
+export interface ForgotPasswordData {
+	email: string;
+}
+
+export interface ForgotPasswordData {
+	email: string;
+	otp: string;
+	purpose: "reset-password";
+}
+
+export interface ResetVerificationResponse {
+	resetToken: string;
+	message: string;
+}
+
+export interface UpdatePasswordData {
+	resetToken: string;
+	password: string;
+	confirmPassword: string;
+}
+
+export interface AuthMessageResponse {
+	message: string;
+}
