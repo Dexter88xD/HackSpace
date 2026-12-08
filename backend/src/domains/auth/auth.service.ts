@@ -18,12 +18,7 @@ import { OtpVerificationDto } from './dto/otp-verification.dto';
 import { LoginDto } from './dto/login.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
-import {
-  DataSource,
-  IsNull,
-  QueryFailedError,
-  Repository,
-} from 'typeorm';
+import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
