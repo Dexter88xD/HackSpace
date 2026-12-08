@@ -112,7 +112,6 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Friends
-
                     isConnected={isConnected}
                     connectionError={connectionError}
                   />
