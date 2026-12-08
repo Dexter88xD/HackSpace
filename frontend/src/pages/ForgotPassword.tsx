@@ -196,6 +196,7 @@ export default function ForgotPassword() {
 
             <p className="text-sm text-muted-foreground">
               If an eligible account exists, a code has been sent to {email}.
+              You can request another code every 3 minutes.
             </p>
 
             <div className="space-y-2">
