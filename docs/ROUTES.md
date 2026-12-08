@@ -136,12 +136,12 @@ All routes require authentication. Team members can read submission state, previ
 | `GET`    | `/teams/:teamId/submission`                   | `200`   | Read submission status, files, limits, and blocked actions             |
 | `POST`   | `/teams/:teamId/submission/files`             | `201`   | Upload one file in the multipart `file` field                          |
 | `GET`    | `/teams/:teamId/submission/files/:fileId`     | `200`   | Stream a file as an `application/octet-stream` attachment              |
-| `GET`    | `/teams/:teamId/submission/files/:fileId/url` | `200`   | Return a presigned storage URL as a raw string                         |
+| `GET`    | `/teams/:teamId/submission/files/:fileId/preview` | `200`   | Stream JPG, PNG, or PDF inline for preview                             |
 | `DELETE` | `/teams/:teamId/submission/files/:fileId`     | `200`   | Remove a file from the draft                                           |
 | `POST`   | `/teams/:teamId/submission/submit`            | `201`   | Submit the draft and record its submission time                        |
 | `POST`   | `/teams/:teamId/submission/unsubmit`          | `201`   | Reopen the draft and clear its submission time while keeping the files |
 
-The signed URL expires after `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The URL response sets `Cache-Control: private, no-store`. The submission card and jury viewer use this URL for JPG, PNG, and PDF previews. They fetch TXT and CSV contents through the attachment endpoint and display the text or a table. The CSV preview displays up to 100 rows and 50 columns. DOCX and PPTX are available as downloads in the UI. The browser needs access to `MINIO_PUBLIC_ENDPOINT` for signed previews. The example Compose configuration uses `http://localhost:9000`.
+The `/preview` endpoint sets `Cache-Control: private, no-store` and `X-Content-Type-Options: nosniff`, and returns `400` for file types that cannot be previewed inline. The submission card and jury viewer use this endpoint for JPG, PNG, and PDF previews. They fetch TXT and CSV contents through the attachment endpoint and display the text or a table. The CSV preview displays up to 100 rows and 50 columns. DOCX and PPTX are available as downloads in the UI.
 
 Upload, delete, submit, and unsubmit require team membership, the `IN_PROGRESS` phase, and a team size within the hackathon's configured range. Submit requires at least one file and locks uploads and deletions until the team unsubmits. Uploads respect the configured file count and the lower of the hackathon's per-file size limit and `MAX_FILE_UPLOAD_BYTES`.
 
@@ -282,7 +282,7 @@ Presence tracks multiple simultaneous sockets per user and emits online/offline 
 
 These skill-specific permissions are enforced in `SkillsService`, including the administrative override for editing another user's profile-skill associations.
 
-Avatar uploads take one JPG/JPEG or PNG in the multipart `file` field. The browser and server check the extension, declared MIME type, and image signature. A missing or invalid image returns `400`. An upload above `MAX_FILE_UPLOAD_BYTES` returns `413`. On success, the body is the raw presigned URL string, valid for `FILE_URL_EXPIRATION_SECONDS` (one hour by default). The profile page shows upload progress and displays the current avatar through the authenticated GET endpoint. That endpoint returns `404` when the profile or avatar is missing. Profile responses include the nullable `avatarFileId` and `avatarUrl` fields.
+Avatar uploads take one JPG/JPEG or PNG in the multipart `file` field. The browser and server check the extension, declared MIME type, and image signature. A missing or invalid image returns `400`. An upload above `MAX_FILE_UPLOAD_BYTES` returns `413`. On success, the body is the streamed `/api/users/me/profile/avatar?file=...` URL string. The profile page shows upload progress and displays the current avatar through the authenticated GET endpoint. That endpoint returns `404` when the profile or avatar is missing. Profile responses include the nullable `avatarFileId` and `avatarUrl` fields.
 
 ## Frontend-to-API mapping
 

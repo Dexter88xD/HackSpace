@@ -12,16 +12,11 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, type EntityManager } from 'typeorm';
 import { InjectS3 } from 'nestjs-s3';
 import type { S3 } from 'nestjs-s3';
-import { GetObjectCommand, S3ServiceException } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { S3ServiceException } from '@aws-sdk/client-s3';
 import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
-import {
-  FILE_URL_EXPIRATION_SECONDS,
-  FileManager,
-  MAX_FILE_UPLOAD_BYTES,
-} from './file-manager';
+import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
 import type { UploadFile } from './file-manager';
 import { StoredFile } from './entities/stored-file.entity';
 import { ALLOWED_FILE_TYPES } from './file-type';
@@ -41,10 +36,7 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     @InjectRepository(Hackathon)
     private readonly hackathons: Repository<Hackathon>,
     @InjectRepository(Team) private readonly teams: Repository<Team>,
-    @InjectS3('public') private readonly publicS3: S3,
     @Inject(MAX_FILE_UPLOAD_BYTES) private readonly maxUploadBytes: number,
-    @Inject(FILE_URL_EXPIRATION_SECONDS)
-    private readonly urlExpirationSeconds: number,
   ) {
     super();
   }
@@ -94,17 +86,6 @@ export class S3FileManager extends FileManager implements OnModuleInit {
       }
       throw error;
     }
-  }
-
-  getFile(file: StoredFile): Promise<string> {
-    return getSignedUrl(
-      this.publicS3,
-      new GetObjectCommand({
-        Bucket: file.bucket,
-        Key: file.storedName,
-      }),
-      { expiresIn: this.urlExpirationSeconds },
-    );
   }
 
   async upload(file: UploadFile, manager?: EntityManager): Promise<StoredFile> {

@@ -1,15 +1,18 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Logger,
   NotFoundException,
+  StreamableFile,
 } from '@nestjs/common';
+import { Readable } from 'node:stream';
 import type { DataSource, EntityManager } from 'typeorm';
 import { HackathonPhase } from '../hackathons/entities/hackathon-phase.entity';
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
-import type { FileManager } from '../../shared/files/file-manager';
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
 import { FileBucket } from '../../shared/files/file-bucket';
+import { FileType } from '../../shared/files/file-type';
 import { Team } from './entities/team.entity';
 import { TeamSubmission } from './entities/team-submission.entity';
 import { TeamSubmissionsService } from './team-submissions.service';
@@ -35,7 +38,7 @@ describe('TeamSubmissionsService', () => {
   };
   let storage: {
     upload: jest.Mock;
-    getFile: jest.Mock;
+    getStream: jest.Mock;
     delete: jest.Mock;
     deleteObject: jest.Mock;
   };
@@ -89,34 +92,71 @@ describe('TeamSubmissionsService', () => {
     };
     storage = {
       upload: jest.fn().mockResolvedValue(file),
-      getFile: jest.fn().mockResolvedValue('signed-url'),
+      getStream: jest.fn(() =>
+        Promise.resolve(Readable.from(Buffer.from('content'))),
+      ),
       delete: jest.fn().mockResolvedValue(undefined),
       deleteObject: jest.fn().mockResolvedValue(undefined),
     };
     service = new TeamSubmissionsService(
       source as unknown as DataSource,
-      storage as unknown as FileManager,
+      storage,
       32,
     );
   });
 
-  it('does not sign a file URL for a user without submission access', async () => {
-    await expect(service.getFileUrl(1, 5, file.id)).rejects.toBeInstanceOf(
+  it('does not stream a preview for a user without submission access', async () => {
+    await expect(service.preview(1, 5, file.id)).rejects.toBeInstanceOf(
       ForbiddenException,
     );
-    expect(storage.getFile).not.toHaveBeenCalled();
+    expect(storage.getStream).not.toHaveBeenCalled();
   });
 
-  it('signs only files in the authorized team submission', async () => {
+  it('streams inline previews only for allowed types in the authorized team submission', async () => {
     existsAfterTransaction.mockResolvedValue(true);
-    manager.find.mockResolvedValue([file]);
+    const docx = Object.assign(new StoredFile(), {
+      id: 'docx-file',
+      fileType: FileType.DOCX,
+    });
+    const pdf = Object.assign(new StoredFile(), {
+      id: 'pdf-file',
+      fileType: FileType.PDF,
+    });
+    const png = Object.assign(new StoredFile(), {
+      id: 'png-file',
+      fileType: FileType.PNG,
+    });
+    file.fileType = FileType.JPG;
+    manager.find.mockResolvedValue([file, pdf, png, docx]);
 
-    await expect(service.getFileUrl(1, 5, 'other-file')).rejects.toBeInstanceOf(
+    await expect(service.preview(1, 5, 'other-file')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(storage.getFile).not.toHaveBeenCalled();
-    await expect(service.getFileUrl(1, 5, file.id)).resolves.toBe('signed-url');
-    expect(storage.getFile).toHaveBeenCalledWith(file);
+    await expect(service.preview(1, 5, docx.id)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+    expect(storage.getStream).not.toHaveBeenCalled();
+
+    const jpgPreview = await service.preview(1, 5, file.id);
+    expect(jpgPreview).toBeInstanceOf(StreamableFile);
+    expect(jpgPreview.getHeaders()).toMatchObject({
+      type: 'image/jpeg',
+      disposition: 'inline',
+    });
+
+    const pngPreview = await service.preview(1, 5, png.id);
+    expect(pngPreview.getHeaders()).toMatchObject({
+      type: 'image/png',
+      disposition: 'inline',
+    });
+
+    const pdfPreview = await service.preview(1, 5, pdf.id);
+    expect(pdfPreview.getHeaders()).toMatchObject({
+      type: 'application/pdf',
+      disposition: 'inline',
+    });
+
+    expect(storage.getStream).toHaveBeenCalledWith(file);
     expect(manager.find).toHaveBeenCalledWith(
       StoredFile,
       expect.objectContaining({

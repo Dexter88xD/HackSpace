@@ -41,7 +41,7 @@ const sections = [
   {
     title: "6. Where your data is stored",
     body: [
-      "Your data is stored in a PostgreSQL database and your files (avatars and submissions) in MinIO object storage, both running on the HackSpace servers. Files are not publicly listed: they are served either by HackSpace to signed-in users who are allowed to see them, or through temporary signed links that expire after one hour. All connections to HackSpace use HTTPS.",
+      "Your data is stored in a PostgreSQL database and your files (avatars and submissions) in MinIO object storage, both running on the HackSpace servers. Files are not publicly listed: they are served only by HackSpace to signed-in users who are allowed to see them. All connections to HackSpace use HTTPS.",
     ],
   },
   {
@@ -69,7 +69,7 @@ function PrivacyPolicy() {
     <div className="mx-auto max-w-3xl p-6">
       <h1 className="mb-2 text-3xl font-bold">Privacy Policy</h1>
       <p className="mb-8 text-sm text-muted-foreground">
-        Last updated: 5 December 2026
+        Last updated: 7 December 2026
       </p>
 
       <div className="space-y-8">

@@ -64,7 +64,7 @@ Compose binds the direct backend port to loopback and routes Caddy through a pri
 
 `make storage` starts PostgreSQL, MinIO, and `minio-init`. Provisioning uses the pinned MinIO image and administrator credentials to create private application buckets and attach the restricted backend policy. The backend starts only after provisioning exits successfully. Repeating provisioning preserves existing objects.
 
-Use `https://minio.localhost:8443` for the S3 API and `https://console.minio.localhost:8443` for administrative console access. Ports 9000/9001 are not exposed directly. The backend uses `http://minio:9000` on the Docker network with `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`. Do not reuse root credentials for the application. Avatar images load through the app's own authenticated endpoint; direct signed URL downloads require trusting Caddy's CA for the MinIO hostname.
+Use `https://console.minio.localhost:8443` for administrative console access. Ports 9000/9001 are not exposed directly. The backend uses `http://minio:9000` on the Docker network with `MINIO_ACCESS_KEY` / `MINIO_SECRET_KEY`. Do not reuse root credentials for the application. Avatars and submission files are streamed through Nest's authenticated endpoints.
 
 To rotate the application secret, update `MINIO_SECRET_KEY` in the ignored root `.env`, then run:
 
@@ -74,7 +74,7 @@ docker compose run --rm minio-init
 docker compose up -d --force-recreate backend
 ```
 
-Provisioning updates the existing account secret and policy; existing signed URLs using the old secret will stop working. To change the access-key identity, provision the new one, restart the backend, then remove the old identity through the administrator console. Never print or commit credentials. Root credentials are separate: rotate them by updating `.env`, recreating `minio`, rerunning provisioning, and recreating the backend.
+Provisioning updates the existing account secret and policy. To change the access-key identity, provision the new one, restart the backend, then remove the old identity through the administrator console. Never print or commit credentials. Root credentials are separate: rotate them by updating `.env`, recreating `minio`, rerunning provisioning, and recreating the backend.
 
 If provisioning fails, inspect `docker compose logs minio-init`, correct the credentials, and rerun `docker compose run --rm minio-init` before starting the backend. If a bucket is missing or the application is denied access, the backend intentionally fails startup instead of using root credentials. Do not remove volumes to recover from a credential or provisioning error. Bucket definitions in the provisioning script/policy must be updated together with `FileBucket` when adding buckets.
 

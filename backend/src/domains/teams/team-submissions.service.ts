@@ -18,6 +18,7 @@ import {
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
 import { FileBucket } from '../../shared/files/file-bucket';
+import { FileType } from '../../shared/files/file-type';
 import {
   FileManager,
   MAX_FILE_UPLOAD_BYTES,
@@ -311,7 +312,20 @@ export class TeamSubmissionsService {
     });
   }
 
-  async getFileUrl(teamId: number, userId: number, fileId: string) {
+  private previewMimeType(fileType: FileType): string {
+    switch (fileType) {
+      case FileType.JPG:
+        return 'image/jpeg';
+      case FileType.PNG:
+        return 'image/png';
+      case FileType.PDF:
+        return 'application/pdf';
+      default:
+        throw new BadRequestException('File type cannot be previewed inline');
+    }
+  }
+
+  async preview(teamId: number, userId: number, fileId: string) {
     const { files } = await this.load(
       this.dataSource.manager,
       teamId,
@@ -319,6 +333,11 @@ export class TeamSubmissionsService {
       false,
       true,
     );
-    return this.storage.getFile(this.findFile(files, fileId));
+    const file = this.findFile(files, fileId);
+    const type = this.previewMimeType(file.fileType);
+    return new StreamableFile(await this.storage.getStream(file), {
+      type,
+      disposition: 'inline',
+    });
   }
 }
