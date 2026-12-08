@@ -32,14 +32,20 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return fallback;
 }
 
+// The key remounts the page when the id changes, so nothing typed or failed
+// for one user carries over to another.
 export default function AdminUserEdit() {
+  const { id } = useParams<{ id: string }>();
+  return <EditUser key={id} id={id} />;
+}
+
+function EditUser({ id }: { id: string | undefined }) {
   const location = useLocation();
   const returnTo = getReturnTo(location.state?.returnTo, "/admin/users");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   // Same rule as hackathon ids: a positive whole number.
-  const { id } = useParams<{ id: string }>();
   const userId = parseHackathonId(id);
 
   // Only the fields being typed; null until the admin changes something.
@@ -115,9 +121,9 @@ export default function AdminUserEdit() {
   const backLink = (
     <Link
       to={returnTo}
-      className={buttonVariants({ variant: "outline", size: "sm" })}
+      className="inline-flex text-sm text-muted-foreground hover:text-foreground hover:underline"
     >
-      Back to users
+      ← Back to users
     </Link>
   );
 
@@ -168,14 +174,14 @@ export default function AdminUserEdit() {
 
   return (
     <section className="mx-auto w-full max-w-3xl space-y-6 px-4 py-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
+      <div className="space-y-3">
+        {backLink}
+        <div>
           <h1 className="text-3xl font-bold">Edit user</h1>
           <p className="mt-1 break-all text-sm text-muted-foreground">
             {user.email} · {isAdmin ? "Admin" : "User"}
           </p>
         </div>
-        {backLink}
       </div>
 
       {actionError && (
