@@ -20,6 +20,7 @@ import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
 import { usePresence } from "./hooks/usePresence";
+import ForgotPassword from "@/pages/ForgotPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Footer from "./components/Footer";
@@ -31,7 +32,6 @@ function App() {
     retry: false,
   });
 
-  
   const { isConnected, connectionError } = useSocket(user?.id);
   usePresence();
   return (
@@ -80,7 +80,7 @@ function App() {
                 <ProtectedRoute>
                   <HackathonTeam
                     isConnected={isConnected}
-                    connectionError={connectionError}               
+                    connectionError={connectionError}
                   />
                 </ProtectedRoute>
               }
@@ -96,6 +96,7 @@ function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/verify-otp" element={<OtpVerification />} />
             <Route path="/login" element={<Login />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
             <Route
@@ -111,7 +112,6 @@ function App() {
               element={
                 <ProtectedRoute>
                   <Friends
-
                     isConnected={isConnected}
                     connectionError={connectionError}
                   />

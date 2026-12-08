@@ -27,6 +27,7 @@ describe('AuthController', () => {
   });
 
   it('redirects cancelled OAuth authentication to the frontend login page', async () => {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://localhost';
     const response = {
       clearCookie: jest.fn(),
       redirect: jest.fn(),
@@ -42,12 +43,13 @@ describe('AuthController', () => {
     );
 
     expect(response.redirect).toHaveBeenCalledWith(
-      'https://localhost/login?oauthError=OAuth%20authentication%20was%20cancelled',
+      `${frontendUrl}/login?oauthError=OAuth%20authentication%20was%20cancelled`,
     );
     expect(response.clearCookie).toHaveBeenCalledWith('oauthState');
   });
 
   it('rejects an OAuth callback with a mismatched state', async () => {
+    const frontendUrl = process.env.FRONTEND_URL || 'https://localhost';
     const response = {
       clearCookie: jest.fn(),
       redirect: jest.fn(),
@@ -64,7 +66,7 @@ describe('AuthController', () => {
 
     expect(response.clearCookie).toHaveBeenCalledWith('oauthState');
     expect(response.redirect).toHaveBeenCalledWith(
-      'https://localhost/login?oauthError=Invalid%20OAuth%20request',
+      `${frontendUrl}/login?oauthError=Invalid%20OAuth%20request`,
     );
   });
 });

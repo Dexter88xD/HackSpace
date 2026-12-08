@@ -7,6 +7,7 @@ import { User } from '../users/entities/user.entity';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { DataSource } from 'typeorm';
+import * as bcrypt from 'bcrypt';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -15,6 +16,7 @@ describe('AuthService', () => {
     findOne: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
+    update: jest.Mock;
   };
   let identityRepository: {
     findOne: jest.Mock;
@@ -22,6 +24,7 @@ describe('AuthService', () => {
     save: jest.Mock;
   };
   let roleRepository: { findOne: jest.Mock };
+  let emailService: { sendVerificationMail: jest.Mock };
   const jwtService = { sign: jest.fn(() => 'access-token') };
 
   beforeEach(async () => {
@@ -32,6 +35,7 @@ describe('AuthService', () => {
         ...user,
         id: user.id || 1,
       })),
+      update: jest.fn().mockResolvedValue({ affected: 0 }),
     };
     identityRepository = {
       findOne: jest.fn(),
@@ -39,6 +43,7 @@ describe('AuthService', () => {
       save: jest.fn(),
     };
     roleRepository = { findOne: jest.fn() };
+    emailService = { sendVerificationMail: jest.fn() };
     dataSource = {
       transaction: jest.fn(
         (
@@ -61,7 +66,7 @@ describe('AuthService', () => {
         { provide: JwtService, useValue: jwtService },
         {
           provide: EmailService,
-          useValue: { sendVerificationMail: jest.fn() },
+          useValue: emailService,
         },
         { provide: getRepositoryToken(User), useValue: userRepository },
         { provide: getRepositoryToken(UserRole), useValue: roleRepository },
@@ -81,6 +86,87 @@ describe('AuthService', () => {
 
   it('should be defined', () => {
     expect(service).toBeDefined();
+  });
+
+  it('limits reset OTPs to five incorrect attempts', async () => {
+    const previousResetSecret = process.env.RESET_TOKEN_SECRET;
+    process.env.RESET_TOKEN_SECRET = `test-reset-secret-${Date.now()}`;
+    const otpHash = await bcrypt.hash('123456', 4);
+    const user = {
+      id: 1,
+      email: 'user@example.com',
+      emailVerified: true,
+      deletedAt: null,
+      otpHash,
+      otpExpiresAt: new Date(Date.now() + 60_000),
+      otpAttempts: 4,
+      passwordHash: 'password-hash',
+    };
+    userRepository.findOne.mockResolvedValue(user);
+
+    try {
+      await expect(
+        service.verifyResetOtp({ email: user.email, otp: '000000' }),
+      ).rejects.toThrow('Invalid or expired code');
+
+      expect(userRepository.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          otpAttempts: 5,
+          otpHash: null,
+          otpExpiresAt: null,
+        }),
+      );
+    } finally {
+      if (previousResetSecret === undefined)
+        delete process.env.RESET_TOKEN_SECRET;
+      else process.env.RESET_TOKEN_SECRET = previousResetSecret;
+    }
+  });
+
+  it('does not send another reset code during the cooldown', async () => {
+    const user = {
+      email: 'user@example.com',
+      otpResendBlockedUntil: new Date(Date.now() + 60_000),
+    };
+    userRepository.findOne.mockResolvedValue(user);
+
+    await expect(
+      service.forgotPassword({ email: user.email }),
+    ).resolves.toEqual({
+      message: 'If an account with that email exists, a code has been sent',
+    });
+
+    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(emailService.sendVerificationMail).not.toHaveBeenCalled();
+  });
+
+  it('checks reset-token configuration before consuming the OTP', async () => {
+    const previousResetSecret = process.env.RESET_TOKEN_SECRET;
+    process.env.RESET_TOKEN_SECRET = '';
+    const otpHash = await bcrypt.hash('123456', 4);
+    const user = {
+      id: 1,
+      email: 'user@example.com',
+      emailVerified: true,
+      deletedAt: null,
+      otpHash,
+      otpExpiresAt: new Date(Date.now() + 60_000),
+      resetOtpAttempts: 0,
+      passwordHash: 'password-hash',
+    };
+    userRepository.findOne.mockResolvedValue(user);
+
+    try {
+      await expect(
+        service.verifyResetOtp({ email: user.email, otp: '123456' }),
+      ).rejects.toThrow('Password reset is not configured');
+
+      expect(userRepository.save).not.toHaveBeenCalled();
+    } finally {
+      if (previousResetSecret === undefined)
+        delete process.env.RESET_TOKEN_SECRET;
+      else process.env.RESET_TOKEN_SECRET = previousResetSecret;
+    }
   });
 
   it('builds the Google authorization URL with a state value', () => {

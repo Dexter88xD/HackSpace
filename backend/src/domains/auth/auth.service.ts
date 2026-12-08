@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   InternalServerErrorException,
   UnauthorizedException,
   ServiceUnavailableException,
@@ -21,6 +22,13 @@ import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
+import { ResendVerificationDto } from './dto/resend-verification.dto';
+import { UpdatePasswordDto } from './dto/update-password.dto';
+
+const MAX_RESET_ATTEMPTS = 5;
+const RESET_COOLDOWN_MS = 3 * 60 * 1000;
+const RESET_OTP_TTL_MS = 10 * 60 * 1000;
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -35,6 +43,7 @@ export class AuthService {
     private readonly oauthIdentityRepository: Repository<OAuthIdentity>,
   ) {}
 
+  private readonly logger = new Logger(AuthService.name);
   // Validates the registration data, normalizes the email and username, checks for existing email/username,
   // hashes the password and verification OTP, creates and saves the user, then sends the OTP by email.
   async register(registerDto: RegisterDto) {
@@ -602,6 +611,174 @@ export class AuthService {
       suffix += 1;
     }
     return username;
+  }
+
+  private getResetSecret(): string {
+    const secret = process.env.RESET_TOKEN_SECRET;
+
+    if (!secret || secret === process.env.JWT_SECRET)
+      throw new InternalServerErrorException(
+        'Password reset is not configured',
+      );
+
+    return secret;
+  }
+
+  async verifyResetOtp({ email, otp }: OtpVerificationDto) {
+    const secret = this.getResetSecret();
+
+    const resetToken = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(User);
+
+      const user = await repository.findOne({
+        where: {
+          email: email.trim().toLowerCase(),
+          emailVerified: true,
+          deletedAt: IsNull(),
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (
+        !user ||
+        !user.otpHash ||
+        !user.otpExpiresAt ||
+        user.otpExpiresAt <= new Date() ||
+        user.otpAttempts >= MAX_RESET_ATTEMPTS
+      ) {
+        return null;
+      }
+
+      if (!(await bcrypt.compare(otp, user.otpHash))) {
+        user.otpAttempts++;
+
+        if (user.otpAttempts >= MAX_RESET_ATTEMPTS) {
+          user.otpHash = null;
+          user.otpExpiresAt = null;
+        }
+
+        await repository.save(user);
+        return null;
+      }
+
+      user.otpHash = null;
+      user.otpExpiresAt = null;
+      user.otpAttempts = 0;
+
+      await repository.save(user);
+
+      return this.jwtService.sign(
+        { sub: user.id, pwd: user.passwordHash.slice(-10) },
+        { secret, expiresIn: '10m' },
+      );
+    });
+
+    if (!resetToken) throw new BadRequestException('Invalid or expired code');
+
+    return { resetToken, message: 'Code verified' };
+  }
+
+  async forgotPassword({ email }: ResendVerificationDto) {
+    const response = {
+      message: 'If an account with that email exists, a code has been sent',
+    };
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const otp = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(User);
+
+      const user = await repository.findOne({
+        where: {
+          email: normalizedEmail,
+          emailVerified: true,
+          deletedAt: IsNull(),
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) return null;
+
+      if (
+        user.otpResendBlockedUntil &&
+        user.otpResendBlockedUntil > new Date()
+      ) {
+        return null;
+      }
+
+      const code = randomInt(100000, 1000000).toString();
+
+      user.otpHash = await bcrypt.hash(code, 12);
+      user.otpExpiresAt = new Date(Date.now() + RESET_OTP_TTL_MS);
+      user.otpResendBlockedUntil = new Date(Date.now() + RESET_COOLDOWN_MS);
+      user.otpAttempts = 0;
+
+      await repository.save(user);
+
+      return code;
+    });
+
+    if (otp) {
+      try {
+        await this.emailService.sendVerificationMail(
+          normalizedEmail,
+          otp,
+          'reset-password',
+        );
+      } catch {
+        this.logger.error('Failed to send password reset email');
+      }
+    }
+
+    return response;
+  }
+
+  async updatePassword(updatePasswordDto: UpdatePasswordDto) {
+    if (updatePasswordDto.password !== updatePasswordDto.confirmPassword)
+      throw new BadRequestException('Passwords do not match');
+
+    let payload: { sub: number; pwd: string };
+    try {
+      payload = this.jwtService.verify(updatePasswordDto.resetToken, {
+        secret: this.getResetSecret(),
+      });
+    } catch {
+      throw new BadRequestException('Invalid or expired token');
+    }
+    const user = await this.userRepository.findOne({
+      where: {
+        id: payload.sub,
+        emailVerified: true,
+        deletedAt: IsNull(),
+      },
+    });
+
+    if (!user || payload.pwd !== user.passwordHash.slice(-10)) {
+      throw new BadRequestException('Invalid or expired token');
+    }
+
+    const newPasswordHash = await bcrypt.hash(updatePasswordDto.password, 12);
+
+    const result = await this.userRepository.update(
+      {
+        id: user.id,
+        passwordHash: user.passwordHash,
+        emailVerified: true,
+        deletedAt: IsNull(),
+      },
+      {
+        passwordHash: newPasswordHash,
+        otpHash: null,
+        otpExpiresAt: null,
+      },
+    );
+
+    if (result.affected !== 1)
+      throw new BadRequestException('Invalid or expired token');
+
+    return {
+      message: 'Password updated successfully',
+    };
   }
 }
 
