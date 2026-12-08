@@ -193,7 +193,7 @@ export class AuthService {
 
   // Normalizes the email, validates the user and verification status, generates a new OTP,
   // updates the OTP data, saves the user, and sends the new OTP by email.
-  // TODO: Saad — add a 3-minute cooldown before another OTP can be requested.
+
   async resendOtp(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
 
