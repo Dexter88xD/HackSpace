@@ -127,6 +127,14 @@ function App() {
             }
           />
           <Route
+            path="/admin/users/:id/edit"
+            element={
+              <ProtectedRoute requiredRole="ROLE_ADMIN">
+                <AdminUserEdit />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/users/:id"
             element={
               <ProtectedRoute>
@@ -137,6 +145,7 @@ function App() {
         </Routes>
       </main>
       <Footer />
+      </div>
     </BrowserRouter>
   );
 }
