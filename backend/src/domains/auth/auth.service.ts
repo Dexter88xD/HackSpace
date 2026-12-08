@@ -23,8 +23,6 @@ import {
   IsNull,
   QueryFailedError,
   Repository,
-  LessThanOrEqual,
-  MoreThan,
 } from 'typeorm';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
@@ -633,60 +631,54 @@ export class AuthService {
 
   async verifyResetOtp({ email, otp }: OtpVerificationDto) {
     const secret = this.getResetSecret();
-    const error = 'Invalid or expired code';
 
-    const user = await this.userRepository.findOne({
-      where: {
-        email: email.trim().toLowerCase(),
-        emailVerified: true,
-        deletedAt: IsNull(),
-      },
-    });
+    const resetToken = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(User);
 
-    if (
-      !user ||
-      !user.otpHash ||
-      !user.otpExpiresAt ||
-      user.otpExpiresAt <= new Date() ||
-      user.resetOtpAttempts >= MAX_RESET_ATTEMPTS
-    ) {
-      throw new BadRequestException(error);
-    }
-
-    const criteria = {
-      id: user.id,
-      otpHash: user.otpHash,
-      otpExpiresAt: MoreThan(new Date()),
-      resetOtpAttempts: user.resetOtpAttempts,
-      emailVerified: true,
-      deletedAt: IsNull(),
-    };
-
-    if (!(await bcrypt.compare(otp, user.otpHash))) {
-      const attempts = user.resetOtpAttempts + 1;
-
-      await this.userRepository.update(criteria, {
-        resetOtpAttempts: attempts,
-        ...(attempts >= MAX_RESET_ATTEMPTS
-          ? { otpHash: null, otpExpiresAt: null }
-          : {}),
+      const user = await repository.findOne({
+        where: {
+          email: email.trim().toLowerCase(),
+          emailVerified: true,
+          deletedAt: IsNull(),
+        },
+        lock: { mode: 'pessimistic_write' },
       });
 
-      throw new BadRequestException(error);
-    }
+      if (
+        !user ||
+        !user.otpHash ||
+        !user.otpExpiresAt ||
+        user.otpExpiresAt <= new Date() ||
+        user.otpAttempts >= MAX_RESET_ATTEMPTS
+      ) {
+        return null;
+      }
 
-    const result = await this.userRepository.update(criteria, {
-      otpHash: null,
-      otpExpiresAt: null,
-      resetOtpAttempts: 0,
+      if (!(await bcrypt.compare(otp, user.otpHash))) {
+        user.otpAttempts++;
+
+        if (user.otpAttempts >= MAX_RESET_ATTEMPTS) {
+          user.otpHash = null;
+          user.otpExpiresAt = null;
+        }
+
+        await repository.save(user);
+        return null;
+      }
+
+      user.otpHash = null;
+      user.otpExpiresAt = null;
+      user.otpAttempts = 0;
+
+      await repository.save(user);
+
+      return this.jwtService.sign(
+        { sub: user.id, pwd: user.passwordHash.slice(-10) },
+        { secret, expiresIn: '10m' },
+      );
     });
 
-    if (result.affected !== 1) throw new BadRequestException(error);
-
-    const resetToken = this.jwtService.sign(
-      { sub: user.id, pwd: user.passwordHash.slice(-10) },
-      { secret, expiresIn: '10m' },
-    );
+    if (!resetToken) throw new BadRequestException('Invalid or expired code');
 
     return { resetToken, message: 'Code verified' };
   }
@@ -695,45 +687,46 @@ export class AuthService {
     const response = {
       message: 'If an account with that email exists, a code has been sent',
     };
+
     const normalizedEmail = email.trim().toLowerCase();
 
-    const user = await this.userRepository.findOne({
-      where: {
-        email: normalizedEmail,
-        emailVerified: true,
-        deletedAt: IsNull(),
-      },
+    const otp = await this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(User);
+
+      const user = await repository.findOne({
+        where: {
+          email: normalizedEmail,
+          emailVerified: true,
+          deletedAt: IsNull(),
+        },
+        lock: { mode: 'pessimistic_write' },
+      });
+
+      if (!user) return null;
+
+      if (
+        user.otpResendBlockedUntil &&
+        user.otpResendBlockedUntil > new Date()
+      ) {
+        return null;
+      }
+
+      const code = randomInt(100000, 1000000).toString();
+
+      user.otpHash = await bcrypt.hash(code, 12);
+      user.otpExpiresAt = new Date(Date.now() + RESET_OTP_TTL_MS);
+      user.otpResendBlockedUntil = new Date(Date.now() + RESET_COOLDOWN_MS);
+      user.otpAttempts = 0;
+
+      await repository.save(user);
+
+      return code;
     });
 
-    if (!user) return response;
-
-    const otp = randomInt(100000, 1000000).toString();
-
-    const criteria = {
-      id: user.id,
-      emailVerified: true,
-      deletedAt: IsNull(),
-    };
-
-    const result = await this.userRepository.update(
-      {
-        ...criteria,
-        resetOtpRequestedAt: user.resetOtpRequestedAt
-          ? LessThanOrEqual(new Date(Date.now() - RESET_COOLDOWN_MS))
-          : IsNull(),
-      },
-      {
-        otpHash: await bcrypt.hash(otp, 12),
-        otpExpiresAt: new Date(Date.now() + RESET_OTP_TTL_MS),
-        resetOtpRequestedAt: new Date(),
-        resetOtpAttempts: 0,
-      },
-    );
-
-    if (result.affected === 1) {
+    if (otp) {
       try {
         await this.emailService.sendVerificationMail(
-          user.email,
+          normalizedEmail,
           otp,
           'reset-password',
         );
@@ -741,6 +734,7 @@ export class AuthService {
         this.logger.error('Failed to send password reset email');
       }
     }
+
     return response;
   }
 
