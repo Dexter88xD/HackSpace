@@ -169,5 +169,4 @@ export class AuthController {
   verifyResetOtp(@Body() dto: OtpVerificationDto) {
     return this.authService.verifyResetOtp(dto);
   }
-  // TODO: Saad — create the forgot-password endpoint and implement the password reset flow.
 }

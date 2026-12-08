@@ -15,23 +15,21 @@ export class EmailService {
   });
 
   async sendVerificationMail(
-  email: string,
-  otp: string,
-  purpose: 'registration' | 'reset-password' = 'registration',
-) {
-  const isReset = purpose === 'reset-password';
+    email: string,
+    otp: string,
+    purpose: 'registration' | 'reset-password' = 'registration',
+  ) {
+    const isReset = purpose === 'reset-password';
 
-  const subject = isReset
-    ? 'HackSpace Password Reset'
-    : 'HackSpace Email Verification';
+    const subject = isReset
+      ? 'HackSpace Password Reset'
+      : 'HackSpace Email Verification';
 
-  const heading = isReset
-    ? 'Reset your password'
-    : 'Verify your email';
+    const heading = isReset ? 'Reset your password' : 'Verify your email';
 
-  const description = isReset
-    ? 'Use the code below to reset your HackSpace password.'
-    : 'Use the verification code below to continue with your HackSpace account.';
+    const description = isReset
+      ? 'Use the code below to reset your HackSpace password.'
+      : 'Use the verification code below to continue with your HackSpace account.';
     const html = `
 <!DOCTYPE html>
 <html lang="en">

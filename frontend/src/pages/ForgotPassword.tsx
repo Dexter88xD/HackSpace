@@ -134,7 +134,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6 md:p-10">
+    <div className="flex min-h-vh w-full items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-md space-y-6 rounded-xl border bg-card p-8">
         {/* STEP 1: EMAIL */}
 
