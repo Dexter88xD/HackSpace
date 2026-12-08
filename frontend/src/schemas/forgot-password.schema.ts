@@ -41,3 +41,5 @@ export const resetPasswordSchema = z
 export type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 export type ResetOtpFormData = z.infer<typeof resetOtpSchema>;
+
+export type ResetPasswordFormData = z.infer<typeof resetPasswordSchema>;
