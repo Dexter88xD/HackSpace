@@ -35,7 +35,7 @@ export const resetPasswordSchema = z
     confirmPassword: z.string(),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    error: "Password do not match",
+    error: "Passwords do not match",
     path: ["confirmPassword"],
   });
 

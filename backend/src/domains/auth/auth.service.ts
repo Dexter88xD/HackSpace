@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   InternalServerErrorException,
   UnauthorizedException,
   ServiceUnavailableException,
@@ -15,12 +16,24 @@ import { OtpVerificationDto } from './dto/otp-verification.dto';
 import { LoginDto } from './dto/login.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../users/entities/user.entity';
-import { DataSource, IsNull, QueryFailedError, Repository } from 'typeorm';
+import {
+  DataSource,
+  IsNull,
+  QueryFailedError,
+  Repository,
+  LessThanOrEqual,
+  MoreThan,
+} from 'typeorm';
 import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { MAX } from 'class-validator';
+
+const MAX_RESET_ATTEMPTS = 5;
+const RESET_COOLDOWN_MS = 3 * 60 * 1000;
+const RESET_OTP_TTL_MS = 10 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -36,6 +49,7 @@ export class AuthService {
     private readonly oauthIdentityRepository: Repository<OAuthIdentity>,
   ) {}
 
+  private readonly logger = new Logger(AuthService.name);
   // Validates the registration data, normalizes the email and username, checks for existing email/username,
   // hashes the password and verification OTP, creates and saves the user, then sends the OTP by email.
   async register(registerDto: RegisterDto) {
@@ -505,6 +519,9 @@ export class AuthService {
   }
 
   async verifyResetOtp({ email, otp }: OtpVerificationDto) {
+    const secret = this.getResetSecret();
+    const error = 'Invalid or expired code';
+
     const user = await this.userRepository.findOne({
       where: {
         email: email.trim().toLowerCase(),
@@ -512,37 +529,59 @@ export class AuthService {
         deletedAt: IsNull(),
       },
     });
-    const valid =
-      user?.otpHash &&
-      user.otpExpiresAt &&
-      user.otpExpiresAt > new Date() &&
-      (await bcrypt.compare(otp, user.otpHash));
-    if (!user || !valid)
-      throw new BadRequestException('Invalid or expired code');
 
-    const result = await this.userRepository.update(
-      {
-        id: user.id,
-        otpHash: user.otpHash!,
-        emailVerified: true,
-        deletedAt: IsNull(),
-      },
-      {
-        otpHash: null,
-        otpExpiresAt: null,
-      },
-    );
+    if (
+      !user ||
+      !user.otpHash ||
+      !user.otpExpiresAt ||
+      user.otpExpiresAt <= new Date() ||
+      user.resetOtpAttempts >= MAX_RESET_ATTEMPTS
+    ) {
+      throw new BadRequestException(error);
+    }
 
-    if (result.affected !== 1)
-      throw new BadRequestException('Invalid or expired code');
+    const criteria = {
+      id: user.id,
+      otpHash: user.otpHash,
+      otpExpiresAt: MoreThan(new Date()),
+      resetOtpAttempts: user.resetOtpAttempts,
+      emailVerified: true,
+      deletedAt: IsNull(),
+    };
+
+    if (!(await bcrypt.compare(otp, user.otpHash))) {
+      const attempts = user.resetOtpAttempts + 1;
+
+      await this.userRepository.update(criteria, {
+        resetOtpAttempts: attempts,
+        ...(attempts >= MAX_RESET_ATTEMPTS
+          ? { otpHash: null, otpExpiresAt: null }
+          : {}),
+      });
+
+      throw new BadRequestException(error);
+    }
+
+    const result = await this.userRepository.update(criteria, {
+      otpHash: null,
+      otpExpiresAt: null,
+      resetOtpAttempts: 0,
+    });
+
+    if (result.affected !== 1) throw new BadRequestException(error);
+
     const resetToken = this.jwtService.sign(
       { sub: user.id, pwd: user.passwordHash.slice(-10) },
-      { secret: this.getResetSecret(), expiresIn: '10m' },
+      { secret, expiresIn: '10m' },
     );
+
     return { resetToken, message: 'Code verified' };
   }
 
   async forgotPassword({ email }: ResendVerificationDto) {
+    const response = {
+      message: 'If an account with that email exists, a code has been sent',
+    };
     const normalizedEmail = email.trim().toLowerCase();
 
     const user = await this.userRepository.findOne({
@@ -552,22 +591,43 @@ export class AuthService {
         deletedAt: IsNull(),
       },
     });
-    if (user) {
-      const otp = randomInt(100000, 1000000).toString();
-      const otpHash = await bcrypt.hash(otp, 12);
-      user.otpHash = otpHash;
-      user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-      await this.userRepository.save(user);
-      await this.emailService.sendVerificationMail(
-        normalizedEmail,
-        otp,
-        'reset-password',
-      );
-    }
-    return {
-      message: 'If an account with that email exists, a code has been sent',
+    if (!user) return response;
+
+    const otp = randomInt(100000, 1000000).toString();
+
+    const criteria = {
+      id: user.id,
+      emailVerified: true,
+      deletedAt: IsNull(),
     };
+
+    const result = await this.userRepository.update(
+      {
+        ...criteria,
+        resetOtpRequestedAt: user.resetOtpRequestedAt
+          ? LessThanOrEqual(new Date(Date.now() - RESET_COOLDOWN_MS))
+          : IsNull(),
+      },
+      {
+        otpHash: await bcrypt.hash(otp, 12),
+        otpExpiresAt: new Date(Date.now() + RESET_OTP_TTL_MS),
+        resetOtpRequestedAt: new Date(),
+        resetOtpAttempts: 0,
+      },
+    );
+
+    if (result.affected === 1) {
+      try {
+        await this.emailService.sendVerificationMail(
+          user.email,
+          otp,
+          'reset-password',
+        );
+      } catch {
+        this.logger.error('Failed to send password reset email');
+      }
+    }
   }
 
   async updatePassword(updatePasswordDto: UpdatePasswordDto) {

@@ -112,7 +112,10 @@ export default function ForgotPassword() {
     onSuccess: () => {
       setResetToken("");
       passwordForm.reset();
-      navigate("/login", { replace: true });
+      navigate("/login", {
+        replace: true,
+        state: { passwordUpdated: true },
+      });
     },
 
     onError: (error) => {

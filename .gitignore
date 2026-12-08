@@ -8,5 +8,4 @@ __pycache__/
 .venv/
 .env
 .DS_Store
-*.tsbuildinfoArchive.zip
-Archive.zip
+*.tsbuildinfo
