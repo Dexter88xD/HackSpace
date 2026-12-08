@@ -29,7 +29,6 @@ import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
-import { MAX } from 'class-validator';
 
 const MAX_RESET_ATTEMPTS = 5;
 const RESET_COOLDOWN_MS = 3 * 60 * 1000;
@@ -628,6 +627,8 @@ export class AuthService {
         this.logger.error('Failed to send password reset email');
       }
     }
+
+    return response;
   }
 
   async updatePassword(updatePasswordDto: UpdatePasswordDto) {

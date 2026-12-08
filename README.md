@@ -49,7 +49,7 @@ Create **one** local environment file in the repository root:
 cp .env.example .env
 ```
 
-Fill in the required development values, including `POSTGRES_PASSWORD`, `JWT_SECRET`, `MINIO_ROOT_PASSWORD` (at least 8 characters), and a distinct `MINIO_SECRET_KEY` (generate with `openssl rand -hex 32`). `MINIO_ROOT_USER` must contain at least 3 characters. Configure SMTP credentials for email verification and provider credentials when testing OAuth. The frontend uses the same-origin `/api` path through Caddy; any `VITE_` variable is browser-visible and **must not contain secrets**. Do not commit `.env`; use `.env.example` for safe placeholder values only.
+Fill in the required development values, including `POSTGRES_PASSWORD`, `JWT_SECRET`, `RESET_TOKEN_SECRET`, `MINIO_ROOT_PASSWORD` (at least 8 characters), and a distinct `MINIO_SECRET_KEY` (generate secrets with `openssl rand -hex 32`). `RESET_TOKEN_SECRET` is required for password resets and must differ from `JWT_SECRET`. `MINIO_ROOT_USER` must contain at least 3 characters. Configure SMTP credentials for email verification and provider credentials when testing OAuth. The frontend uses the same-origin `/api` path through Caddy; any `VITE_` variable is browser-visible and **must not contain secrets**. Do not commit `.env`; use `.env.example` for safe placeholder values only.
 
 ### Start the application
 

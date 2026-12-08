@@ -16,6 +16,7 @@ describe('AuthService', () => {
     findOne: jest.Mock;
     create: jest.Mock;
     save: jest.Mock;
+    update: jest.Mock;
   };
   let identityRepository: {
     findOne: jest.Mock;
@@ -34,6 +35,7 @@ describe('AuthService', () => {
         ...user,
         id: user.id || 1,
       })),
+      update: jest.fn().mockResolvedValue({ affected: 0 }),
     };
     identityRepository = {
       findOne: jest.fn(),
@@ -101,16 +103,21 @@ describe('AuthService', () => {
       passwordHash: 'password-hash',
     };
     userRepository.findOne.mockResolvedValue(user);
+    userRepository.update.mockResolvedValue({ affected: 1 });
 
     try {
       await expect(
         service.verifyResetOtp({ email: user.email, otp: '000000' }),
       ).rejects.toThrow('Invalid or expired code');
 
-      expect(user.resetOtpAttempts).toBe(5);
-      expect(user.otpHash).toBeNull();
-      expect(user.otpExpiresAt).toBeNull();
-      expect(userRepository.save).toHaveBeenCalledWith(user);
+      expect(userRepository.update).toHaveBeenCalledWith(
+        expect.objectContaining({ resetOtpAttempts: 4 }),
+        expect.objectContaining({
+          resetOtpAttempts: 5,
+          otpHash: null,
+          otpExpiresAt: null,
+        }),
+      );
     } finally {
       if (previousResetSecret === undefined)
         delete process.env.RESET_TOKEN_SECRET;
@@ -131,7 +138,7 @@ describe('AuthService', () => {
       message: 'If an account with that email exists, a code has been sent',
     });
 
-    expect(userRepository.save).not.toHaveBeenCalled();
+    expect(userRepository.update).toHaveBeenCalled();
     expect(emailService.sendVerificationMail).not.toHaveBeenCalled();
   });
 

@@ -24,7 +24,12 @@ import { LoginFormData, loginSchema } from "@/schemas/login.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getMe, login } from "@/api/auth";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useNavigate,
+  useSearchParams,
+  useLocation,
+} from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { FieldError } from "@/components/ui/field";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -39,6 +44,8 @@ export function LoginForm({
   ...props
 }: React.ComponentProps<"div">) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const passwordUpdated = location.state?.passwordUpdated === true;
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const oauthError = searchParams.get("oauthError");
@@ -89,6 +96,13 @@ export function LoginForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {passwordUpdated && (
+            <Alert className="mb-6 border-green-500 text-green-600">
+              <AlertDescription>
+                Password updated successfully. You can now sign in.
+              </AlertDescription>
+            </Alert>
+          )}
           {oauthError && (
             <Alert variant="destructive" className="mb-6">
               <AlertDescription>{oauthError}</AlertDescription>
