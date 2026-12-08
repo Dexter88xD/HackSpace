@@ -11,6 +11,7 @@ import { StoredFile } from '../../shared/files/entities/stored-file.entity';
 import { FilesModule } from '../../shared/files/files.module';
 import { MulterModule } from '@nestjs/platform-express';
 import { MAX_FILE_UPLOAD_BYTES } from '../../shared/files/file-manager';
+import { AccountCleanupService } from './tasks/account-cleanup.service';
 
 function maxFileUploadBytes(config: ConfigService): number {
   const limit = Number(config.getOrThrow<number>(MAX_FILE_UPLOAD_BYTES));
@@ -37,6 +38,6 @@ function maxFileUploadBytes(config: ConfigService): number {
     }),
   ],
   controllers: [UserController],
-  providers: [UserService],
+  providers: [UserService, AccountCleanupService],
 })
 export class UserModule {}
