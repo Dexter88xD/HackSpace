@@ -35,106 +35,108 @@ function App() {
   usePresence();
   return (
     <BrowserRouter>
-      <Navbar />
+      <div className="flex min-h-dvh flex-col">
+        <Navbar />
 
-      <main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route
-            path="/hackathon-explorer"
-            element={
-              <ProtectedRoute>
-                <HackathonExplorer />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hackathons"
-            element={
-              <ProtectedRoute>
-                <HackathonManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hackathons/new"
-            element={
-              <ProtectedRoute>
-                <CreateHackathon />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hackathons/:id"
-            element={
-              <ProtectedRoute>
-                <HackathonDetails />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hackathons/:id/team"
-            element={
-              <ProtectedRoute>
-                <HackathonTeam
-                  isConnected={isConnected}
-                  connectionError={connectionError}               
-                />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/hackathons/:id/edit"
-            element={
-              <ProtectedRoute>
-                <EditHackathon />
-              </ProtectedRoute>
-            }
-          />
-          <Route path="/register" element={<Register />} />
-          <Route path="/verify-otp" element={<OtpVerification />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/privacy" element={<PrivacyPolicy />} />
-          <Route path="/terms" element={<TermsOfService />} />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <Profile />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/friends"
-            element={
-              <ProtectedRoute>
-                <Friends
-                 
-                  isConnected={isConnected}
-                  connectionError={connectionError}
-                />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/admin/users"
-            element={
-              <ProtectedRoute requiredRole="ROLE_ADMIN">
-                <AdminUsers />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/users/:id"
-            element={
-              <ProtectedRoute>
-                <UserProfile />
-              </ProtectedRoute>
-            }
-          />
-        </Routes>
-      </main>
-      <Footer />
+        <main className="w-full flex-1">
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route
+              path="/hackathon-explorer"
+              element={
+                <ProtectedRoute>
+                  <HackathonExplorer />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hackathons"
+              element={
+                <ProtectedRoute>
+                  <HackathonManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hackathons/new"
+              element={
+                <ProtectedRoute>
+                  <CreateHackathon />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hackathons/:id"
+              element={
+                <ProtectedRoute>
+                  <HackathonDetails />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hackathons/:id/team"
+              element={
+                <ProtectedRoute>
+                  <HackathonTeam
+                    isConnected={isConnected}
+                    connectionError={connectionError}               
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/hackathons/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditHackathon />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/register" element={<Register />} />
+            <Route path="/verify-otp" element={<OtpVerification />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/friends"
+              element={
+                <ProtectedRoute>
+                  <Friends
+
+                    isConnected={isConnected}
+                    connectionError={connectionError}
+                  />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute requiredRole="ROLE_ADMIN">
+                  <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/users/:id"
+              element={
+                <ProtectedRoute>
+                  <UserProfile />
+                </ProtectedRoute>
+              }
+            />
+          </Routes>
+        </main>
+        <Footer />
+      </div>
     </BrowserRouter>
   );
 }
