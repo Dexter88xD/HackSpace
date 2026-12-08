@@ -43,16 +43,6 @@ export class User {
   @Column({ name: 'otp_expires_at', type: 'timestamp', nullable: true })
   otpExpiresAt!: Date | null;
 
-  @Column({ name: 'reset_otp_attempts', type: 'int', default: 0 })
-  resetOtpAttempts!: number;
-
-  @Column({
-    name: 'reset_otp_requested_at',
-    type: 'timestamp',
-    nullable: true,
-  })
-  resetOtpRequestedAt!: Date | null;
-
   @Column({ name: 'otp_resend_count', default: 0 })
   otpResendCount!: number;
 
