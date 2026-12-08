@@ -4,6 +4,7 @@ import { VerificationFormData } from "@/schemas/verification.schema";
 import { LoginFormData } from "@/schemas/login.schema";
 import { AuthenticatedUser,
 	    ForgotPasswordData,
+    ResetVerificationData,
     ResetVerificationResponse,
     UpdatePasswordData,
     AuthMessageResponse,

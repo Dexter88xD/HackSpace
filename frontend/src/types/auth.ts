@@ -13,6 +13,11 @@ export interface ForgotPasswordData {
 	email: string;
 }
 
+export interface ResetVerificationData {
+	email: string;
+	otp: string;
+}
+
 export interface ResetVerificationResponse {
 	resetToken: string;
 	message: string;
