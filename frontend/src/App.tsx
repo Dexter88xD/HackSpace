@@ -15,6 +15,7 @@ import HackathonTeam from "./pages/HackathonTeam";
 import Friends from "./pages/Friends";
 import UserProfile from "./pages/UserProfile";
 import AdminUsers from "./pages/AdminUsers";
+import AdminUserEdit from "./pages/AdminUserEdit";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
@@ -122,6 +123,14 @@ function App() {
               element={
                 <ProtectedRoute requiredRole="ROLE_ADMIN">
                   <AdminUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/users/:id/edit"
+              element={
+                <ProtectedRoute requiredRole="ROLE_ADMIN">
+                  <AdminUserEdit />
                 </ProtectedRoute>
               }
             />
