@@ -451,10 +451,10 @@ paths:
                 contentType: "image/jpeg, image/png"
       responses:
         "201":
-          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          description: Streamed avatar endpoint URL string (`/api/users/me/profile/avatar?file=...`)
           content:
             text/html:
-              schema: { type: string, format: uri }
+              schema: { type: string }
         "400": { description: Missing file or invalid image extension, MIME type, or contents }
         "401": { description: Authentication required }
         "404": { description: User or profile not found }
@@ -1384,7 +1384,7 @@ paths:
           description: Submission access denied
         "404":
           description: Team or file not found
-  /teams/{teamId}/submission/files/{fileId}/url:
+  /teams/{teamId}/submission/files/{fileId}/preview:
     parameters:
       - in: path
         name: teamId
@@ -1396,21 +1396,29 @@ paths:
         schema: { type: string, format: uuid }
     get:
       tags: [Teams]
-      summary: Get a presigned URL for a submission file
+      summary: Stream a submission file inline for preview
       description: >-
-        Team members can request a URL in any phase. Judges assigned to the same hackathon can
-        request a URL for a finalised submission during active EVALUATION. The URL gives its holder
-        direct read access to the file in storage until expiry.
+        Team members can stream previews in any phase. Judges assigned to the same hackathon can
+        stream previews for a finalised submission during active EVALUATION. Supports JPG, PNG,
+        and PDF files.
       responses:
         "200":
-          description: Raw presigned storage URL string valid for FILE_URL_EXPIRATION_SECONDS (3600 seconds by default)
+          description: Inline image or PDF stream
           headers:
             Cache-Control:
               schema: { type: string, example: "private, no-store" }
+            X-Content-Type-Options:
+              schema: { type: string, example: "nosniff" }
+            Content-Disposition:
+              schema: { type: string, example: "inline" }
           content:
-            text/html:
-              schema: { type: string, format: uri }
-        "400": { description: Invalid team or file ID }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/png:
+              schema: { type: string, format: binary }
+            application/pdf:
+              schema: { type: string, format: binary }
+        "400": { description: Invalid team or file ID, or file type cannot be previewed inline }
         "401": { description: Authentication required }
         "403": { description: Submission access denied }
         "404": { description: Team or submission file not found }

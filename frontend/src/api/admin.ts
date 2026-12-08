@@ -27,6 +27,11 @@ export async function getAdminUsers(params: {
   return response.data;
 }
 
+export async function getAdminUser(userId: number): Promise<AdminUser> {
+  const response = await api.get<AdminUser>(`/admin/users/${userId}`);
+  return response.data;
+}
+
 export async function updateUser(
   userId: number,
   data: { username: string; fullName: string },

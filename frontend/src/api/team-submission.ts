@@ -53,12 +53,8 @@ export async function setSubmissionStatus(teamId: number, submitted: boolean) {
   return data;
 }
 
-export async function getFileURL(teamId: number, fileId: string, signal?: AbortSignal) {
-  const { data } = await api.get<string>(
-    `${path(teamId)}/files/${fileId}/url`,
-    { signal },
-  );
-  return data;
+export function submissionPreviewUrl(teamId: number, fileId: string) {
+  return `/api${path(teamId)}/files/${fileId}/preview`;
 }
 
 export async function getPreviewText(teamId: number, fileId: string, signal?: AbortSignal): Promise<string> {

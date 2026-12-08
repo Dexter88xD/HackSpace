@@ -4,7 +4,7 @@ import {
   NotFoundException,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { S3 as SigningClient, S3ServiceException } from '@aws-sdk/client-s3';
+import { S3ServiceException } from '@aws-sdk/client-s3';
 import type { S3 } from 'nestjs-s3';
 import { Readable } from 'node:stream';
 import type { Repository } from 'typeorm';
@@ -36,7 +36,6 @@ describe('S3FileManager', () => {
   let hackathons: { findOneBy: jest.Mock };
   let teams: { findOne: jest.Mock };
   let manager: S3FileManager;
-  let publicS3: SigningClient;
   const storageError = (name: string, status: number) =>
     new S3ServiceException({
       name,
@@ -64,25 +63,13 @@ describe('S3FileManager', () => {
     };
     hackathons = { findOneBy: jest.fn().mockResolvedValue(hackathon) };
     teams = { findOne: jest.fn().mockResolvedValue(team) };
-    publicS3 = new SigningClient({
-      endpoint: 'http://localhost:9000',
-      region: 'us-east-1',
-      forcePathStyle: true,
-      credentials: { accessKeyId: 'test', secretAccessKey: 'test-secret' },
-    });
     manager = new S3FileManager(
       s3 as unknown as S3,
       files as unknown as Repository<StoredFile>,
       hackathons as unknown as Repository<Hackathon>,
       teams as unknown as Repository<Team>,
-      publicS3,
       maxUploadBytes,
-      120,
     );
-  });
-
-  afterEach(() => {
-    publicS3.destroy();
   });
 
   it('rejects files above the configured limit before storage or database operations', async () => {
@@ -186,22 +173,6 @@ describe('S3FileManager', () => {
       ),
     ).rejects.toBe(error);
     expect(s3.deleteObject).toHaveBeenCalledTimes(1);
-  });
-
-  it('signs the stored object key with the configured expiration', async () => {
-    const stored = Object.assign(new StoredFile(), {
-      id: '2813bd63-e537-427a-a129-d23f24ab5148',
-      name: 'original.txt',
-      storedName: 'custom-object-key.txt',
-      bucket: FileBucket.DEFAULT,
-    });
-    const url = new URL(await manager.getFile(stored));
-    expect(url.origin).toBe('http://localhost:9000');
-    expect(url.pathname).toBe('/default/custom-object-key.txt');
-    expect(url.searchParams.get('X-Amz-Expires')).toBe('120');
-    expect(url.searchParams.get('X-Amz-Signature')).toBeTruthy();
-    expect(files.save).not.toHaveBeenCalled();
-    expect(s3.putObject).not.toHaveBeenCalled();
   });
 
   it('persists the original name with a UUID and extension as the object key', async () => {

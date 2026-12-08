@@ -15,6 +15,7 @@ import HackathonTeam from "./pages/HackathonTeam";
 import Friends from "./pages/Friends";
 import UserProfile from "./pages/UserProfile";
 import AdminUsers from "./pages/AdminUsers";
+import AdminUserEdit from "./pages/AdminUserEdit";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "./api/auth";
 import { useSocket } from "./hooks/useSocket";
@@ -35,7 +36,8 @@ function App() {
   usePresence();
   return (
     <BrowserRouter>
-      <Navbar />
+      <div className="flex min-h-dvh flex-col">
+        <Navbar />
 
       <main>
         <Routes>

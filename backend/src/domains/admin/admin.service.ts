@@ -66,6 +66,17 @@ export class AdminService {
     };
   }
 
+  async findUser(userId: number) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, deletedAt: IsNull() },
+      relations: { role: true },
+    });
+    if (!user) throw new NotFoundException('User not found');
+
+    const [activeKey] = await this.keys.list(user.id);
+    return this.toResponse(user, activeKey?.id ?? null);
+  }
+
   async updateUser(userId: number, body: UpdateUserDto) {
     if (body.username === undefined && body.fullName === undefined)
       throw new BadRequestException('Provide a username or a full name');

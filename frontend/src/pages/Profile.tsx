@@ -40,7 +40,6 @@ function Profile() {
     },
     retry: false,
     enabled: userQuery.isSuccess,
-    refetchInterval: 50 * 60 * 1000,
   });
 
   if (userQuery.isPending || profileQuery.isPending) {

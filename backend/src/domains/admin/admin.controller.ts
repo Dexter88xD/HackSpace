@@ -31,6 +31,12 @@ export class AdminController {
     return this.adminService.findUsers(query);
   }
 
+  @Get(':id')
+  @Roles(RoleName.ROLE_ADMIN)
+  findUser(@Param('id', ParseIntPipe) userId: number) {
+    return this.adminService.findUser(userId);
+  }
+
   @Patch(':id')
   @Roles(RoleName.ROLE_ADMIN)
   updateUser(
