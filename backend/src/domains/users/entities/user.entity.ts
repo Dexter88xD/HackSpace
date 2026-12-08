@@ -53,6 +53,19 @@ export class User {
   })
   resetOtpRequestedAt!: Date | null;
 
+  @Column({ name: 'otp_resend_count', default: 0 })
+  otpResendCount!: number;
+
+  @Column({
+    name: 'otp_resend_blocked_until',
+    type: 'timestamp',
+    nullable: true,
+  })
+  otpResendBlockedUntil!: Date | null;
+
+  @Column({ name: 'otp_attempts', default: 0 })
+  otpAttempts!: number;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 

@@ -15,7 +15,7 @@ import { FriendshipsModule } from './domains/friendships/friendships.module';
 import { AdminModule } from './domains/admin/admin.module';
 import { JuryModule } from './domains/jury/jury.module';
 import { PresenceModule } from './domains/presence/presence.module';
-
+import { ScheduleModule } from '@nestjs/schedule';
 // Configures the application by loading environment variables globally, establishing the PostgreSQL
 // database connection through TypeORM with automatic entity loading and migrations required for schema
 // changes, and importing the authentication and email modules. The AppController and AppService handle
@@ -36,6 +36,7 @@ import { PresenceModule } from './domains/presence/presence.module';
       autoLoadEntities: true,
       synchronize: false,
     }),
+    ScheduleModule.forRoot(),
     AuthModule,
     EmailModule,
     HackathonsModule,
