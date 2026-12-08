@@ -58,13 +58,14 @@ export const forgotPassword = async (
 };
 
 export const verifyResetOtp = async (
-	data: ResetVerificationData
+  data: ResetVerificationData
 ): Promise<ResetVerificationResponse> => {
-	const response = await api.post<ResetVerificationResponse>(
-		"auth/verify",
-		data
-	);
-	return response.data;
+  const response = await api.post<ResetVerificationResponse>(
+    "/auth/verify-reset-otp",
+    data
+  );
+
+  return response.data;
 };
 
 export const updatePassword = async (
@@ -76,3 +77,4 @@ export const updatePassword = async (
 	);
 	return response.data;
 };
+

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import axios from "axios";
@@ -15,6 +15,13 @@ import {
   ResetOtpFormData,
   ResetPasswordFormData,
 } from "@/schemas/forgot-password.schema";
+
+import {
+  InputOTP,
+  InputOTPGroup,
+  InputOTPSeparator,
+  InputOTPSlot,
+} from "@/components/ui/input-otp";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,7 +134,7 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen items-center justify-center p-6 md:p-10">
       <div className="w-full max-w-md space-y-6 rounded-xl border bg-card p-8">
         {/* STEP 1: EMAIL */}
 
@@ -179,11 +186,10 @@ export default function ForgotPassword() {
               verifyMutation.mutate({
                 email,
                 otp: data.otp,
-                purpose: "reset-password",
               });
             })}
           >
-            <h1 className="text-2xl font-bold">Verify your email</h1>
+            <h1 className="text-2xl font-bold">Enter your recovery code</h1>
 
             <p className="text-sm text-muted-foreground">
               If an eligible account exists, a code has been sent to {email}.
@@ -192,15 +198,32 @@ export default function ForgotPassword() {
             <div className="space-y-2">
               <Label htmlFor="otp">Verification code</Label>
 
-              <Input
-                id="otp"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="000000"
-                disabled={isPending}
-                {...otpForm.register("otp")}
+              <Controller
+                name="otp"
+                control={otpForm.control}
+                render={({ field }) => (
+                  <InputOTP
+                    maxLength={6}
+                    id="otp"
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={isPending}
+                  >
+                    <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
+                      <InputOTPSlot index={0} />
+                      <InputOTPSlot index={1} />
+                      <InputOTPSlot index={2} />
+                    </InputOTPGroup>
+
+                    <InputOTPSeparator className="mx-2" />
+
+                    <InputOTPGroup className="*:data-[slot=input-otp-slot]:h-12 *:data-[slot=input-otp-slot]:w-11 *:data-[slot=input-otp-slot]:text-xl">
+                      <InputOTPSlot index={3} />
+                      <InputOTPSlot index={4} />
+                      <InputOTPSlot index={5} />
+                    </InputOTPGroup>
+                  </InputOTP>
+                )}
               />
 
               <p className="text-sm text-destructive">

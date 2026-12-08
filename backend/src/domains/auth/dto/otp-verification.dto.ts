@@ -7,8 +7,4 @@ export class OtpVerificationDto {
   @IsNotEmpty()
   @IsString()
   otp!: string;
-
-  @IsString()
-  @IsOptional()
-  purpose!: string;
 }

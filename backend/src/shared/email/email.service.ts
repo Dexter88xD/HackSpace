@@ -14,14 +14,31 @@ export class EmailService {
     },
   });
 
-  async sendVerificationMail(email: string, otp: string) {
+  async sendVerificationMail(
+  email: string,
+  otp: string,
+  purpose: 'registration' | 'reset-password' = 'registration',
+) {
+  const isReset = purpose === 'reset-password';
+
+  const subject = isReset
+    ? 'HackSpace Password Reset'
+    : 'HackSpace Email Verification';
+
+  const heading = isReset
+    ? 'Reset your password'
+    : 'Verify your email';
+
+  const description = isReset
+    ? 'Use the code below to reset your HackSpace password.'
+    : 'Use the verification code below to continue with your HackSpace account.';
     const html = `
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Your HackSpace verification code</title>
+  <title>${subject}</title>
 </head>
 
 <body style="
@@ -88,7 +105,7 @@ export class EmailService {
                 font-weight: 700;
                 color: #111111;
               ">
-                Verify your email
+                ${heading}
               </h1>
 
               <p style="
@@ -97,8 +114,7 @@ export class EmailService {
                 line-height: 1.6;
                 color: #555555;
               ">
-                Use the verification code below to continue with your
-                HackSpace account.
+                ${description}
               </p>
 
               <!-- OTP -->
@@ -183,7 +199,7 @@ export class EmailService {
       await this.transporter.sendMail({
         from: process.env.MAIL_USER,
         to: email,
-        subject: 'HackSpace Email Verification',
+        subject,
         html,
       });
     } catch {

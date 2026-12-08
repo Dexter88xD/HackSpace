@@ -493,53 +493,77 @@ export class AuthService {
     return username;
   }
 
+  async verifyResetOtp({ email, otp }: OtpVerificationDto) {
+    const user = await this.userRepository.findOne({
+      where: { email: email.trim().toLowerCase(), emailVerified: true, deletedAt: IsNull() },
+    });
+    const valid =
+      user?.otpHash && user.otpExpiresAt && user.otpExpiresAt > new Date() &&
+      (await bcrypt.compare(otp, user.otpHash));
+    if (!user || !valid) throw new BadRequestException('Invalid or expired code');
+
+    user.otpHash = null;
+    user.otpExpiresAt = null;
+    await this.userRepository.save(user);
+
+    const resetToken = this.jwtService.sign(
+      { sub: user.id, pwd: user.passwordHash.slice(-10) },
+      { secret: process.env.RESET_TOKEN_SECRET, expiresIn: '10m' },
+    );
+    return { resetToken, message: 'Code verified' };
+  }
+
   async forgotPassword({ email }: ResendVerificationDto) {
-	const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = email.trim().toLowerCase();
 
-	const user = await this.userRepository.findOne({
-		where: { email: normalizedEmail },
-	});
-	if (user && user.emailVerified) {
-		const otp = randomInt(100000, 1000000).toString();
-		const otpHash = await bcrypt.hash(otp, 12);
-		user.otpHash = otpHash;
-		user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    const user = await this.userRepository.findOne({
+      where: { email: normalizedEmail },
+    });
+    if (user && user.emailVerified) {
+      const otp = randomInt(100000, 1000000).toString();
+      const otpHash = await bcrypt.hash(otp, 12);
+      user.otpHash = otpHash;
+      user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
 
-		await this.userRepository.save(user);
-		await this.emailService.sendVerificationMail(normalizedEmail, otp)
-	}
-	return {
-		message: 'If an account with that email exists, a code has been sent',
-	};
+      await this.userRepository.save(user);
+      await this.emailService.sendVerificationMail(
+        normalizedEmail,
+        otp,
+        'reset-password',
+      );
+    }
+    return {
+      message: 'If an account with that email exists, a code has been sent',
+    };
   }
 
   async updatePassword(updatePasswordDto: UpdatePasswordDto) {
-	if (updatePasswordDto.password !== updatePasswordDto.confirmPassword)
-		throw new BadRequestException('Passwords do not match');
+    if (updatePasswordDto.password !== updatePasswordDto.confirmPassword)
+      throw new BadRequestException('Passwords do not match');
 
-	let payload: { sub: number; pwd: string };
-	try {
-		payload = this.jwtService.verify(updatePasswordDto.resetToken, {
-			secret: process.env.RESET_TOKEN_SECRET,
-		});
-	} catch {
-		throw new BadRequestException('Invalid or expired token');
-	}
-	const user = await this.userRepository.findOne({
-		where: { id: payload.sub}
-	});
+    let payload: { sub: number; pwd: string };
+    try {
+      payload = this.jwtService.verify(updatePasswordDto.resetToken, {
+        secret: process.env.RESET_TOKEN_SECRET,
+      });
+    } catch {
+      throw new BadRequestException('Invalid or expired token');
+    }
+    const user = await this.userRepository.findOne({
+      where: { id: payload.sub },
+    });
 
-	if (!user || payload.pwd !== user.passwordHash.slice(-10)) {
-		throw new BadRequestException('Invalid or expired token');
-	}
+    if (!user || payload.pwd !== user.passwordHash.slice(-10)) {
+      throw new BadRequestException('Invalid or expired token');
+    }
 
-	const newPasswordHash = await bcrypt.hash(updatePasswordDto.password, 12);
-	user.passwordHash = newPasswordHash;
-	await this.userRepository.save(user);
+    const newPasswordHash = await bcrypt.hash(updatePasswordDto.password, 12);
+    user.passwordHash = newPasswordHash;
+    await this.userRepository.save(user);
 
-	return {
-		message: 'Password updated successfully',
-	};
+    return {
+      message: 'Password updated successfully',
+    };
   }
 }
 

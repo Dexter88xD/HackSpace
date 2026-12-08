@@ -155,15 +155,19 @@ export class AuthController {
     }
   }
 
-  	@Post('forgot-password')
-	forgotPassword(@Body() dto: ResendVerificationDto) {
-		return this.authService.forgotPassword(dto);
-	}
+  @Post('forgot-password')
+  forgotPassword(@Body() dto: ResendVerificationDto) {
+    return this.authService.forgotPassword(dto);
+  }
 
-	@Post('update-password')
-	updatePassword(@Body() dto: UpdatePasswordDto) {
-		return this.authService.updatePassword(dto);
-	}
+  @Post('update-password')
+  updatePassword(@Body() dto: UpdatePasswordDto) {
+    return this.authService.updatePassword(dto);
+  }
 
+  @Post('verify-reset-otp')
+  verifyResetOtp(@Body() dto: OtpVerificationDto) {
+    return this.authService.verifyResetOtp(dto);
+  }
   // TODO: Saad — create the forgot-password endpoint and implement the password reset flow.
 }
