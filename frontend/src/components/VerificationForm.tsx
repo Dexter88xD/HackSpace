@@ -29,7 +29,7 @@ import axios from "axios";
 import { CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // Email verification form that retrieves the user's verification email from sessionStorage,
 // validates and submits the OTP through TanStack Query, displays verification and resend states,
@@ -37,11 +37,17 @@ import { useState } from "react";
 // to the login page after successful email verification.
 export function VerificatioForm() {
   const navigate = useNavigate();
-  const email = sessionStorage.getItem("verificationEmail")!;
+  const email = sessionStorage.getItem("verificationEmail");
+
+  useEffect(() => {
+    if (!email) {
+      navigate("/login", { replace: true });
+    }
+  }, [email, navigate]);
   const form = useForm<VerificationFormData>({
     resolver: zodResolver(verificationSchema),
     defaultValues: {
-      email,
+      email: email ?? "",
       otp: "",
     },
   });
@@ -55,6 +61,7 @@ export function VerificatioForm() {
   });
 
   const onSubmit = (data: VerificationFormData) => {
+    if (verifyMutation.isPending) return;
     verifyMutation.mutate(data);
   };
   const [resendSuccess, setResendSuccess] = useState(false);
@@ -84,7 +91,7 @@ export function VerificatioForm() {
     <Card className="mx-auto max-w-md">
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <CardHeader>
-          <CardTitle>Verify your login</CardTitle>
+          <CardTitle>Verify your email</CardTitle>
           <CardDescription>
             Enter the verification code we sent to your email address:{" "}
             <span className="font-medium">{email}</span>.
@@ -97,9 +104,10 @@ export function VerificatioForm() {
                 Verification code
               </FieldLabel>
               <Button
+                type="button"
                 variant="outline"
                 size="xs"
-                onClick={() => resendMutation.mutate(sessionStorage.getItem('verificationEmail')!)}
+                onClick={() => email && resendMutation.mutate(email)}
                 disabled={resendMutation.isPending || resendSuccess}
               >
                 {resendMutation.isPending ? (
@@ -120,6 +128,13 @@ export function VerificatioForm() {
                 )}
               </Button>
             </div>
+            {resendMutation.isError && (
+              <FieldError>
+                {axios.isAxiosError(resendMutation.error)
+                  ? resendMutation.error.response?.data?.message
+                  : "Something went wrong"}
+              </FieldError>
+            )}
             <Controller
               name="otp"
               control={form.control}
@@ -159,19 +174,14 @@ export function VerificatioForm() {
         <br />
         <CardFooter>
           <Field>
-            <Button type="submit" className="w-full">
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={verifyMutation.isPending}
+            >
               {verifyMutation.isPending && <Loader2 className="animate-spin" />}
               {verifyMutation.isPending ? "Verifying..." : "Verify"}
             </Button>
-            <div className="text-sm text-muted-foreground">
-              Having trouble signing in?{" "}
-              <a
-                href="#"
-                className="underline underline-offset-4 transition-colors hover:text-primary"
-              >
-                Contact support
-              </a>
-            </div>
           </Field>
         </CardFooter>
       </form>

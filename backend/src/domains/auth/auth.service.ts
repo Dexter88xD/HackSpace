@@ -5,6 +5,8 @@ import {
   InternalServerErrorException,
   UnauthorizedException,
   ServiceUnavailableException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
@@ -67,7 +69,17 @@ export class AuthService {
       otpExpiresAt: otpExpiresAt,
       role: defaultRole,
     });
-    await this.userRepository.save(user);
+    try {
+      await this.userRepository.save(user);
+    } catch (error) {
+      if (error instanceof QueryFailedError) {
+        const driverError = error.driverError as { code?: string };
+        if (driverError.code === '23505') {
+          throw new ConflictException('Email or username already exists');
+        }
+      }
+      throw error;
+    }
     await this.emailService.sendVerificationMail(normalizedEmail, otp);
     return {
       message: 'Verification code sent to your email',
@@ -78,29 +90,75 @@ export class AuthService {
   // marks the email as verified, clears the OTP data, and saves the updated user.
   async verify(otpVerificationDto: OtpVerificationDto) {
     const normalizedEmail = otpVerificationDto.email.trim().toLowerCase();
-    const user = await this.userRepository.findOne({
-      where: { email: normalizedEmail },
-    });
-    if (!user) throw new UnauthorizedException('Invalid verification request');
-    if (user.emailVerified)
-      throw new ConflictException('Email is already verified');
-    if (!user.otpHash)
-      throw new BadRequestException('No verification code available');
-    if (!user.otpExpiresAt || user.otpExpiresAt < new Date()) {
-      throw new BadRequestException('Verification code has expired');
-    }
-    const isOtpValid = await bcrypt.compare(
-      otpVerificationDto.otp,
-      user.otpHash,
+
+    const result = await this.userRepository.manager.transaction(
+      async (manager) => {
+        const user = await manager.findOne(User, {
+          where: { email: normalizedEmail },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (!user) {
+          throw new UnauthorizedException('Invalid verification request');
+        }
+
+        if (user.emailVerified) {
+          throw new ConflictException('Email is already verified');
+        }
+
+        if (!user.otpHash) {
+          throw new BadRequestException('No verification code available');
+        }
+
+        if (!user.otpExpiresAt || user.otpExpiresAt < new Date()) {
+          throw new BadRequestException('Verification code has expired');
+        }
+
+        const isOtpValid = await bcrypt.compare(
+          otpVerificationDto.otp,
+          user.otpHash,
+        );
+
+        if (!isOtpValid) {
+          user.otpAttempts++;
+
+          if (user.otpAttempts >= 5) {
+            user.otpHash = null;
+            user.otpExpiresAt = null;
+          }
+
+          await manager.save(user);
+
+          return {
+            success: false,
+            maxAttemptsReached: user.otpAttempts >= 5,
+          };
+        }
+
+        user.emailVerified = true;
+        user.otpHash = null;
+        user.otpExpiresAt = null;
+        user.otpAttempts = 0;
+        user.otpResendCount = 0;
+        user.otpResendBlockedUntil = null;
+
+        await manager.save(user);
+
+        return { success: true };
+      },
     );
-    if (!isOtpValid) throw new BadRequestException('Invalid OTP');
-    user.emailVerified = true;
-    user.otpHash = null;
-    user.otpExpiresAt = null;
-    await this.userRepository.save(user);
-    return {
-      message: 'Email verified',
-    };
+
+    if (!result.success) {
+      if (result.maxAttemptsReached) {
+        throw new BadRequestException(
+          'Too many incorrect attempts. Please request a new OTP.',
+        );
+      }
+
+      throw new BadRequestException('Invalid OTP');
+    }
+
+    return { message: 'Email verified' };
   }
 
   // Normalizes the identifier (Email or Username), finds the user and verifies the password,
@@ -135,27 +193,83 @@ export class AuthService {
 
   // Normalizes the email, validates the user and verification status, generates a new OTP,
   // updates the OTP data, saves the user, and sends the new OTP by email.
-  // TODO: Saad — add a 3-minute cooldown before another OTP can be requested.
+
   async resendOtp(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await this.userRepository.findOne({
-      where: { email: normalizedEmail },
-    });
 
-    if (!user) throw new UnauthorizedException('Invalid verification request');
+    const otp: string | null = await this.userRepository.manager.transaction(
+      async (manager) => {
+        const user = await manager.findOne(User, {
+          where: { email: normalizedEmail },
+          lock: { mode: 'pessimistic_write' },
+        });
+        if (!user)
+          throw new UnauthorizedException('Invalid verification request');
 
-    if (user.emailVerified)
-      throw new ConflictException('Email is already verified');
+        if (user.emailVerified)
+          throw new ConflictException('Email is already verified');
 
-    const otp = randomInt(100000, 1000000).toString();
-    const otpHash = await bcrypt.hash(otp, 12);
+        if (user.otpResendBlockedUntil) {
+          if (user.otpResendBlockedUntil > new Date()) {
+            throw new HttpException(
+              'Too many OTP resend requests. Please try again later.',
+              HttpStatus.TOO_MANY_REQUESTS,
+            );
+          }
+          user.otpResendCount = 0;
+          user.otpResendBlockedUntil = null;
+          await manager.save(user);
+        }
 
-    user.otpHash = otpHash;
-    user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        if (user.otpResendCount >= 5) {
+          user.otpResendBlockedUntil = new Date(Date.now() + 10 * 60 * 1000);
+          await manager.save(user);
+          return null;
+        }
 
-    await this.userRepository.save(user);
+        const otp = randomInt(100000, 1000000).toString();
+        const otpHash = await bcrypt.hash(otp, 12);
 
-    await this.emailService.sendVerificationMail(normalizedEmail, otp);
+        user.otpHash = otpHash;
+        user.otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+        user.otpAttempts = 0;
+        user.otpResendCount++;
+        await manager.save(user);
+        return otp;
+      },
+    );
+
+    if (!otp) {
+      throw new HttpException(
+        'Too many OTP resend requests. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    try {
+      await this.emailService.sendVerificationMail(normalizedEmail, otp);
+    } catch {
+      await this.userRepository.manager.transaction(async (manager) => {
+        const user = await manager.findOne(User, {
+          where: { email: normalizedEmail },
+          lock: { mode: 'pessimistic_write' },
+        });
+
+        if (user && user.otpHash && (await bcrypt.compare(otp, user.otpHash))) {
+          user.otpHash = null;
+          user.otpExpiresAt = null;
+          if (user.otpResendCount > 0) {
+            user.otpResendCount--;
+          }
+
+          await manager.save(user);
+        }
+      });
+
+      throw new InternalServerErrorException(
+        'Unable to send verification email. Please try again.',
+      );
+    }
 
     return {
       message: 'Verification code sent to your email',

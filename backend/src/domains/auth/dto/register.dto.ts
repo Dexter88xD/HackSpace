@@ -1,15 +1,26 @@
+import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
   IsString,
   IsStrongPassword,
+  MaxLength,
+  MinLength,
 } from 'class-validator';
 
 export class RegisterDto {
+  @Transform(({ value }: { value: unknown }) => {
+    return typeof value === 'string' ? value.trim() : value;
+  })
   @IsNotEmpty()
   @IsString()
+  @MinLength(3)
+  @MaxLength(20)
   username!: string;
 
+  @Transform(({ value }: { value: unknown }) => {
+    return typeof value === 'string' ? value.trim() : value;
+  })
   @IsNotEmpty()
   @IsString()
   fullName!: string;
