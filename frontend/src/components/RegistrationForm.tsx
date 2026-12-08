@@ -66,7 +66,7 @@ export function RegistrationForm({
                 <Input
                   id="full-name"
                   type="text"
-                  placeholder="Laarbi Lhilali"
+                  placeholder="Full Name"
                   autoComplete="name"
                   {...form.register("fullName")}
                 />
@@ -81,7 +81,7 @@ export function RegistrationForm({
                 <Input
                   id="username"
                   type="text"
-                  placeholder="pseudo"
+                  placeholder="username"
                   autoComplete="username"
                   {...form.register("username")}
                 />
@@ -149,11 +149,6 @@ export function RegistrationForm({
             )}
             <FieldGroup>
               <Field>
-                <FieldDescription className="text-center">
-                  By creating an account, you agree to our{" "}
-                  <Link to="/terms">Terms of Service</Link> and{" "}
-                  <Link to="/privacy">Privacy Policy</Link>.
-                </FieldDescription>
                 <Button
                   className="mt-1 shadow-sm shadow-primary/20 transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/25"
                   type="submit"
