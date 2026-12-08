@@ -99,21 +99,19 @@ describe('AuthService', () => {
       deletedAt: null,
       otpHash,
       otpExpiresAt: new Date(Date.now() + 60_000),
-      resetOtpAttempts: 4,
+      otpAttempts: 4,
       passwordHash: 'password-hash',
     };
     userRepository.findOne.mockResolvedValue(user);
-    userRepository.update.mockResolvedValue({ affected: 1 });
 
     try {
       await expect(
         service.verifyResetOtp({ email: user.email, otp: '000000' }),
       ).rejects.toThrow('Invalid or expired code');
 
-      expect(userRepository.update).toHaveBeenCalledWith(
-        expect.objectContaining({ resetOtpAttempts: 4 }),
+      expect(userRepository.save).toHaveBeenCalledWith(
         expect.objectContaining({
-          resetOtpAttempts: 5,
+          otpAttempts: 5,
           otpHash: null,
           otpExpiresAt: null,
         }),
@@ -128,7 +126,7 @@ describe('AuthService', () => {
   it('does not send another reset code during the cooldown', async () => {
     const user = {
       email: 'user@example.com',
-      resetOtpRequestedAt: new Date(),
+      otpResendBlockedUntil: new Date(Date.now() + 60_000),
     };
     userRepository.findOne.mockResolvedValue(user);
 
@@ -138,7 +136,7 @@ describe('AuthService', () => {
       message: 'If an account with that email exists, a code has been sent',
     });
 
-    expect(userRepository.update).toHaveBeenCalled();
+    expect(userRepository.save).not.toHaveBeenCalled();
     expect(emailService.sendVerificationMail).not.toHaveBeenCalled();
   });
 
