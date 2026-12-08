@@ -741,7 +741,6 @@ export class AuthService {
         this.logger.error('Failed to send password reset email');
       }
     }
-
     return response;
   }
 

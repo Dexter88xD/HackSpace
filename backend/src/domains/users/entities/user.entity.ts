@@ -66,6 +66,16 @@ export class User {
   @Column({ name: 'otp_attempts', default: 0 })
   otpAttempts!: number;
 
+  @Column({ name: 'reset_otp_attempts', type: 'int', default: 0 })
+  resetOtpAttempts!: number;
+
+  @Column({
+    name: 'reset_otp_requested_at',
+    type: 'timestamp',
+    nullable: true,
+  })
+  resetOtpRequestedAt!: Date | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 
