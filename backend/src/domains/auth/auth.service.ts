@@ -8,6 +8,8 @@ import {
   ServiceUnavailableException,
   HttpException,
   HttpStatus,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
@@ -24,6 +26,7 @@ import { OAuthIdentity, OAuthProvider } from './entities/oauth-identity.entity';
 import { randomBytes } from 'crypto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { ChatGateway } from '../chat/chat.gateway';
 
 const MAX_RESET_ATTEMPTS = 5;
 const RESET_COOLDOWN_MS = 3 * 60 * 1000;
@@ -41,6 +44,8 @@ export class AuthService {
     private readonly roleRepository: Repository<UserRole>,
     @InjectRepository(OAuthIdentity)
     private readonly oauthIdentityRepository: Repository<OAuthIdentity>,
+    @Inject(forwardRef(() => ChatGateway))
+    private readonly chatGateway: ChatGateway,
   ) {}
 
   private readonly logger = new Logger(AuthService.name);
@@ -181,18 +186,24 @@ export class AuthService {
         { username: normalizedIdentifier, deletedAt: IsNull() },
       ],
     });
-    if (!user || !(await bcrypt.compare(loginDto.password, user.passwordHash)))
+    if (
+      !user ||
+      !(await bcrypt.compare(loginDto.password, user.passwordHash))
+    ) {
       throw new UnauthorizedException({
         message: 'Invalid email or password',
         code: 'INVALID_CREDENTIALS',
       });
-    if (!user.emailVerified)
+    }
+    if (!user.emailVerified) {
       throw new UnauthorizedException({
         message: 'Please verify your email first',
         code: 'EMAIL_NOT_VERIFIED',
         email: user.email,
       });
+    }
     const accessToken = this.jwtService.sign({
+      tokenVersion: user.tokenVersion,
       sub: user.id,
     });
     return {
@@ -394,7 +405,10 @@ export class AuthService {
         if (user.deletedAt)
           throw new UnauthorizedException('This account has been deleted');
 
-        return this.jwtService.sign({ sub: user.id });
+        return this.jwtService.sign({
+          sub: user.id,
+          tokenVersion: user.tokenVersion,
+        });
       });
     } catch (error) {
       if (error instanceof QueryFailedError) {
@@ -406,7 +420,10 @@ export class AuthService {
           relations: { user: true },
         });
         if (identity?.user) {
-          return this.jwtService.sign({ sub: identity.user.id });
+          return this.jwtService.sign({
+            sub: identity.user.id,
+            tokenVersion: identity.user.tokenVersion,
+          });
         }
       }
       throw error;
@@ -757,8 +774,6 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired token');
     }
 
-    const newPasswordHash = await bcrypt.hash(updatePasswordDto.password, 12);
-
     const result = await this.userRepository.update(
       {
         id: user.id,
@@ -767,14 +782,18 @@ export class AuthService {
         deletedAt: IsNull(),
       },
       {
-        passwordHash: newPasswordHash,
+        passwordHash: await bcrypt.hash(updatePasswordDto.password, 12),
         otpHash: null,
         otpExpiresAt: null,
+        tokenVersion: user.tokenVersion + 1,
       },
     );
 
-    if (result.affected !== 1)
+    if (result.affected !== 1) {
       throw new BadRequestException('Invalid or expired token');
+    }
+
+    this.chatGateway.disconnectUser(user.id);
 
     return {
       message: 'Password updated successfully',

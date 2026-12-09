@@ -32,11 +32,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
   // Also rejects tokens of users deleted after the token was issued.
   async validate(payload: JwtPayload) {
-    const exists = await this.userRepository.existsBy({
-      id: payload.sub,
-      deletedAt: IsNull(),
+    const user = await this.userRepository.findOne({
+      where: {
+        id: payload.sub,
+        deletedAt: IsNull(),
+      },
     });
-    if (!exists) throw new UnauthorizedException();
+    if (!user || payload.tokenVersion !== user.tokenVersion)
+      throw new UnauthorizedException();
     return {
       userId: payload.sub,
     };
