@@ -54,7 +54,7 @@ help:
 	@echo ""
 
 up:
-	$(COMPOSE) up -d --build
+	$(COMPOSE) up -d --build --wait --wait-timeout 180
 
 down:
 	$(COMPOSE) down
