@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtModule } from '@nestjs/jwt';
@@ -13,6 +13,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { StringValue } from 'ms';
 import { RolesGuard } from './guards/roles.guard';
 import { OAuthIdentity } from './entities/oauth-identity.entity';
+import { ChatModule } from '../chat/chat.module';
 
 // AuthModule wires together the authentication layer: registers JwtModule to sign 7-day access tokens
 // using JWT_SECRET, imports EmailModule for verification/password-related emails, registers the User
@@ -27,6 +28,7 @@ import { OAuthIdentity } from './entities/oauth-identity.entity';
       },
     }),
     EmailModule,
+    forwardRef(() => ChatModule),
     TypeOrmModule.forFeature([
       User,
       UserProfile,

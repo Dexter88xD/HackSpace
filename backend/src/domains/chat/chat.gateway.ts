@@ -74,11 +74,13 @@ export class ChatGateway
         }
 
         const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-        const exists = await this.userRepository.existsBy({
-          id: payload.sub,
-          deletedAt: IsNull(),
+        const user = await this.userRepository.findOne({
+          where: {
+            id: payload.sub,
+            deletedAt: IsNull(),
+          },
         });
-        if (!exists) {
+        if (!user || payload.tokenVersion !== user.tokenVersion) {
           return next(new Error('Unauthorized'));
         }
 

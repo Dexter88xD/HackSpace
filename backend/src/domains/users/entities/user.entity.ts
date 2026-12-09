@@ -56,6 +56,9 @@ export class User {
   @Column({ name: 'otp_attempts', default: 0 })
   otpAttempts!: number;
 
+  @Column({ name: 'token_version', default: 0 })
+  tokenVersion!: number;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;
 
