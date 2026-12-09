@@ -2,8 +2,6 @@ services:
   frontend:
     build:
       context: ./frontend
-    ports:
-      - "5173:5173"
     environment:
       VITE_SOCKET_URL: ${VITE_SOCKET_URL:-https://localhost:8443}
       VITE_MAX_FILE_UPLOAD_BYTES: ${MAX_FILE_UPLOAD_BYTES:-10485760}
@@ -14,12 +12,20 @@ services:
     # Server credentials stay out of the frontend container.
     networks:
       - hackspace_network
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
 
   backend:
     build:
       context: ./backend
-    ports:
-      - "127.0.0.1:3000:3000"
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -59,7 +65,7 @@ services:
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
     depends_on:
       db:
-        condition: service_started
+        condition: service_healthy
       minio-init:
         condition: service_completed_successfully
     networks:
@@ -68,6 +74,16 @@ services:
         ipv4_address: ${BACKEND_PROXY_IP:-172.30.254.3}
         aliases:
           - backend-proxy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "const s = require('net').connect(Number(process.env.PORT || 3000), '127.0.0.1'); s.on('connect', () => { s.end(); process.exit(0); }); s.on('error', () => process.exit(1));"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
 
   db:
     image: postgres:15
@@ -75,29 +91,38 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     networks:
       - hackspace_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   adminer:
     image: adminer:5.5.1
     container_name: adminer
+    profiles:
+      - tools
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - hackspace_network
 
   caddy:
     image: caddy:2.10.2-alpine
     depends_on:
-      - frontend
-      - backend
-      - minio
+      frontend :
+        condition: service_healthy
+      backend :
+        condition: service_healthy
+      minio :
+        condition: service_healthy
     restart: unless-stopped
     ports:
       - "8080:80"

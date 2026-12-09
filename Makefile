@@ -1,139 +1,53 @@
-
 COMPOSE = docker compose -f docker-compose.yml --env-file .env
 
-.DEFAULT_GOAL := all
-
-.PHONY: all help up down start stop re ps logs \
-        storage backend frontend \
-        migration migration-generate seed db db-reset \
-        lint lint-fix typecheck build build-images test \
-        clean-volumes
+.PHONY: all up down re ps logs help \
+        db migration migration-generate seed adminer\
+        lint lint-fix typecheck build\
+		clean-volumes
 
 # ==============================
-# General
+# Application Lifecycle
 # ==============================
 
 all: up
 
-help:
-	@echo ""
-	@echo "HackSpace - Available Commands"
-	@echo "=========================================="
-	@echo ""
-	@echo "General:"
-	@echo "  make help       Show this help message"
-	@echo "  make all        Start the entire stack (default)"
-	@echo "  make up         Build and start the entire stack"
-	@echo "  make down       Stop the entire stack"
-	@echo "  make clean-volumes  Stop stack and DELETE Docker volumes"
-	@echo "  make start      Start existing containers"
-	@echo "  make stop       Stop running containers"
-	@echo "  make re         Restart and rebuild the stack"
-	@echo "  make ps         Show running containers"
-	@echo "  make logs       Follow container logs"
-	@echo ""
-	@echo "Services:"
-	@echo "  make storage    Start PostgreSQL and provision MinIO"
-	@echo "  make backend    Start backend and dependencies"
-	@echo "  make frontend   Start frontend and PostgreSQL"
-	@echo ""
-	@echo "Database:"
-	@echo "  make db         Open PostgreSQL shell"
-	@echo "  make migration  Run TypeORM migrations"
-	@echo "  make migration-generate name=<Name>  Generate a migration from entity changes"
-	@echo "  make seed       Seed development users, profiles, skills and hackathons"
-	@echo "  make db-reset   Stop stack and DELETE PostgreSQL data"
-	@echo ""
-	@echo "Quality:"
-	@echo "  make lint         Run backend and frontend lint checks"
-	@echo "  make lint-fix     Automatically fix supported lint issues"
-	@echo "  make typecheck    Check frontend and backend TypeScript"
-	@echo "  make build        Build frontend and backend applications"
-	@echo "  make build-images Build Docker images"
-	@echo "  make test         Run backend Jest tests"
-	@echo ""
-
 up:
-	$(COMPOSE) up -d --build
+	$(COMPOSE) up -d --build --wait --wait-timeout 180
 
 down:
 	$(COMPOSE) down
 
-clean-volumes:
-	$(COMPOSE) down -v
-
-start:
-	$(COMPOSE) start
-
-stop:
-	$(COMPOSE) stop
-
-re: down up
+re: down
+	$(MAKE) up
 
 ps:
-	$(COMPOSE) ps
+	$(COMPOSE) ps $(service)
 
 logs:
-	$(COMPOSE) logs -f
-
-# ==============================
-# Services
-# ==============================
-
-storage:
-	$(COMPOSE) up -d --build db minio minio-init
-
-backend:
-	$(COMPOSE) up -d --build db backend
-
-frontend:
-	$(COMPOSE) up -d --build db frontend
+	$(COMPOSE) logs -f $(service)
 
 # ==============================
 # Database
 # ==============================
 
 db:
-	$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
+
+adminer:
+	$(COMPOSE) up -d adminer
 
 migration:
-	$(COMPOSE) exec backend npm run typeorm migration:run -- -d src/database/data-source.ts
+	$(COMPOSE) exec -T backend npm run migration:run
 
 migration-generate:
 	@test -n "$(name)" || { echo "Usage: make migration-generate name=<MigrationName>" >&2; exit 1; }
-	$(COMPOSE) exec backend npm run typeorm -- migration:generate -d src/database/data-source.ts src/database/migrations/$(name)
+	$(COMPOSE) exec -T backend npm run typeorm -- migration:generate -d src/database/data-source.ts src/database/migrations/$(name)
 
 seed:
-	$(COMPOSE) exec backend npm run seed:dev
-
-db-reset:
-	@set -eu; \
-	project="$$( $(COMPOSE) config | sed -n 's/^name: //p' | head -n 1 )"; \
-	if [ -z "$$project" ]; then \
-		echo "Error: could not determine the Compose project name; database untouched." >&2; \
-		exit 1; \
-	fi; \
-	volumes="$$(docker volume ls -q \
-		--filter "label=com.docker.compose.project=$$project" \
-		--filter "label=com.docker.compose.volume=db_data")"; \
-	set -- $$volumes; \
-	if [ "$$#" -gt 1 ]; then \
-		echo "Error: multiple db_data volumes matched project $$project; database untouched." >&2; \
-		exit 1; \
-	fi; \
-	echo "Stopping Compose project: $$project"; \
-	if [ "$$#" -eq 1 ]; then \
-		echo "PostgreSQL volume to remove: $$1"; \
-	fi; \
-	$(COMPOSE) down --remove-orphans; \
-	if [ "$$#" -eq 1 ]; then \
-		docker volume rm "$$1"; \
-	else \
-		echo "No db_data volume found for Compose project $$project."; \
-	fi
+	$(COMPOSE) exec -T backend npm run seed:dev
 
 # ==============================
-# Quality & Builds
+# Code Quality
 # ==============================
 
 lint:
@@ -152,8 +66,39 @@ build:
 	$(COMPOSE) exec -T backend npm run build
 	$(COMPOSE) exec -T frontend npm run build
 
-build-images:
-	$(COMPOSE) build
+# ==============================
+# Cleanup
+# ==============================
 
-test:
-	$(COMPOSE) exec -T backend npm test
+clean-volumes:
+	$(COMPOSE) down -v
+
+# ==============================
+# Help
+# ==============================
+
+help:
+	@echo "HackSpace - Available Commands"
+	@echo ""
+	@echo "Application:"
+	@echo "  make / make up   Build and start the application"
+	@echo "  make down        Stop and remove containers"
+	@echo "  make re          Restart and rebuild"
+	@echo "  make ps [service=<name>]    Show container status"
+	@echo "  make logs [service=<name>]  Follow container logs"
+	@echo ""
+	@echo "Database:"
+	@echo "  make db          Open PostgreSQL shell"
+	@echo "  make adminer     Start the optional database administration tool"
+	@echo "  make migration   Run database migrations"
+	@echo "  make migration-generate name=<Name>"
+	@echo "  make seed        Populate development data"
+	@echo ""
+	@echo "Code Quality:"
+	@echo "  make lint        Check code quality"
+	@echo "  make lint-fix    Fix supported lint issues"
+	@echo "  make typecheck   Check TypeScript types"
+	@echo "  make build       Compile applications"
+	@echo ""
+	@echo "Cleanup:"
+	@echo "  make clean-volumes  DELETE all Compose-managed volumes"
