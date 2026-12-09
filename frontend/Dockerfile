@@ -4,8 +4,8 @@ FROM node:20-alpine
 WORKDIR /app
 
 # Install deps first so this layer is cached unless package*.json changes
-COPY package*.json ./
-RUN npm install 
+COPY package.json package-lock.json ./
+RUN npm ci
 
 # Rest of the source (will be overridden by the bind mount in dev anyway)
 COPY . .
