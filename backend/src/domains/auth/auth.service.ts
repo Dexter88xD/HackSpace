@@ -774,11 +774,24 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired token');
     }
 
-    user.passwordHash = await bcrypt.hash(updatePasswordDto.password, 12);
-    user.otpHash = null;
-    user.otpExpiresAt = null;
-    user.tokenVersion += 1;
-    await this.userRepository.save(user);
+    const result = await this.userRepository.update(
+      {
+        id: user.id,
+        passwordHash: user.passwordHash,
+        emailVerified: true,
+        deletedAt: IsNull(),
+      },
+      {
+        passwordHash: await bcrypt.hash(updatePasswordDto.password, 12),
+        otpHash: null,
+        otpExpiresAt: null,
+        tokenVersion: user.tokenVersion + 1,
+      },
+    );
+
+    if (result.affected !== 1) {
+      throw new BadRequestException('Invalid or expired token');
+    }
 
     this.chatGateway.disconnectUser(user.id);
 
