@@ -1,9 +1,17 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './domains/auth/auth.module';
+import { publicApiThrottleOptionsFromConfig } from './domains/auth/api-keys/public-api.guard';
+import {
+  UNAUTHENTICATED_THROTTLE_OPTIONS,
+  UnauthenticatedRateLimitGuard,
+  unauthenticatedThrottleOptionsFromConfig,
+} from './domains/auth/guards/unauthenticated-rate-limit.guard';
 import { HackathonsModule } from './domains/hackathons/hackathons.module';
 import { TeamsModule } from './domains/teams/teams.module';
 import { EmailModule } from './shared/email/email.module';
@@ -24,6 +32,11 @@ import { ScheduleModule } from '@nestjs/schedule';
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
+    }),
+    ThrottlerModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: publicApiThrottleOptionsFromConfig,
     }),
     TypeOrmModule.forRoot({
       type: 'postgres',
@@ -51,6 +64,17 @@ import { ScheduleModule } from '@nestjs/schedule';
     AdminModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    AppService,
+    {
+      provide: UNAUTHENTICATED_THROTTLE_OPTIONS,
+      inject: [ConfigService],
+      useFactory: unauthenticatedThrottleOptionsFromConfig,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: UnauthenticatedRateLimitGuard,
+    },
+  ],
 })
 export class AppModule {}
