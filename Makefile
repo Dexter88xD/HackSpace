@@ -97,7 +97,7 @@ db:
 	$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 migration:
-	$(COMPOSE) exec backend npm run typeorm migration:run -- -d src/database/data-source.ts
+	$(COMPOSE) exec backend npm run migration:run
 
 migration-generate:
 	@test -n "$(name)" || { echo "Usage: make migration-generate name=<MigrationName>" >&2; exit 1; }
