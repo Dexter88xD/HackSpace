@@ -23,7 +23,7 @@ const DEFAULT_UNAUTHENTICATED_LIMIT = 20;
 const DEFAULT_AUTHENTICATED_LIMIT = 60;
 const DEFAULT_WINDOW_SECONDS = 60;
 
-function positiveInt(
+export function positiveInt(
   config: ConfigService,
   name: string,
   fallback: number,
