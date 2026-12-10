@@ -1,8 +1,5 @@
+import type { EvaluationPhaseViewProps } from "@/types/hackathon";
 import { CalendarDays, ClipboardCheck } from "lucide-react";
-
-type EvaluationPhaseViewProps = {
-  evaluationEndAt: string;
-};
 
 export default function EvaluationPhaseView({
   evaluationEndAt,

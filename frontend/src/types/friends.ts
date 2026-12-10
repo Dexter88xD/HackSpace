@@ -16,11 +16,7 @@ export interface FriendRequest {
   createdAt: string;
 }
 
-export type FriendshipStatus =
-  | "none"
-  | "outgoing"
-  | "incoming"
-  | "accepted";
+type FriendshipStatus = "none" | "outgoing" | "incoming" | "accepted";
 
 export interface RelationshipStatus {
   status: FriendshipStatus;
@@ -34,3 +30,19 @@ export interface SendFriendRequestResponse {
   status: "PENDING";
   createdAt: string;
 }
+
+export type FriendshipButtonProps = {
+  userId: number;
+  isOwnProfile?: boolean;
+};
+
+export type FriendshipAction =
+  | "send"
+  | "accept"
+  | "reject"
+  | "cancel"
+  | "remove";
+
+export type ExistingFriendshipAction = Exclude<FriendshipAction, "send">;
+
+export type FriendshipTab = "friends" | "incoming" | "outgoing" | "search";

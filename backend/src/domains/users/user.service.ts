@@ -25,7 +25,8 @@ import { ProfileResponseDto } from './dto/profile-response-dto';
 import { PublicProfileResponseDto } from './dto/public-profile-response.dto';
 
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
-import { FileManager, UploadFile } from '../../shared/files/file-manager';
+import { FileManager } from '../../shared/files/file-manager';
+import type { UploadFile } from '../../shared/files/interfaces/upload-file.interface';
 import { FileBucket } from '../../shared/files/file-bucket';
 import { FileType } from '../../shared/files/file-type';
 

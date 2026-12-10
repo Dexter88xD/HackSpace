@@ -27,6 +27,7 @@ import { randomBytes } from 'crypto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { ChatGateway } from '../chat/chat.gateway';
+import type { OAuthProfile } from './interfaces/oauth-profile.interface';
 
 const MAX_RESET_ATTEMPTS = 5;
 const RESET_COOLDOWN_MS = 3 * 60 * 1000;
@@ -799,12 +800,4 @@ export class AuthService {
       message: 'Password updated successfully',
     };
   }
-}
-
-interface OAuthProfile {
-  providerUserId: string;
-  username: string;
-  fullName: string;
-  email: string | null;
-  emailVerified: boolean;
 }

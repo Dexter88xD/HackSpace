@@ -15,7 +15,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-request.interface';
-import type { UploadFile } from '../../shared/files/file-manager';
+import type { UploadFile } from '../../shared/files/interfaces/upload-file.interface';
 import { TeamSubmissionsService } from './team-submissions.service';
 
 @Controller('teams/:teamId/submission')

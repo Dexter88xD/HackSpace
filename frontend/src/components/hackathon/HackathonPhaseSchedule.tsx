@@ -1,16 +1,11 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PHASE_ORDER } from "@/schemas/hackathon.schema";
-import {
+import type {
   HackathonPhaseName,
-  type HackathonPhaseResponse,
+  HackathonPhaseScheduleProps,
+  HackathonPhaseResponse,
 } from "@/types/hackathon";
-
-type HackathonPhaseScheduleProps = {
-  phases: HackathonPhaseResponse[];
-  currentPhaseName: HackathonPhaseName | null;
-  now: number;
-};
 
 const PHASE_LABELS: Record<HackathonPhaseName, string> = {
   LAUNCH: "Launch",

@@ -5,7 +5,7 @@ import {
   MessageFooter,
   MessageHeader,
 } from "@/components/ui/message";
-import { ChatProps } from "@/types/chat";
+import type { ChatProps } from "@/types/chat";
 
 export default function ChatMessage({ messages, currentUserId }: ChatProps) {
   return (
@@ -15,7 +15,9 @@ export default function ChatMessage({ messages, currentUserId }: ChatProps) {
         return (
           <Message key={message.id} align={isOwnMessage ? "end" : "start"}>
             <MessageContent>
-              <MessageHeader>{message.sender?.username ?? "Deleted user"}</MessageHeader>
+              <MessageHeader>
+                {message.sender?.username ?? "Deleted user"}
+              </MessageHeader>
               <Bubble variant={isOwnMessage ? "default" : "muted"}>
                 <BubbleContent>{message.content}</BubbleContent>
               </Bubble>

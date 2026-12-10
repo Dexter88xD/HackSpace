@@ -14,19 +14,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { HackathonRoleName } from "@/types/hackathon";
-
-type RegistrationPhaseViewProps = {
-  hackathonId: number;
-  registrationEndAt: string;
-  isRegistered: boolean;
-  membershipRole: HackathonRoleName | null;
-  isMembershipPending: boolean;
-  isMembershipError: boolean;
-  isMembershipSuccess: boolean;
-  canEdit: boolean;
-  onRetryMembership: () => void;
-};
+import {
+  HackathonRoleName,
+  type RegistrationPhaseViewProps,
+} from "@/types/hackathon";
 
 export default function RegistrationPhaseView({
   hackathonId,

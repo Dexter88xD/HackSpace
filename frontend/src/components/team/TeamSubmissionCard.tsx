@@ -7,7 +7,6 @@ import {
   setSubmissionStatus,
   submissionDownloadUrl,
   uploadSubmissionFile,
-  type TeamSubmission,
 } from "@/api/team-submission";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,13 +22,12 @@ import {
   submissionFileAccept,
   UploadValidationError,
 } from "@/lib/upload-file-validation";
-import { isPreviewableFileType } from "@/types/file";
+import { isPreviewableFileType } from "@/lib/file-preview";
 import FilePreview from "../file/FilePreview";
-
-type Action =
-  | { type: "upload"; files: File[] }
-  | { type: "delete"; id: string }
-  | { type: "status"; submitted: boolean };
+import type {
+  SubmissionMutationAction,
+  TeamSubmission,
+} from "@/types/team-submission";
 
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();
@@ -48,7 +46,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   });
 
   const mutation = useMutation({
-    mutationFn: async (action: Action) => {
+    mutationFn: async (action: SubmissionMutationAction) => {
       switch (action.type) {
         case "upload":
           for (const file of action.files) {
@@ -80,7 +78,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
     },
   });
 
-  function run(action: Action) {
+  function run(action: SubmissionMutationAction) {
     setFileError("");
     mutation.mutate(action);
   }
@@ -91,9 +89,10 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   if (error instanceof UploadValidationError) {
     uploadMessage = error.message;
   } else if (isAxiosError<{ message?: string }>(error)) {
-    uploadMessage = error.response?.status === 413
-      ? "This file is too large. Choose a smaller file."
-      : error.response?.data?.message;
+    uploadMessage =
+      error.response?.status === 413
+        ? "This file is too large. Choose a smaller file."
+        : error.response?.data?.message;
   }
   const busy = mutation.isPending;
 

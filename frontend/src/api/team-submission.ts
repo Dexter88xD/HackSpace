@@ -1,15 +1,7 @@
 import api from "./client";
+import type { TeamSubmission } from "@/types/team-submission";
 import { uploadProgressHandler } from "./upload-progress";
 import { validateUploadFile } from "@/lib/upload-file-validation";
-
-export interface TeamSubmission {
-  submittedAt: string | null;
-  isSubmitted: boolean;
-  filesLimit: number;
-  fileMaxSize: number;
-  files: { id: string; name: string; fileType: string }[];
-  blocked: Record<"upload" | "delete" | "submit" | "unsubmit", string | null>;
-}
 
 function path(teamId: number) {
   return `/teams/${teamId}/submission`;
@@ -57,8 +49,14 @@ export function submissionPreviewUrl(teamId: number, fileId: string) {
   return `/api${path(teamId)}/files/${fileId}/preview`;
 }
 
-export async function getPreviewText(teamId: number, fileId: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetch(submissionDownloadUrl(teamId, fileId), { signal });
+export async function getPreviewText(
+  teamId: number,
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const response = await fetch(submissionDownloadUrl(teamId, fileId), {
+    signal,
+  });
 
   if (!response.ok) {
     throw new Error(`Could not load the file (${response.status})`);

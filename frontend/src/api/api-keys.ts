@@ -1,13 +1,5 @@
 import api from "./client";
-
-export interface ApiKeyMetadata {
-  id: string;
-  createdAt: string;
-}
-
-export interface IssuedApiKey extends ApiKeyMetadata {
-  apiKey: string;
-}
+import type { ApiKeyMetadata, IssuedApiKey } from "@/types/api-key";
 
 export async function listApiKeys(): Promise<ApiKeyMetadata[]> {
   const response = await api.get<ApiKeyMetadata[]>("/users/me/api-keys");

@@ -3,12 +3,7 @@ import { getProfileSkills } from "@/api/skills";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import type { Profile } from "@/types/profile";
-
-type ProfileInfoProps = {
-  profile: Profile;
-  onEdit: () => void;
-};
+import type { ProfileInfoProps } from "@/types/profile";
 
 export function ProfileInfo({ profile, onEdit }: ProfileInfoProps) {
   const skillsQuery = useQuery({

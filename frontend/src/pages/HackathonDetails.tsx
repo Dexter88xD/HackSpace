@@ -17,7 +17,7 @@ import { JudgeManagement } from "@/components/jury/JudgeManagement";
 import { ScoringCriteriaManagement } from "@/components/jury/ScoringCriteriaManagement";
 import { JuryEvaluation } from "@/components/jury/JuryEvaluation";
 import { HackathonRankings } from "@/components/jury/HackathonRankings";
-import HackathonPhaseSchedule from "@/components/hackathon/hackathon-phase-schedule";
+import HackathonPhaseSchedule from "@/components/hackathon/HackathonPhaseSchedule";
 import LaunchPhaseView from "@/components/hackathon/phases/launch-phase-view";
 import RegistrationPhaseView from "@/components/hackathon/phases/registration-phase-view";
 import InProgressPhaseView from "@/components/hackathon/phases/in-progress-phase-view";

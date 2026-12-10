@@ -41,7 +41,7 @@ export type EligibleTeam = {
   isComplete: boolean;
 };
 
-export type CriterionScore = {
+type CriterionScore = {
   criterionId: number;
   title: string;
   score: number | null;
@@ -68,7 +68,7 @@ export type UpsertTeamScoresPayload = {
   scores: CriterionScorePayload[];
 };
 
-export type RankingStatus = "EVALUATED" | "NOT_EVALUATED";
+type RankingStatus = "EVALUATED" | "NOT_EVALUATED";
 
 export type TeamRanking = {
   rank: number | null;
@@ -77,4 +77,48 @@ export type TeamRanking = {
   averageScore: number | null;
   completedEvaluations: number;
   status: RankingStatus;
+};
+
+export type HackathonRankingsProps = {
+  hackathonId: number;
+  userId: number;
+  isPublished: boolean;
+};
+
+export type JudgeManagementProps = {
+  hackathonId: number;
+  canManage: boolean;
+};
+
+export type JuryEvaluationProps = {
+  hackathonId: number;
+  userId: number;
+};
+
+export type JurySubmissionViewerProps = {
+  teamId: number;
+  userId: number;
+};
+
+export type ScoringCriteriaManagementProps = {
+  hackathonId: number;
+  canManage: boolean;
+};
+
+export type TeamEvaluationFormProps = {
+  hackathonId: number;
+  teamId: number;
+  userId: number;
+  onStatusChange: (status: EvaluationStatus) => void;
+};
+
+export type EvaluationStatus = {
+  isDirty: boolean;
+  isSaving: boolean;
+};
+
+export type ScoreDraft = {
+  criterionId: number;
+  score: string;
+  comment: string;
 };

@@ -1,5 +1,5 @@
-import { Socket } from 'socket.io';
-import { JwtPayload } from '../../auth/interfaces/jwt-payload.interface';
+import type { Socket } from 'socket.io';
+import type { JwtPayload } from '../../auth/interfaces/jwt-payload.interface';
 
 export interface AuthenticatedSocketData {
   user?: JwtPayload;

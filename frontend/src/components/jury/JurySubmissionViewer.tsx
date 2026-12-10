@@ -5,15 +5,14 @@ import FilePreview from "@/components/file/FilePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { isPreviewableFileType } from "@/types/file";
-import { getJuryError } from "./jury-error";
+import { isPreviewableFileType } from "@/lib/file-preview";
+import { getJuryError } from "./utils/jury-error";
+import type { JurySubmissionViewerProps } from "@/types/jury";
 
-type Props = {
-  teamId: number;
-  userId: number;
-};
-
-export function JurySubmissionViewer({ teamId, userId }: Props) {
+export function JurySubmissionViewer({
+  teamId,
+  userId,
+}: JurySubmissionViewerProps) {
   const query = useQuery({
     queryKey: ["jury-submission", userId, teamId],
     queryFn: ({ signal }) => getSubmission(teamId, signal),

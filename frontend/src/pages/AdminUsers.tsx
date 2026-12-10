@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { UserX } from "lucide-react";
-import { getAdminUsers, type AdminUser } from "@/api/admin";
+import { getAdminUsers } from "@/api/admin";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HackathonPagination } from "@/components/hackathon/HackathonPagination";
+import type { AdminUser } from "@/types/admin";
 
 // Page 1 and an empty search are left out of the URL.
 function toParams(page: number, search: string) {
@@ -157,13 +158,17 @@ export default function AdminUsers() {
                 <table className="w-full text-left text-sm">
                   <thead className="bg-muted/50 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <tr>
-                      {["Username", "Full name", "Email", "Role", "Actions"].map(
-                        (heading) => (
-                          <th key={heading} scope="col" className="px-6 py-4">
-                            {heading}
-                          </th>
-                        ),
-                      )}
+                      {[
+                        "Username",
+                        "Full name",
+                        "Email",
+                        "Role",
+                        "Actions",
+                      ].map((heading) => (
+                        <th key={heading} scope="col" className="px-6 py-4">
+                          {heading}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">

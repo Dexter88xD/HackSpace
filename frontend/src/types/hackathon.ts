@@ -1,3 +1,6 @@
+import type { MyTeamResponse } from "./team";
+import type { UseQueryResult } from "@tanstack/react-query";
+
 export enum HackathonPhaseName {
   LAUNCH = "LAUNCH",
   REGISTRATION = "REGISTRATION",
@@ -95,4 +98,39 @@ export type HackathonSettings = {
   maxTeamMembers: number;
   filesLimit: number;
   fileMaxSize: number;
+};
+
+export type HackathonPhaseScheduleProps = {
+  phases: HackathonPhaseResponse[];
+  currentPhaseName: HackathonPhaseName | null;
+  now: number;
+};
+
+export type EvaluationPhaseViewProps = {
+  evaluationEndAt: string;
+};
+
+export type InProgressPhaseViewProps = {
+  phaseEndAt: string;
+  membership: HackathonMembershipResponse | undefined;
+  isMembershipPending: boolean;
+  isMembershipError: boolean;
+  onRetryMembership: () => void;
+  teamQuery: UseQueryResult<MyTeamResponse, unknown>;
+};
+
+export type RegistrationPhaseViewProps = {
+  hackathonId: number;
+  registrationEndAt: string;
+  isRegistered: boolean;
+  membershipRole: HackathonRoleName | null;
+  isMembershipPending: boolean;
+  isMembershipError: boolean;
+  isMembershipSuccess: boolean;
+  canEdit: boolean;
+  onRetryMembership: () => void;
+};
+
+export type LaunchPhaseViewProps = {
+  registrationStartAt: string;
 };

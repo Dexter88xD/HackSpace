@@ -1,8 +1,5 @@
+import type { LaunchPhaseViewProps } from "@/types/hackathon";
 import { CalendarDays, Info } from "lucide-react";
-
-type LaunchPhaseViewProps = {
-  registrationStartAt: string;
-};
 
 export default function LaunchPhaseView({
   registrationStartAt,

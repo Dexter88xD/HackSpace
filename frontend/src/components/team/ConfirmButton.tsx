@@ -9,18 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-
-type ConfirmButtonProps = {
-  label: string;
-  title: string;
-  description: string;
-  confirmLabel: string;
-  onConfirm: () => void;
-  isPending: boolean;
-  disabled?: boolean;
-  size?: "default" | "sm";
-  destructive?: boolean;
-};
+import type { ConfirmButtonProps } from "@/types/team";
 
 function ConfirmButton({
   label,
