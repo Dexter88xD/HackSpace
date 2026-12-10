@@ -631,17 +631,6 @@ export class TeamsService {
     return { team: await this.findOne(membership.team.id) };
   }
 
-  // Used by other features (team chat) to check access to a team.
-  async isMember(teamId: number, userId: number) {
-    const count = await this.teamMemberRepository.count({
-      where: {
-        team: { id: teamId },
-        hackathonUser: { user: { id: userId } },
-      },
-    });
-    return count > 0;
-  }
-
   // The leader is the member who joined first.
   private async findLeaderId(manager: EntityManager, teamId: number) {
     const leader = await manager.findOne(TeamMember, {

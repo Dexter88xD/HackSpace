@@ -201,7 +201,7 @@ export default function HackathonTeam({
   };
 
   const requestMutation = useMutation({
-    mutationFn: (teamId: number) => requestToJoin(teamId),
+    mutationFn: requestToJoin,
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: ["my-join-requests", hackathonId],
@@ -209,7 +209,7 @@ export default function HackathonTeam({
   });
 
   const cancelMutation = useMutation({
-    mutationFn: (requestId: number) => cancelJoinRequest(requestId),
+    mutationFn: cancelJoinRequest,
     onSuccess: () =>
       queryClient.invalidateQueries({
         queryKey: ["my-join-requests", hackathonId],
@@ -217,14 +217,14 @@ export default function HackathonTeam({
   });
 
   const acceptMutation = useMutation({
-    mutationFn: (requestId: number) => acceptJoinRequest(requestId),
+    mutationFn: acceptJoinRequest,
     onSuccess: (newTeam) => showTeam(newTeam),
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["join-requests", team?.id] }),
   });
 
   const rejectMutation = useMutation({
-    mutationFn: (requestId: number) => rejectJoinRequest(requestId),
+    mutationFn: rejectJoinRequest,
     onSettled: () =>
       queryClient.invalidateQueries({ queryKey: ["join-requests", team?.id] }),
   });
@@ -250,12 +250,12 @@ export default function HackathonTeam({
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (teamId: number) => deleteTeam(teamId),
+    mutationFn: deleteTeam,
     onSuccess: () => showTeam(null),
   });
 
   const leaveMutation = useMutation({
-    mutationFn: (teamId: number) => leaveTeam(teamId),
+    mutationFn: leaveTeam,
     onSuccess: () => showTeam(null),
   });
 

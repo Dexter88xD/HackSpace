@@ -324,9 +324,7 @@ export class AuthService {
     url.searchParams.set('client_id', provider.clientId);
     url.searchParams.set('redirect_uri', provider.callbackUrl);
     url.searchParams.set('scope', provider.scope);
-    if (provider.responseType) {
-      url.searchParams.set('response_type', provider.responseType);
-    }
+    url.searchParams.set('response_type', 'code');
     url.searchParams.set('state', state);
     return { url: url.toString(), state };
   }
@@ -440,10 +438,8 @@ export class AuthService {
         clientId: string;
         clientSecret: string;
         authorizationUrl: string;
-        tokenUrl: string;
         callbackUrl: string;
         scope: string;
-        responseType?: string;
         fetchProfile: (code: string) => Promise<OAuthProfile>;
       }
     > = {
@@ -472,10 +468,8 @@ export class AuthService {
       clientId,
       clientSecret,
       authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth',
-      tokenUrl: 'https://oauth2.googleapis.com/token',
       callbackUrl,
       scope: 'openid email profile',
-      responseType: 'code',
       fetchProfile: (code: string) =>
         this.fetchGoogleProfile(code, clientId, clientSecret, callbackUrl),
     };
@@ -492,10 +486,8 @@ export class AuthService {
       clientId,
       clientSecret,
       authorizationUrl: 'https://api.intra.42.fr/oauth/authorize',
-      tokenUrl: 'https://api.intra.42.fr/oauth/token',
       callbackUrl,
       scope: 'public',
-      responseType: 'code',
       fetchProfile: (code: string) =>
         this.fetchIntraProfile(code, clientId, clientSecret, callbackUrl),
     };
