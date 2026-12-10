@@ -8,8 +8,8 @@ import {
   rejectFriendRequest,
   cancelFriendRequest,
   removeFriend,
-} from "@/api/friendships";
-import { Action, FriendshipButtonProps } from "@/types/friendship";
+} from "@/api/friends";
+import type { FriendshipAction, FriendshipButtonProps } from "@/types/friends";
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
@@ -36,7 +36,7 @@ export default function FriendshipButton({
   });
 
   const mutation = useMutation({
-    mutationFn: async (action: Action) => {
+    mutationFn: async (action: FriendshipAction) => {
       const friendshipId = relationshipQuery.data?.friendshipId;
 
       if (action === "send") {

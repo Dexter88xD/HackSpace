@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { PHASE_ORDER } from "@/schemas/hackathon.schema";
 import {
   HackathonPhaseName,
-  HackathonPhaseScheduleProps,
+  type HackathonPhaseScheduleProps,
   type HackathonPhaseResponse,
 } from "@/types/hackathon";
 

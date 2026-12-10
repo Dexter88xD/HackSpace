@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { isPreviewableFileType } from "@/types/file";
 import { getJuryError } from "./utils/jury-error";
-import { JurySubmissionViewerProps } from "@/types/jury";
+import type { JurySubmissionViewerProps } from "@/types/jury";
 
 export function JurySubmissionViewer({
   teamId,

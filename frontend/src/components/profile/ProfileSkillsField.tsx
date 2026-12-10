@@ -12,7 +12,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import { ProfileSkillsFieldProps } from "@/types/profile";
+import type { ProfileSkillsFieldProps } from "@/types/profile";
 
 export function ProfileSkillsField({
   selected,

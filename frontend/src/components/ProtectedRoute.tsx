@@ -2,14 +2,15 @@ import { Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "@/api/auth";
 import { Spinner } from "./ui/spinner";
-import { ProtectedRouteProps } from "@/types/auth";
+import type { ProtectedRouteProps } from "@/types/auth";
 
 // Protects authenticated routes by validating the user's HttpOnly authentication
 // cookie through /auth/me, displaying a loading spinner while authentication is
 // being checked, and redirecting unauthenticated users to the login page.
-export default function ProtectedRoute(
-  { children, requiredRole }: ProtectedRouteProps,
-) {
+export default function ProtectedRoute({
+  children,
+  requiredRole,
+}: ProtectedRouteProps) {
   const meQuery = useQuery({
     queryKey: ["me"],
     queryFn: getMe,

@@ -1,4 +1,4 @@
-import { AdminUser, AdminUsersPage } from "@/types/admin";
+import type { AdminUser, AdminUsersPage } from "@/types/admin";
 import api from "./client";
 import type { UserRole } from "@/types/auth";
 

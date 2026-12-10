@@ -1,4 +1,3 @@
-
 import {
   Pagination,
   PaginationContent,
@@ -6,7 +5,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@/components/ui/pagination";
-import { HackathonPaginationProps } from "@/types/hackathon";
+import type { HackathonPaginationProps } from "@/types/hackathon";
 
 export function HackathonPagination({
   currentPage,
@@ -27,17 +26,13 @@ export function HackathonPagination({
               }
             }}
             className={
-              isFirstPage
-                ? "pointer-events-none opacity-40"
-                : "cursor-pointer"
+              isFirstPage ? "pointer-events-none opacity-40" : "cursor-pointer"
             }
           />
         </PaginationItem>
 
         <PaginationItem>
-          <span className="text-sm font-medium">
-            {currentPage}
-          </span>
+          <span className="text-sm font-medium">{currentPage}</span>
         </PaginationItem>
 
         <PaginationItem>
@@ -48,9 +43,7 @@ export function HackathonPagination({
               }
             }}
             className={
-              isLastPage
-                ? "pointer-events-none opacity-40"
-                : "cursor-pointer"
+              isLastPage ? "pointer-events-none opacity-40" : "cursor-pointer"
             }
           />
         </PaginationItem>

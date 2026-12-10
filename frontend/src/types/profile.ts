@@ -1,5 +1,5 @@
-import { SelectedSkill } from "./skill";
-import { User } from "./user";
+import type { SelectedSkill } from "./skill";
+import type { User } from "./user";
 
 export interface Profile {
   id: number;

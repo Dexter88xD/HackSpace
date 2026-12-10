@@ -1,4 +1,4 @@
-import {
+import type {
   HackathonFiltersType,
   HackathonMembershipResponse,
   HackathonPhaseResponse,

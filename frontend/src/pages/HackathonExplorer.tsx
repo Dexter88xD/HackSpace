@@ -2,7 +2,7 @@ import HackathonFilters from "@/components/hackathon/HackathonFilters";
 import { getHackathons } from "@/api/hackathon";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { HackathonFiltersType } from "@/types/hackathon";
+import type { HackathonFiltersType } from "@/types/hackathon";
 import { LoaderCircle } from "lucide-react";
 import { HackathonCard } from "@/components/hackathon/HackathonCard";
 import { HackathonPagination } from "@/components/hackathon/HackathonPagination";

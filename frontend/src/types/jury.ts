@@ -41,7 +41,7 @@ export type EligibleTeam = {
   isComplete: boolean;
 };
 
-export type CriterionScore = {
+type CriterionScore = {
   criterionId: number;
   title: string;
   score: number | null;
@@ -68,7 +68,7 @@ export type UpsertTeamScoresPayload = {
   scores: CriterionScorePayload[];
 };
 
-export type RankingStatus = "EVALUATED" | "NOT_EVALUATED";
+type RankingStatus = "EVALUATED" | "NOT_EVALUATED";
 
 export type TeamRanking = {
   rank: number | null;

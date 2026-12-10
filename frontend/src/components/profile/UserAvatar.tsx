@@ -1,4 +1,4 @@
-import { UserAvatarProps } from "@/types/profile";
+import type { UserAvatarProps } from "@/types/profile";
 import { useState } from "react";
 
 export function UserAvatar({

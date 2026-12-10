@@ -9,9 +9,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ConfirmButtonProps } from "@/types/team";
-
-
+import type { ConfirmButtonProps } from "@/types/team";
 
 function ConfirmButton({
   label,

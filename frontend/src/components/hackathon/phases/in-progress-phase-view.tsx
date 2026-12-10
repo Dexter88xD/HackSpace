@@ -1,7 +1,7 @@
 import { CalendarDays, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { HackathonRoleName, InProgressPhaseViewProps } from "@/types/hackathon";
+import { HackathonRoleName, type InProgressPhaseViewProps } from "@/types/hackathon";
 
 export default function InProgressPhaseView({
   phaseEndAt,

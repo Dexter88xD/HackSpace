@@ -1,7 +1,7 @@
 import { joinChatRoom, getMessages } from "@/api/chat";
 import { socket } from "@/api/socket";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { LiveMessage, Message } from "@/types/message";
+import type { LiveMessage, Message } from "@/types/message";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 

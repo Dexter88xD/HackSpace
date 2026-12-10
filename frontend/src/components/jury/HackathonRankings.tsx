@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { getJuryError } from "./utils/jury-error";
-import { HackathonRankingsProps } from "@/types/jury";
+import type { HackathonRankingsProps } from "@/types/jury";
 
 export function HackathonRankings({
   hackathonId,

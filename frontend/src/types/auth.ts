@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export type UserRole = "ROLE_USER" | "ROLE_ADMIN";
 
 export interface AuthenticatedUser {
@@ -34,7 +36,7 @@ export interface AuthMessageResponse {
 }
 
 export type ProtectedRouteProps = {
-  children: React.ReactNode;
+  children: ReactNode;
   requiredRole?: UserRole;
 };
 

@@ -1,7 +1,7 @@
 import type { TeamFormValues } from "@/schemas/team.schema";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 
-export type TeamMember = {
+type TeamMember = {
   userId: number;
   username: string;
   fullName: string;
@@ -100,8 +100,3 @@ export type TeamListProps = {
   isBusy: boolean;
   canRequest: boolean;
 };
-
-export type Action =
-  | { type: "upload"; files: File[] }
-  | { type: "delete"; id: string }
-  | { type: "status"; submitted: boolean };

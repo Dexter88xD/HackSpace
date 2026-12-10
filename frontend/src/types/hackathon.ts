@@ -1,5 +1,5 @@
-import { getMyTeam } from "@/api/team";
-import { UseQueryResult } from "@tanstack/react-query";
+import type { MyTeamResponse } from "./team";
+import type { UseQueryResult } from "@tanstack/react-query";
 
 export enum HackathonPhaseName {
   LAUNCH = "LAUNCH",
@@ -116,7 +116,7 @@ export type InProgressPhaseViewProps = {
   isMembershipPending: boolean;
   isMembershipError: boolean;
   onRetryMembership: () => void;
-  teamQuery: UseQueryResult<Awaited<ReturnType<typeof getMyTeam>>, unknown>;
+  teamQuery: UseQueryResult<MyTeamResponse, unknown>;
 };
 
 export type RegistrationPhaseViewProps = {

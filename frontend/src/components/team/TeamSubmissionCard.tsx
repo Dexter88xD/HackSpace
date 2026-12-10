@@ -24,7 +24,7 @@ import {
 } from "@/lib/upload-file-validation";
 import { isPreviewableFileType } from "@/types/file";
 import FilePreview from "../file/FilePreview";
-import { Action } from "@/types/team";
+import type { SubmissionMutationAction } from "@/types/team-submission";
 import { TeamSubmission } from "@/types/team-submission";
 
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
@@ -44,7 +44,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   });
 
   const mutation = useMutation({
-    mutationFn: async (action: Action) => {
+    mutationFn: async (action: SubmissionMutationAction) => {
       switch (action.type) {
         case "upload":
           for (const file of action.files) {
@@ -76,7 +76,7 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
     },
   });
 
-  function run(action: Action) {
+  function run(action: SubmissionMutationAction) {
     setFileError("");
     mutation.mutate(action);
   }

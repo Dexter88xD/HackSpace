@@ -17,7 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EvaluationStatus, JuryEvaluationProps } from "@/types/jury";
+import type { EvaluationStatus, JuryEvaluationProps } from "@/types/jury";
 
 export function JuryEvaluation({ hackathonId, userId }: JuryEvaluationProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);

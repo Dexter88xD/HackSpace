@@ -1,4 +1,4 @@
-import { LaunchPhaseViewProps } from "@/types/hackathon";
+import type { LaunchPhaseViewProps } from "@/types/hackathon";
 import { CalendarDays, Info } from "lucide-react";
 
 export default function LaunchPhaseView({

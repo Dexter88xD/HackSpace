@@ -9,7 +9,7 @@ import {
   ResetVerificationResponse,
   UpdatePasswordData,
   AuthMessageResponse,
-  OAuthProvider,
+  type OAuthProvider,
 } from "@/types/auth";
 
 export const startOAuth = (provider: OAuthProvider) => {

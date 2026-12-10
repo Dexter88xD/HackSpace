@@ -1,4 +1,4 @@
-import { Message, SendMessageAck } from "@/types/message";
+import type { Message, SendMessageAck } from "@/types/message";
 import api from "./client";
 import { socket } from "./socket";
 
@@ -18,15 +18,14 @@ export function joinChatRoom(
         error?: string;
       },
     ) => {
-
       if (err) {
-        setError("Joining timed out. Please try again")
-        setIsJoined(false)
+        setError("Joining timed out. Please try again");
+        setIsJoined(false);
         return;
       }
       if (!response.success) {
-        setError(response?.error ?? "Failed to join chat room")
-        setIsJoined(false)
+        setError(response?.error ?? "Failed to join chat room");
+        setIsJoined(false);
         return;
       }
 
@@ -77,8 +76,6 @@ export async function getMessages(chatRoomId: number) {
 }
 
 export const getOrCreatePrivateChat = async (friendId: number) => {
-  const response = await api.post(
-    `chat-rooms/private/${friendId}`
-  );
+  const response = await api.post(`chat-rooms/private/${friendId}`);
   return response.data;
 };

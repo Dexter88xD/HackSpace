@@ -3,8 +3,6 @@ import { Link } from "react-router-dom";
 import { Building2, CalendarDays } from "lucide-react";
 import type { HackathonCardProps } from "@/types/hackathon";
 
-// This component displays a hackathon's title, organization, description, and dates.
-// TODO: Add a picture to each hackathon card.
 export function HackathonCard({ hackathon }: HackathonCardProps) {
   const startDate = new Date(hackathon.startAt);
   const endDate = new Date(hackathon.endAt);

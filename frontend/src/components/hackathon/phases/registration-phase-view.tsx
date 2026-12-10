@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   HackathonRoleName,
-  RegistrationPhaseViewProps,
+  type RegistrationPhaseViewProps,
 } from "@/types/hackathon";
 
 export default function RegistrationPhaseView({

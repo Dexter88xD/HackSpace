@@ -17,8 +17,7 @@ import {
   rejectFriendRequest,
   cancelFriendRequest,
   removeFriend,
-} from "@/api/friendships";
-// import { Friend } from "@/types/friends";
+} from "@/api/friends";
 import Chat from "@/components/Chat/Chat";
 import { getOrCreatePrivateChat } from "@/api/chat";
 import { MessageCircle } from "lucide-react";
@@ -27,10 +26,8 @@ import { shouldRetryQuery } from "@/lib/query-retry";
 import { useSearchParams } from "react-router-dom";
 
 import { Link } from "react-router-dom";
-import { PresenceStatus } from "@/types/profile";
-
-type Tab = "friends" | "incoming" | "outgoing" | "search";
-type Action = "accept" | "reject" | "cancel" | "remove";
+import type { PresenceStatus } from "@/types/profile";
+import type { FriendshipAction, FriendshipTab } from "@/types/friends";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
@@ -77,7 +74,7 @@ export default function Friends({
   isConnected: boolean;
   connectionError: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<Tab>("friends");
+  const [activeTab, setActiveTab] = useState<FriendshipTab>("friends");
   const [searchParams, setSearchParams] = useSearchParams();
   const isChatOpen = Number(searchParams.get("chatRoomId")) > 0;
   const chatRoomId = Number(searchParams.get("chatRoomId")) || 0;
@@ -114,7 +111,7 @@ export default function Friends({
       action,
       friendshipId,
     }: {
-      action: Action;
+      action: FriendshipAction;
       friendshipId: number;
     }) => {
       switch (action) {
@@ -162,7 +159,7 @@ export default function Friends({
 
   const users = activeQuery.data ?? [];
 
-  function handleAction(action: Action, friendshipId: number) {
+  function handleAction(action: FriendshipAction, friendshipId: number) {
     actionMutation.reset();
     actionMutation.mutate({ action, friendshipId });
   }

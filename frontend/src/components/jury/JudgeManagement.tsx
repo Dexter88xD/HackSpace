@@ -23,7 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { JudgeManagementProps } from "@/types/jury";
+import type { JudgeManagementProps } from "@/types/jury";
 
 export function JudgeManagement({
   hackathonId,

@@ -8,10 +8,10 @@ import { UserAvatar } from "@/components/profile/UserAvatar";
 import { UserRoundX, AlertCircle } from "lucide-react";
 
 import axios from "axios";
-import { getFriends } from "@/api/friendships";
+import { getFriends } from "@/api/friends";
 import PresenceIndicator from "@/components/profile/PresenceIndicator";
 import PageState from "@/components/PageState";
-import { PresenceStatus } from "@/types/profile";
+import type { PresenceStatus } from "@/types/profile";
 
 function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
   return (

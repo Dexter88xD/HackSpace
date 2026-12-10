@@ -1,4 +1,4 @@
-import { PresenceStatus } from "@/types/profile";
+import type { PresenceStatus } from "@/types/profile";
 
 export default function PresenceIndicator({
   status,

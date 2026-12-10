@@ -1,4 +1,4 @@
-import { PageStateProps } from "@/types/page-state";
+import type { PageStateProps } from "@/types/page-state";
 import { Link } from "react-router-dom";
 
 export default function PageState({
@@ -16,10 +16,7 @@ export default function PageState({
         className="w-full rounded-xl border bg-card px-6 py-12 text-center shadow-sm"
       >
         <div className="mx-auto mb-5 flex size-16 items-center justify-center rounded-full bg-muted">
-          <Icon
-            className="size-8 text-muted-foreground"
-            aria-hidden="true"
-          />
+          <Icon className="size-8 text-muted-foreground" aria-hidden="true" />
         </div>
 
         <h1 className="text-2xl font-semibold">{title}</h1>

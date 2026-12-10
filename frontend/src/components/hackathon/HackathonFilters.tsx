@@ -14,7 +14,7 @@ import {
 } from "../ui/select";
 import { SearchIcon } from "lucide-react";
 import {
-  HackathonFiltersType,
+  type HackathonFiltersType,
   HackathonPhaseName,
   HackathonSortField,
   SortOrder,
