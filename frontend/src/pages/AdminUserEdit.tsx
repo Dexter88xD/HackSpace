@@ -22,6 +22,8 @@ import ConfirmButton from "@/components/team/ConfirmButton";
 import { getReturnTo } from "@/lib/navigation";
 import { parseHackathonId } from "@/lib/hackathon-id";
 import { shouldRetryQuery } from "@/lib/query-retry";
+import PageState from "@/components/PageState";
+import { UserRoundX, AlertCircle } from "lucide-react";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
@@ -134,24 +136,18 @@ function EditUser({ id }: { id: string | undefined }) {
         userQuery.error.response?.status === 404);
 
     return (
-      <section className="mx-auto flex min-h-[60vh] max-w-2xl flex-col items-center justify-center gap-4 px-4 py-12 text-center">
-        <h1 role="alert" className="text-2xl font-semibold">
-          {notFound ? "User not found" : "Unable to load user"}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {notFound
+      <PageState
+        icon={notFound ? UserRoundX : AlertCircle}
+        title={notFound ? "User not found" : "Unable to load user"}
+        description={
+          notFound
             ? "This user doesn't exist or has been deleted."
-            : "Something went wrong while loading the user. Please try again."}
-        </p>
-        <div className="flex gap-3">
-          {backLink}
-          {!notFound && (
-            <Button size="sm" onClick={() => void userQuery.refetch()}>
-              Try again
-            </Button>
-          )}
-        </div>
-      </section>
+            : "Something went wrong while loading the user. Please try again."
+        }
+        backTo={returnTo}
+        backLabel="Back to Users"
+        onRetry={notFound ? undefined : () => void userQuery.refetch()}
+      />
     );
   }
 

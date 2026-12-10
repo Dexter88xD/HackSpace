@@ -20,6 +20,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface';
 import type { Response } from 'express';
 import { UpdatePasswordDto } from './dto/update-password.dto';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -75,6 +76,7 @@ export class AuthController {
     };
   }
 
+  @SkipThrottle()
   @Post('logout')
   logout(@Res({ passthrough: true }) res: Response) {
     res.clearCookie('accessToken', {

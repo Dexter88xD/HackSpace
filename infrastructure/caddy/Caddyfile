@@ -6,15 +6,11 @@ http://{$CADDY_HOST} {
 {$CADDY_HOST} {
 	tls internal
 
-	@backend path /api/*
+	@backend path /api /api/* /socket.io /socket.io/*
 	handle @backend {
 		reverse_proxy {$BACKEND_HOST}
 	}
 
-    @socketio path /socket.io/*
-    handle @socketio {
-        reverse_proxy {$BACKEND_HOST}
-    }
 	handle {
 		reverse_proxy {$FRONTEND_HOST}
 	}

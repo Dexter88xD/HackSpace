@@ -18,10 +18,6 @@ function HackathonTable({ hackathons, total, canEdit }: HackathonTableProps) {
           <p className="text-base font-semibold text-foreground">
             No hackathons found
           </p>
-
-          <p className="text-sm text-muted-foreground">
-            Hackathons you organize will appear here.
-          </p>
         </div>
       ) : (
         <>

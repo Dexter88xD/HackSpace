@@ -24,6 +24,7 @@ import ForgotPassword from "@/pages/ForgotPassword";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Footer from "./components/Footer";
+import NotFound from "./pages/NotFound";
 
 function App() {
   const { data: user } = useQuery({
@@ -142,6 +143,7 @@ function App() {
                 </ProtectedRoute>
               }
             />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <Footer />
