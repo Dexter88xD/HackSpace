@@ -8,7 +8,7 @@ import {
   listApiKeys,
   revokeApiKey,
 } from "@/api/api-keys";
-import { IssuedApiKey } from "@/types/api-key";
+import type { IssuedApiKey } from "@/types/api-key";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import {
   AlertDialog,

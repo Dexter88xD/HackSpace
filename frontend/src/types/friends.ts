@@ -36,6 +36,13 @@ export type FriendshipButtonProps = {
   isOwnProfile?: boolean;
 };
 
-export type FriendshipAction = "send" | "accept" | "reject" | "cancel" | "remove";
+export type FriendshipAction =
+  | "send"
+  | "accept"
+  | "reject"
+  | "cancel"
+  | "remove";
+
+export type ExistingFriendshipAction = Exclude<FriendshipAction, "send">;
 
 export type FriendshipTab = "friends" | "incoming" | "outgoing" | "search";

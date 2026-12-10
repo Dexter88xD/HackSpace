@@ -1,15 +1,15 @@
-import { RegisterFormData } from "@/schemas/register.schema";
 import api from "./client";
-import { VerificationFormData } from "@/schemas/verification.schema";
-import { LoginFormData } from "@/schemas/login.schema";
-import {
+import type { RegisterFormData } from "@/schemas/register.schema";
+import type { VerificationFormData } from "@/schemas/verification.schema";
+import type { LoginFormData } from "@/schemas/login.schema";
+import type {
   AuthenticatedUser,
   ForgotPasswordData,
   ResetVerificationData,
   ResetVerificationResponse,
   UpdatePasswordData,
   AuthMessageResponse,
-  type OAuthProvider,
+  OAuthProvider,
 } from "@/types/auth";
 
 export const startOAuth = (provider: OAuthProvider) => {

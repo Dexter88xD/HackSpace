@@ -1,5 +1,5 @@
-import { ApiKeyMetadata, IssuedApiKey } from "@/types/api-key";
 import api from "./client";
+import type { ApiKeyMetadata, IssuedApiKey } from "@/types/api-key";
 
 export async function listApiKeys(): Promise<ApiKeyMetadata[]> {
   const response = await api.get<ApiKeyMetadata[]>("/users/me/api-keys");

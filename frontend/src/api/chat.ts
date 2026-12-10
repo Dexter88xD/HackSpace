@@ -1,5 +1,5 @@
-import type { Message, SendMessageAck } from "@/types/message";
 import api from "./client";
+import type { Message, SendMessageAck } from "@/types/message";
 import { socket } from "./socket";
 
 export function joinChatRoom(

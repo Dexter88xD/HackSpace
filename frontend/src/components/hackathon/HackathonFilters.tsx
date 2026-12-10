@@ -19,8 +19,9 @@ import {
   HackathonSortField,
   SortOrder,
 } from "@/types/hackathon";
-import React, { useState } from "react";
-import { DateRange } from "react-day-picker";
+import type React from "react";
+import { useState } from "react";
+import type { DateRange } from "react-day-picker";
 import { format } from "date-fns";
 
 const phaseOptions = {

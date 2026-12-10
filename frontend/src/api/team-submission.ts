@@ -1,5 +1,5 @@
-import { TeamSubmission } from "@/types/team-submission";
 import api from "./client";
+import type { TeamSubmission } from "@/types/team-submission";
 import { uploadProgressHandler } from "./upload-progress";
 import { validateUploadFile } from "@/lib/upload-file-validation";
 
@@ -49,8 +49,14 @@ export function submissionPreviewUrl(teamId: number, fileId: string) {
   return `/api${path(teamId)}/files/${fileId}/preview`;
 }
 
-export async function getPreviewText(teamId: number, fileId: string, signal?: AbortSignal): Promise<string> {
-  const response = await fetch(submissionDownloadUrl(teamId, fileId), { signal });
+export async function getPreviewText(
+  teamId: number,
+  fileId: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const response = await fetch(submissionDownloadUrl(teamId, fileId), {
+    signal,
+  });
 
   if (!response.ok) {
     throw new Error(`Could not load the file (${response.status})`);

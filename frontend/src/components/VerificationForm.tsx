@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/input-otp";
 import { Controller, useForm } from "react-hook-form";
 import {
-  VerificationFormData,
+  type VerificationFormData,
   verificationSchema,
 } from "@/schemas/verification.schema";
 import { zodResolver } from "@hookform/resolvers/zod";

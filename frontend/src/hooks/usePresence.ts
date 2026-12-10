@@ -1,5 +1,5 @@
 import { socket } from "@/api/socket";
-import { Friend } from "@/types/friends";
+import type { Friend } from "@/types/friends";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 

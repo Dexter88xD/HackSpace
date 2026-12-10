@@ -24,8 +24,7 @@ import {
 } from "@/lib/upload-file-validation";
 import { isPreviewableFileType } from "@/types/file";
 import FilePreview from "../file/FilePreview";
-import type { SubmissionMutationAction } from "@/types/team-submission";
-import { TeamSubmission } from "@/types/team-submission";
+import type { SubmissionMutationAction, TeamSubmission } from "@/types/team-submission";
 
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();

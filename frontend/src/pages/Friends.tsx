@@ -27,7 +27,7 @@ import { useSearchParams } from "react-router-dom";
 
 import { Link } from "react-router-dom";
 import type { PresenceStatus } from "@/types/profile";
-import type { FriendshipAction, FriendshipTab } from "@/types/friends";
+import type { ExistingFriendshipAction, FriendshipTab } from "@/types/friends";
 
 function getErrorMessage(error: unknown, fallback: string): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {
@@ -111,7 +111,7 @@ export default function Friends({
       action,
       friendshipId,
     }: {
-      action: FriendshipAction;
+      action: ExistingFriendshipAction;
       friendshipId: number;
     }) => {
       switch (action) {
@@ -159,7 +159,7 @@ export default function Friends({
 
   const users = activeQuery.data ?? [];
 
-  function handleAction(action: FriendshipAction, friendshipId: number) {
+  function handleAction(action: ExistingFriendshipAction, friendshipId: number) {
     actionMutation.reset();
     actionMutation.mutate({ action, friendshipId });
   }

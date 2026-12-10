@@ -7,13 +7,16 @@ import axios from "axios";
 
 import { forgotPassword, verifyResetOtp, updatePassword } from "@/api/auth";
 
+import type {
+  ForgotPasswordFormData,
+  ResetOtpFormData,
+  ResetPasswordFormData,
+} from "@/schemas/forgot-password.schema";
+
 import {
   forgotPasswordSchema,
   resetOtpSchema,
   resetPasswordSchema,
-  ForgotPasswordFormData,
-  ResetOtpFormData,
-  ResetPasswordFormData,
 } from "@/schemas/forgot-password.schema";
 
 import {

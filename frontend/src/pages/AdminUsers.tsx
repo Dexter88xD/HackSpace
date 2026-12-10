@@ -6,7 +6,7 @@ import { getAdminUsers } from "@/api/admin";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HackathonPagination } from "@/components/hackathon/HackathonPagination";
-import { AdminUser } from "@/types/admin";
+import type { AdminUser } from "@/types/admin";
 
 // Page 1 and an empty search are left out of the URL.
 function toParams(page: number, search: string) {

@@ -1,3 +1,4 @@
+import api from "./client";
 import type {
   HackathonFiltersType,
   HackathonMembershipResponse,
@@ -6,7 +7,6 @@ import type {
   HackathonsResponse,
   HackathonUnregistrationResponse,
 } from "@/types/hackathon";
-import api from "./client";
 
 export const getHackathons = async (params?: HackathonFiltersType) => {
   const response = await api.get<HackathonsResponse>("/hackathons", { params });
