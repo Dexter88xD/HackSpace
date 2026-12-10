@@ -118,7 +118,7 @@ export class HackathonsService {
 
     if (filterQuery.startDate) {
       query.andWhere('hackathon.endAt >= :startDate', {
-        startDate: filterQuery.startDate,
+        startDate: new Date(`${filterQuery.startDate}T00:00:00.000Z`),
       });
     }
 
