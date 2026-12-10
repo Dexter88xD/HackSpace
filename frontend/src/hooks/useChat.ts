@@ -1,7 +1,7 @@
 import { joinChatRoom, getMessages } from "@/api/chat";
 import { socket } from "@/api/socket";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { Message } from "@/types/message";
+import { LiveMessage, Message } from "@/types/message";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -40,7 +40,7 @@ export function useChat(chatRoomId: number, isConnected: boolean) {
 
     let isActive = true;
 
-    function handleNewMessage(newMessage: Message) {
+    function handleNewMessage(newMessage: LiveMessage) {
       if (newMessage.chatRoomId !== chatRoomId) return;
       queryClient.setQueryData<Message[]>(
         ["messages", chatRoomId],

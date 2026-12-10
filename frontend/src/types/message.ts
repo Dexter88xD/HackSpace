@@ -1,15 +1,16 @@
 export type Message = {
   id: number;
-  content: string
+  content: string;
   sentAt: string;
-  chatRoomId: number;
   sender: {
     id: number;
     username: string;
   } | null;
 };
 
+export type LiveMessage = Message & { chatRoomId: number };
+
 export type SendMessageAck = {
-    success: boolean,
-    error?: string,
-}
+  success: boolean;
+  error?: string;
+};
