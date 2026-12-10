@@ -20,8 +20,9 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "typeorm": "typeorm-ts-node-commonjs",
-	"migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
+    "migration:run": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "seed:dev": "ts-node -r tsconfig-paths/register src/database/seeds/index.ts",
+    "admin:create": "ts-node -r tsconfig-paths/register src/database/create-admin.ts",
     "typecheck": "tsc --noEmit --pretty false -p tsconfig.json",
     "typecheck:build": "tsc --noEmit --pretty false -p tsconfig.build.json"
   },

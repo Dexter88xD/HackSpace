@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f docker-compose.yml --env-file .env
 
-.PHONY: all up down re ps logs help \
-        db migration migration-generate seed adminer\
+.PHONY: all up start stop down re ps logs help \
+        db migration migration-generate seed admin adminer\
         lint lint-fix typecheck build\
 		clean-volumes
 
@@ -10,9 +10,16 @@ COMPOSE = docker compose -f docker-compose.yml --env-file .env
 # ==============================
 
 all: up
+	$(MAKE) admin
 
 up:
 	$(COMPOSE) up -d --build --wait --wait-timeout 180
+
+start:
+	$(COMPOSE) start
+
+stop:
+	$(COMPOSE) stop
 
 down:
 	$(COMPOSE) down
@@ -45,6 +52,9 @@ migration-generate:
 
 seed:
 	$(COMPOSE) exec -T backend npm run seed:dev
+
+admin:
+	$(COMPOSE) exec -T backend npm run admin:create
 
 # ==============================
 # Code Quality
@@ -83,6 +93,8 @@ help:
 	@echo "Application:"
 	@echo "  make / make up   Build and start the application"
 	@echo "  make down        Stop and remove containers"
+	@echo "  make start       Start existing containers"
+	@echo "  make stop        Stop containers"
 	@echo "  make re          Restart and rebuild"
 	@echo "  make ps [service=<name>]    Show container status"
 	@echo "  make logs [service=<name>]  Follow container logs"
@@ -93,6 +105,7 @@ help:
 	@echo "  make migration   Run database migrations"
 	@echo "  make migration-generate name=<Name>"
 	@echo "  make seed        Populate development data"
+	@echo "  make admin       Create the initial administrator"
 	@echo ""
 	@echo "Code Quality:"
 	@echo "  make lint        Check code quality"

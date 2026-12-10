@@ -64,6 +64,8 @@ services:
       SEED_EXPECTED_DB: ${SEED_EXPECTED_DB:-transcendence}
       SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
       SEED_USER_PASSWORD: ${SEED_USER_PASSWORD:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy
@@ -118,11 +120,11 @@ services:
   caddy:
     image: caddy:2.10.2-alpine
     depends_on:
-      frontend :
+      frontend:
         condition: service_healthy
-      backend :
+      backend:
         condition: service_healthy
-      minio :
+      minio:
         condition: service_healthy
     restart: unless-stopped
     ports:

@@ -12,56 +12,7 @@ import {
 } from '../../domains/hackathons/entities/hackathon-user.entity';
 
 const DAY = 24 * 60 * 60 * 1000;
-const PHASE_DURATION = 4 * DAY;
-const HACKATHON_COUNT = 200;
-const SEED_PREFIX = '[DEV]';
-
-const THEMES = [
-  'Artificial Intelligence',
-  'Smart Agriculture',
-  'Renewable Energy',
-  'Cybersecurity',
-  'Digital Healthcare',
-  'Financial Inclusion',
-  'Open Data',
-  'Climate Technology',
-  'Education Technology',
-  'Ocean Protection',
-  'Robotics',
-  'Smart Cities',
-  'Cloud Computing',
-  'Data Engineering',
-  'Accessibility',
-  'Water Conservation',
-  'Sustainable Transport',
-  'Space Technology',
-  'Language Learning',
-  'Cultural Heritage',
-];
-
-const FORMATS = [
-  'Challenge',
-  'Hackathon',
-  'Innovation Cup',
-  'Buildathon',
-  'Sprint',
-  'Hackfest',
-  'Open',
-  'Weekend',
-  'Lab',
-  'Quest',
-];
-
-const ORGANIZATIONS = [
-  'HackSpace',
-  'Morocco Tech Community',
-  'Atlas Innovation',
-  'Digital Future Lab',
-  'Open Source Collective',
-  'Campus Innovation Network',
-  'Green Technology Alliance',
-  'Data Builders Community',
-];
+const PHASE_DURATION = 7 * DAY;
 
 const PHASE_NAMES = [
   HackathonPhaseName.LAUNCH,
@@ -71,128 +22,77 @@ const PHASE_NAMES = [
   HackathonPhaseName.FINISHED,
 ];
 
+const HACKATHONS = [
+  { title: 'Future Innovators', phase: -1 },
+  { title: 'Open Source Challenge', phase: 0 },
+  { title: 'Smart Cities Hackathon', phase: 1 },
+  { title: 'Data Engineering Challenge', phase: 2 },
+  { title: 'Cybersecurity Cup', phase: 3 },
+  { title: 'Green Technology Challenge', phase: 4 },
+  { title: 'Web Development Challenge', phase: 1 },
+];
+
 export async function seedHackathons(
   manager: EntityManager,
-  devUser: User,
-  devAdmin: User,
-): Promise<number> {
-  const hackathonRepository = manager.getRepository(Hackathon);
-  const settingsRepository = manager.getRepository(HackathonSettings);
-  const phaseRepository = manager.getRepository(HackathonPhase);
-  const membershipRepository = manager.getRepository(HackathonUser);
+  organizer: User,
+): Promise<void> {
+  const now = Date.now();
 
-  const now = new Date();
-  now.setUTCHours(12, 0, 0, 0);
-  const referenceTime = now.getTime();
-  let created = 0;
-  let settingsCreated = 0;
-  let phasesCreated = 0;
-  let membershipsCreated = 0;
+  for (const event of HACKATHONS) {
+    const title = `[DEMO] ${event.title}`;
 
-  for (let index = 0; index < HACKATHON_COUNT; index++) {
-    const theme = THEMES[index % THEMES.length];
-    const format = FORMATS[Math.floor(index / THEMES.length)];
-    const title = `${SEED_PREFIX} ${theme} ${format}`;
-
-    const activePhaseIndex = index % PHASE_NAMES.length;
-    const scheduleStart =
-      referenceTime - (activePhaseIndex * PHASE_DURATION + DAY);
-
-    let hackathon = await hackathonRepository.findOne({
-      where: { title },
-      relations: {
-        settings: true,
-        phases: true,
-      },
+    const existing = await manager.existsBy(Hackathon, {
+      title,
     });
 
-    if (!hackathon) {
-      hackathon = await hackathonRepository.save(
-        hackathonRepository.create({
-          title,
-          description:
-            `${format} focused on ${theme.toLowerCase()}, ` +
-            'collaboration, practical innovation and problem-solving.',
-          organizationName: ORGANIZATIONS[index % ORGANIZATIONS.length],
-          startAt: new Date(scheduleStart),
-          endAt: new Date(scheduleStart + PHASE_NAMES.length * PHASE_DURATION),
-        }),
-      );
+    if (existing) continue;
 
-      created++;
-    }
+    const start =
+      event.phase === -1
+        ? now + 2 * DAY
+        : now - event.phase * PHASE_DURATION - DAY;
 
-    const organizer = index % 2 === 0 ? devUser : devAdmin;
-
-    const existingMembership = await membershipRepository.findOne({
-      where: {
-        user: { id: organizer.id },
-        hackathon: { id: hackathon.id },
-      },
-    });
-
-    if (!existingMembership) {
-      membershipsCreated++;
-      await membershipRepository.save(
-        membershipRepository.create({
-          user: organizer,
-          hackathon,
-          hackRoleName: HackRoleName.ORGANIZER,
-        }),
-      );
-    }
-
-    if (!hackathon.settings) {
-      settingsCreated++;
-      await settingsRepository.save(
-        settingsRepository.create({
-          filesLimit: 3,
-          fileMaxSize: 10 * 1024 * 1024,
-          hackathon,
-        }),
-      );
-    }
-
-    const existingPhaseNames = new Set(
-      (hackathon.phases ?? []).map((phase) => phase.phaseName),
+    const hackathon = await manager.save(
+      Hackathon,
+      manager.create(Hackathon, {
+        title,
+        description: `A collaborative challenge focused on ${event.title}.`,
+        organizationName: 'HackSpace Community',
+        startAt: new Date(start),
+        endAt: new Date(start + PHASE_NAMES.length * PHASE_DURATION),
+      }),
     );
 
-    const missingPhases = PHASE_NAMES.flatMap((phaseName, phaseIndex) => {
-      if (existingPhaseNames.has(phaseName)) {
-        return [];
-      }
+    await manager.save(
+      HackathonSettings,
+      manager.create(HackathonSettings, {
+        hackathon,
+        minTeamMembers: 1,
+        maxTeamMembers: 3,
+        filesLimit: 3,
+        fileMaxSize: 10 * 1024 * 1024,
+      }),
+    );
 
-      const phaseStart =
-        hackathon.startAt.getTime() + phaseIndex * PHASE_DURATION;
+    await manager.save(
+      HackathonUser,
+      manager.create(HackathonUser, {
+        hackathon,
+        user: organizer,
+        hackRoleName: HackRoleName.ORGANIZER,
+      }),
+    );
 
-      return [
-        phaseRepository.create({
-          phaseName: phaseName,
-          description: `${phaseName.replace(/_/g, ' ')} phase`,
-          startAt: new Date(phaseStart),
-          endAt: new Date(phaseStart + PHASE_DURATION),
-          hackathon,
-        }),
-      ];
-    });
+    const phases = PHASE_NAMES.map((phaseName, index) =>
+      manager.create(HackathonPhase, {
+        hackathon,
+        phaseName,
+        description: `${phaseName.replace(/_/g, ' ')} phase`,
+        startAt: new Date(start + index * PHASE_DURATION),
+        endAt: new Date(start + (index + 1) * PHASE_DURATION),
+      }),
+    );
 
-    if (missingPhases.length > 0) {
-      await phaseRepository.save(missingPhases);
-      phasesCreated += missingPhases.length;
-    }
+    await manager.save(HackathonPhase, phases);
   }
-
-  console.log(
-    `Hackathons: ${created} created, ${HACKATHON_COUNT - created} skipped`,
-  );
-  console.log(
-    `Settings: ${settingsCreated} created, ${HACKATHON_COUNT - settingsCreated} skipped`,
-  );
-  console.log(
-    `Phases: ${phasesCreated} created, ${HACKATHON_COUNT * PHASE_NAMES.length - phasesCreated} skipped`,
-  );
-  console.log(
-    `Organizers: ${membershipsCreated} created, ${HACKATHON_COUNT - membershipsCreated} skipped`,
-  );
-  return created;
 }
