@@ -11,36 +11,25 @@ import { UserRoundX } from "lucide-react";
 import axios from "axios";
 import { getFriends } from "@/api/friendships";
 import PresenceIndicator, { PresenceStatus } from "@/components/profile/PresenceIndicator";
+import PageState from "@/components/PageState";
 
-function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
+function ProfileNotFound({
+  invalidId = false,
+}: {
+  invalidId?: boolean;
+}) {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-sm">
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-          <UserRoundX
-            className="h-8 w-8 text-muted-foreground"
-            aria-hidden="true"
-          />
-        </div>
-
-        <h1 className="text-2xl font-semibold">
-          {invalidId ? "Invalid profile link" : "User not found"}
-        </h1>
-
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          {invalidId
-            ? "The profile link contains an invalid user ID."
-            : "We couldn't find this user. The account may not exist, or the link may be incorrect."}
-        </p>
-
-        <Link
-          to="/friends"
-          className="mt-6 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-        >
-          <span>← Back to Friends</span>
-        </Link>
-      </div>
-    </div>
+    <PageState
+      icon={UserRoundX}
+      title={invalidId ? "Invalid profile link" : "User not found"}
+      description={
+        invalidId
+          ? "The profile link contains an invalid user ID."
+          : "We couldn't find this user. The account may not exist, or the link may be incorrect."
+      }
+      backTo="/friends"
+      backLabel="Back to Friends"
+    />
   );
 }
 

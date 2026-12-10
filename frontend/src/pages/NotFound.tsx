@@ -1,14 +1,14 @@
-import { Link } from "react-router-dom";
+import { FileQuestion } from "lucide-react";
+import PageState from "@/components/PageState";
 
-function NotFound() {
+export default function NotFound() {
   return (
-    <div className="flex flex-col items-center gap-4 px-6 py-24 text-center">
-      <h1 className="text-3xl font-bold">Page not found</h1>
-      <Link to="/" className="underline">
-        Back to home
-      </Link>
-    </div>
+    <PageState
+      icon={FileQuestion}
+      title="Page not found"
+      description="The page you're looking for doesn't exist or may have been removed."
+      backTo="/"
+      backLabel="Back to Home"
+    />
   );
 }
-
-export default NotFound;
