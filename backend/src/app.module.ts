@@ -22,10 +22,8 @@ import { AdminModule } from './domains/admin/admin.module';
 import { JuryModule } from './domains/jury/jury.module';
 import { PresenceModule } from './domains/presence/presence.module';
 import { ScheduleModule } from '@nestjs/schedule';
-// Configures the application by loading environment variables globally, establishing the PostgreSQL
-// database connection through TypeORM with automatic entity loading and migrations required for schema
-// changes, and importing the authentication and email modules. The AppController and AppService handle
-// the application's base endpoints and services.
+// Root application module: configures environment variables,
+// database connectivity, rate limiting, scheduling and feature modules.
 @Module({
   imports: [
     ConfigModule.forRoot({
