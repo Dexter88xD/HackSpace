@@ -42,8 +42,12 @@ export const resend = async (email: string) => {
   return response.data;
 };
 
+// /auth/me answers with an empty body for guests, not a 401.
+export class NotSignedInError extends Error {}
+
 export async function getMe(): Promise<AuthenticatedUser> {
   const response = await api.get<AuthenticatedUser>("/auth/me");
+  if (!response.data) throw new NotSignedInError("Not signed in");
   return response.data;
 }
 

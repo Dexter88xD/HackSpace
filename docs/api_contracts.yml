@@ -280,13 +280,13 @@ paths:
     get:
       tags: [Authentication]
       summary: Retrieve the authenticated user's safe public fields
+      security: []
       responses:
         "200":
-          description: Authenticated user
+          description: Authenticated user, or an empty body when not signed in
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthenticatedUser" }
-        "401": { description: Authentication required }
   /auth/oauth/{provider}:
     get:
       tags: [Authentication]
@@ -370,12 +370,11 @@ paths:
       summary: Read the authenticated user's profile
       responses:
         "200":
-          description: User profile
+          description: User profile, or an empty body when none exists yet
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Profile" }
         "401": { description: Authentication required }
-        "404": { description: Profile not found }
     post:
       tags: [Profiles]
       summary: Create the authenticated user's profile
