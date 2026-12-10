@@ -22,9 +22,12 @@ import {
   submissionFileAccept,
   UploadValidationError,
 } from "@/lib/upload-file-validation";
-import { isPreviewableFileType } from "@/types/file";
+import { isPreviewableFileType } from "@/lib/file-preview";
 import FilePreview from "../file/FilePreview";
-import type { SubmissionMutationAction, TeamSubmission } from "@/types/team-submission";
+import type {
+  SubmissionMutationAction,
+  TeamSubmission,
+} from "@/types/team-submission";
 
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();

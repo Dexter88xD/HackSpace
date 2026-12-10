@@ -5,7 +5,7 @@ import FilePreview from "@/components/file/FilePreview";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { isPreviewableFileType } from "@/types/file";
+import { isPreviewableFileType } from "@/lib/file-preview";
 import { getJuryError } from "./utils/jury-error";
 import type { JurySubmissionViewerProps } from "@/types/jury";
 

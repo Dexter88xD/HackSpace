@@ -1,11 +1,28 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getPreviewText, submissionDownloadUrl, submissionPreviewUrl } from "@/api/team-submission";
-import { isPreviewableFileType, type FilePreviewProps } from "@/types/file";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import {
+  getPreviewText,
+  submissionDownloadUrl,
+  submissionPreviewUrl,
+} from "@/api/team-submission";
+import type { FilePreviewProps } from "@/types/file";
+import { isPreviewableFileType } from "@/lib/file-preview";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
 import CsvPreview from "./CsvPreview";
 
-function FilePreview({ trigger, fileName, teamId, fileId, fileType }: FilePreviewProps) {
+function FilePreview({
+  trigger,
+  fileName,
+  teamId,
+  fileId,
+  fileType,
+}: FilePreviewProps) {
   const [open, setOpen] = useState(false);
   const isTextFile = fileType === "TXT" || fileType === "CSV";
   const supported = isPreviewableFileType(fileType);
@@ -42,7 +59,13 @@ function FilePreview({ trigger, fileName, teamId, fileId, fileType }: FilePrevie
           />
         );
       default:
-        return <img src={previewUrl} alt={fileName} className="max-h-[70vh] w-full object-contain" />;
+        return (
+          <img
+            src={previewUrl}
+            alt={fileName}
+            className="max-h-[70vh] w-full object-contain"
+          />
+        );
     }
   }
 
@@ -54,7 +77,10 @@ function FilePreview({ trigger, fileName, teamId, fileId, fileType }: FilePrevie
           <DialogTitle className="break-words">{fileName}</DialogTitle>
         </DialogHeader>
         {renderPreview()}
-        <a className="w-fit underline" href={submissionDownloadUrl(teamId, fileId)}>
+        <a
+          className="w-fit underline"
+          href={submissionDownloadUrl(teamId, fileId)}
+        >
           Download file
         </a>
       </DialogContent>
