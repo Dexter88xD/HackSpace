@@ -7,7 +7,6 @@ import {
   setSubmissionStatus,
   submissionDownloadUrl,
   uploadSubmissionFile,
-  type TeamSubmission,
 } from "@/api/team-submission";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,11 +24,8 @@ import {
 } from "@/lib/upload-file-validation";
 import { isPreviewableFileType } from "@/types/file";
 import FilePreview from "../file/FilePreview";
-
-type Action =
-  | { type: "upload"; files: File[] }
-  | { type: "delete"; id: string }
-  | { type: "status"; submitted: boolean };
+import { Action } from "@/types/team";
+import { TeamSubmission } from "@/types/team-submission";
 
 export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   const queryClient = useQueryClient();
@@ -91,9 +87,10 @@ export function TeamSubmissionCard({ teamId }: { teamId: number }) {
   if (error instanceof UploadValidationError) {
     uploadMessage = error.message;
   } else if (isAxiosError<{ message?: string }>(error)) {
-    uploadMessage = error.response?.status === 413
-      ? "This file is too large. Choose a smaller file."
-      : error.response?.data?.message;
+    uploadMessage =
+      error.response?.status === 413
+        ? "This file is too large. Choose a smaller file."
+        : error.response?.data?.message;
   }
   const busy = mutation.isPending;
 

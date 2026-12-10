@@ -5,26 +5,13 @@ import { getMyTeamScores, upsertTeamScores } from "@/api/jury";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import type { CriterionScorePayload, TeamEvaluation } from "@/types/jury";
-import { getJuryError } from "./jury-error";
-
-export type EvaluationStatus = {
-  isDirty: boolean;
-  isSaving: boolean;
-};
-
-type Props = {
-  hackathonId: number;
-  teamId: number;
-  userId: number;
-  onStatusChange: (status: EvaluationStatus) => void;
-};
-
-type ScoreDraft = {
-  criterionId: number;
-  score: string;
-  comment: string;
-};
+import type {
+  CriterionScorePayload,
+  ScoreDraft,
+  TeamEvaluation,
+  TeamEvaluationFormProps,
+} from "@/types/jury";
+import { getJuryError } from "./utils/jury-error";
 
 function createDraft(evaluation: TeamEvaluation): ScoreDraft[] {
   return evaluation.scores.map((criterion) => ({
@@ -40,7 +27,7 @@ function EvaluationEditor({
   userId,
   evaluation,
   onStatusChange,
-}: Props & { evaluation: TeamEvaluation }) {
+}: TeamEvaluationFormProps & { evaluation: TeamEvaluation }) {
   const queryClient = useQueryClient();
 
   const [draft, setDraft] = useState(() => createDraft(evaluation));
@@ -280,7 +267,7 @@ export function TeamEvaluationForm({
   teamId,
   userId,
   onStatusChange,
-}: Props) {
+}: TeamEvaluationFormProps) {
   const query = useQuery({
     queryKey: ["jury-team-scores", userId, hackathonId, teamId],
     queryFn: () => getMyTeamScores(hackathonId, teamId),

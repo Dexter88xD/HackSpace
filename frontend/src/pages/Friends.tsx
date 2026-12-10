@@ -8,7 +8,6 @@ import { UserAvatar } from "@/components/profile/UserAvatar";
 import { getPublicProfile } from "@/api/users";
 
 import PresenceIndicator from "@/components/profile/PresenceIndicator";
-import type { PresenceStatus } from "@/components/profile/PresenceIndicator";
 
 import {
   getFriends,
@@ -28,6 +27,7 @@ import { shouldRetryQuery } from "@/lib/query-retry";
 import { useSearchParams } from "react-router-dom";
 
 import { Link } from "react-router-dom";
+import { PresenceStatus } from "@/types/profile";
 
 type Tab = "friends" | "incoming" | "outgoing" | "search";
 type Action = "accept" | "reject" | "cancel" | "remove";

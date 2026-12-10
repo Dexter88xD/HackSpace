@@ -8,13 +8,14 @@ import {
   removeScoringCriterion,
 } from "@/api/jury";
 import type {
+  ScoringCriteriaManagementProps,
   ScoringCriterion,
   UpdateScoringCriterionPayload,
 } from "@/types/jury";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { getJuryError } from "./jury-error";
+import { getJuryError } from "./utils/jury-error";
 import { Pencil, Trash2 } from "lucide-react";
 import {
   AlertDialog,
@@ -27,12 +28,10 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 
-type Props = {
-  hackathonId: number;
-  canManage: boolean;
-};
-
-export function ScoringCriteriaManagement({ hackathonId, canManage }: Props) {
+export function ScoringCriteriaManagement({
+  hackathonId,
+  canManage,
+}: ScoringCriteriaManagementProps) {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");

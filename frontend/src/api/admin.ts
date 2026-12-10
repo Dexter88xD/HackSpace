@@ -1,22 +1,6 @@
+import { AdminUser, AdminUsersPage } from "@/types/admin";
 import api from "./client";
 import type { UserRole } from "@/types/auth";
-
-export interface AdminUser {
-  id: number;
-  username: string;
-  fullName: string;
-  email: string;
-  role: UserRole;
-  createdAt: string;
-  keyId: string | null;
-}
-
-export interface AdminUsersPage {
-  data: AdminUser[];
-  total: number;
-  page: number;
-  limit: number;
-}
 
 export async function getAdminUsers(params: {
   page: number;

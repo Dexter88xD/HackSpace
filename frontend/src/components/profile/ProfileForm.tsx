@@ -13,7 +13,7 @@ import { saveProfileSkills } from "@/lib/profile-skills";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import type { SelectedSkill } from "@/types/skill";
 import { ProfileSkillsField } from "./ProfileSkillsField";
-import type { Profile } from "@/types/profile";
+import type { ProfileFormProps } from "@/types/profile";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,12 +25,6 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-
-type ProfileFormProps = {
-  profile?: Profile | null;
-  onCancel?: () => void;
-  onSuccess?: () => void;
-};
 
 export function ProfileForm({
   profile,

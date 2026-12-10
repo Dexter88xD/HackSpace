@@ -1,13 +1,5 @@
-import type { TeamJoinRequest } from "@/types/team";
+import type { JoinRequestListProps } from "@/types/team";
 import { Button } from "@/components/ui/button";
-
-type JoinRequestListProps = {
-  requests: TeamJoinRequest[];
-  onAccept: (requestId: number) => void;
-  onReject: (requestId: number) => void;
-  isBusy: boolean;
-  canAccept: boolean;
-};
 
 function JoinRequestList({
   requests,

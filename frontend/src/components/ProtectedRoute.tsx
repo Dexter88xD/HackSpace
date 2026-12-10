@@ -1,14 +1,8 @@
-import React from "react";
 import { Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getMe } from "@/api/auth";
 import { Spinner } from "./ui/spinner";
-import type { UserRole } from "@/types/auth";
-
-type ProtectedRouteProps = {
-  children: React.ReactNode;
-  requiredRole?: UserRole;
-};
+import { ProtectedRouteProps } from "@/types/auth";
 
 // Protects authenticated routes by validating the user's HttpOnly authentication
 // cookie through /auth/me, displaying a loading spinner while authentication is

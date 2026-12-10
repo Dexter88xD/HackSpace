@@ -1,14 +1,5 @@
+import { PageStateProps } from "@/types/page-state";
 import { Link } from "react-router-dom";
-import type { LucideIcon } from "lucide-react";
-
-type PageStateProps = {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-  backTo: string;
-  backLabel: string;
-  onRetry?: () => void;
-};
 
 export default function PageState({
   icon: Icon,

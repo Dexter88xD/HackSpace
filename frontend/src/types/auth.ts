@@ -1,34 +1,41 @@
 export type UserRole = "ROLE_USER" | "ROLE_ADMIN";
 
 export interface AuthenticatedUser {
-    id: number;
-    username: string;
-    fullName: string;
-    email: string;
-    emailVerified: boolean;
-    role: UserRole;
+  id: number;
+  username: string;
+  fullName: string;
+  email: string;
+  emailVerified: boolean;
+  role: UserRole;
 }
 
 export interface ForgotPasswordData {
-	email: string;
+  email: string;
 }
 
 export interface ResetVerificationData {
-	email: string;
-	otp: string;
+  email: string;
+  otp: string;
 }
 
 export interface ResetVerificationResponse {
-	resetToken: string;
-	message: string;
+  resetToken: string;
+  message: string;
 }
 
 export interface UpdatePasswordData {
-	resetToken: string;
-	password: string;
-	confirmPassword: string;
+  resetToken: string;
+  password: string;
+  confirmPassword: string;
 }
 
 export interface AuthMessageResponse {
-	message: string;
+  message: string;
 }
+
+export type ProtectedRouteProps = {
+  children: React.ReactNode;
+  requiredRole?: UserRole;
+};
+
+export type OAuthProvider = "google" | "42";

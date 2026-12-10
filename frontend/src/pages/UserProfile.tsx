@@ -9,10 +9,9 @@ import { UserRoundX, AlertCircle } from "lucide-react";
 
 import axios from "axios";
 import { getFriends } from "@/api/friendships";
-import PresenceIndicator, {
-  PresenceStatus,
-} from "@/components/profile/PresenceIndicator";
+import PresenceIndicator from "@/components/profile/PresenceIndicator";
 import PageState from "@/components/PageState";
+import { PresenceStatus } from "@/types/profile";
 
 function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
   return (

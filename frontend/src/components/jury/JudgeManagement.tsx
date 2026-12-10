@@ -10,7 +10,7 @@ import { searchUsers } from "@/api/users";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { getJuryError } from "./jury-error";
+import { getJuryError } from "./utils/jury-error";
 import { Trash2 } from "lucide-react";
 
 import {
@@ -23,13 +23,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { JudgeManagementProps } from "@/types/jury";
 
-type Props = {
-  hackathonId: number;
-  canManage: boolean;
-};
-
-export function JudgeManagement({ hackathonId, canManage }: Props) {
+export function JudgeManagement({
+  hackathonId,
+  canManage,
+}: JudgeManagementProps) {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");

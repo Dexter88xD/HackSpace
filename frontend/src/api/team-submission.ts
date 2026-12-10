@@ -1,15 +1,7 @@
+import { TeamSubmission } from "@/types/team-submission";
 import api from "./client";
 import { uploadProgressHandler } from "./upload-progress";
 import { validateUploadFile } from "@/lib/upload-file-validation";
-
-export interface TeamSubmission {
-  submittedAt: string | null;
-  isSubmitted: boolean;
-  filesLimit: number;
-  fileMaxSize: number;
-  files: { id: string; name: string; fileType: string }[];
-  blocked: Record<"upload" | "delete" | "submit" | "unsubmit", string | null>;
-}
 
 function path(teamId: number) {
   return `/teams/${teamId}/submission`;

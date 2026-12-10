@@ -4,15 +4,14 @@ import { getHackathonRankings } from "@/api/jury";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
-import { getJuryError } from "./jury-error";
+import { getJuryError } from "./utils/jury-error";
+import { HackathonRankingsProps } from "@/types/jury";
 
-type Props = {
-  hackathonId: number;
-  userId: number;
-  isPublished: boolean;
-};
-
-export function HackathonRankings({ hackathonId, userId, isPublished }: Props) {
+export function HackathonRankings({
+  hackathonId,
+  userId,
+  isPublished,
+}: HackathonRankingsProps) {
   const query = useQuery({
     queryKey: ["hackathon-rankings", userId, hackathonId, isPublished],
     queryFn: () => getHackathonRankings(hackathonId),

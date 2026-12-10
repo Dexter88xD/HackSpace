@@ -4,18 +4,12 @@ import axios from "axios";
 import { deleteAvatar, uploadAvatar } from "@/api/profile";
 import { Card, CardContent } from "@/components/ui/card";
 import { FileUploadProgress } from "@/components/file/FileUploadProgress";
-import type { User } from "@/types/user";
-import type { Profile } from "@/types/profile";
+import type { Profile, ProfileHeaderProps } from "@/types/profile";
 import { Button } from "../ui/button";
 import { ArrowUpIcon, LoaderCircle, Trash2 } from "lucide-react";
 import { FileUpload, FileUploadTrigger } from "@/components/ui/file-upload";
 import { UploadValidationError } from "@/lib/upload-file-validation";
 
-type ProfileHeaderProps = {
-  user: User;
-  avatarUrl?: string | null;
-  avatarFileId?: string | null;
-};
 
 const MAX_AVATAR_SIZE_BYTES =
   Number(import.meta.env.VITE_MAX_FILE_UPLOAD_BYTES) || 10485760; // 10 MiB default

@@ -12,15 +12,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
-
-type Props = {
-  selected: SelectedSkill[];
-  onChange: (skills: SelectedSkill[]) => void;
-  disabled: boolean;
-  loading: boolean;
-  loadError: boolean;
-  onRetry: () => void;
-};
+import { ProfileSkillsFieldProps } from "@/types/profile";
 
 export function ProfileSkillsField({
   selected,
@@ -29,7 +21,7 @@ export function ProfileSkillsField({
   loading,
   loadError,
   onRetry,
-}: Props) {
+}: ProfileSkillsFieldProps) {
   const id = useId();
   const [search, setSearch] = useState("");
   const name = cleanSkillName(search);

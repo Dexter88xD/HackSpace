@@ -1,14 +1,5 @@
-import type { MyJoinRequest, TeamSummary } from "@/types/team";
+import type { TeamListProps } from "@/types/team";
 import { Button } from "@/components/ui/button";
-
-type TeamListProps = {
-  teams: TeamSummary[];
-  myRequests: MyJoinRequest[];
-  onRequest: (teamId: number) => void;
-  onCancel: (requestId: number) => void;
-  isBusy: boolean;
-  canRequest: boolean;
-};
 
 function TeamList({
   teams,
@@ -16,7 +7,7 @@ function TeamList({
   onRequest,
   onCancel,
   isBusy,
-  canRequest
+  canRequest,
 }: TeamListProps) {
   if (teams.length === 0) {
     return (

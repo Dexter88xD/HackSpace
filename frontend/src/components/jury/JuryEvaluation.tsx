@@ -6,11 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { shouldRetryQuery } from "@/lib/query-retry";
 import { JurySubmissionViewer } from "./JurySubmissionViewer";
-import {
-  TeamEvaluationForm,
-  type EvaluationStatus,
-} from "./TeamEvaluationForm";
-import { getJuryError } from "./jury-error";
+import { TeamEvaluationForm } from "./TeamEvaluationForm";
+import { getJuryError } from "./utils/jury-error";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,13 +17,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { EvaluationStatus, JuryEvaluationProps } from "@/types/jury";
 
-type Props = {
-  hackathonId: number;
-  userId: number;
-};
-
-export function JuryEvaluation({ hackathonId, userId }: Props) {
+export function JuryEvaluation({ hackathonId, userId }: JuryEvaluationProps) {
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [evaluationStatus, setEvaluationStatus] = useState<EvaluationStatus>({
     isDirty: false,

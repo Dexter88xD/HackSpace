@@ -5,14 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-
-type CreateTeamFormProps = {
-  onSubmit: (data: TeamFormValues) => void;
-  isSubmitting: boolean;
-  defaultValues?: TeamFormValues;
-  submitLabel?: string;
-  onCancel?: () => void;
-};
+import { CreateTeamFormProps } from "@/types/team";
 
 function CreateTeamForm({
   onSubmit,

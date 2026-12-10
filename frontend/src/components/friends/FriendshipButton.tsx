@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
-
 import {
   getRelationshipStatus,
   sendFriendRequest,
@@ -10,13 +9,7 @@ import {
   cancelFriendRequest,
   removeFriend,
 } from "@/api/friendships";
-
-type FriendshipButtonProps = {
-  userId: number;
-  isOwnProfile?: boolean;
-};
-
-type Action = "send" | "accept" | "reject" | "cancel" | "remove";
+import { Action, FriendshipButtonProps } from "@/types/friendship";
 
 function getErrorMessage(error: unknown): string {
   if (axios.isAxiosError<{ message?: string | string[] }>(error)) {

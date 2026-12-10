@@ -1,4 +1,4 @@
-export type PresenceStatus = "online" | "offline" | "unknown";
+import { PresenceStatus } from "@/types/profile";
 
 export default function PresenceIndicator({
   status,

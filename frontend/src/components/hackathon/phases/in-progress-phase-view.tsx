@@ -1,19 +1,7 @@
 import { CalendarDays, Info } from "lucide-react";
-import type { getMyTeam } from "@/api/team";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { HackathonRoleName } from "@/types/hackathon";
-import type { HackathonMembershipResponse } from "@/types/hackathon";
-import type { UseQueryResult } from "@tanstack/react-query";
-
-type InProgressPhaseViewProps = {
-  phaseEndAt: string;
-  membership: HackathonMembershipResponse | undefined;
-  isMembershipPending: boolean;
-  isMembershipError: boolean;
-  onRetryMembership: () => void;
-  teamQuery: UseQueryResult<Awaited<ReturnType<typeof getMyTeam>>, unknown>;
-};
+import { HackathonRoleName, InProgressPhaseViewProps } from "@/types/hackathon";
 
 export default function InProgressPhaseView({
   phaseEndAt,

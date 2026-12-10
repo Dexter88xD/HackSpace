@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import type { Team } from "@/types/team";
+import type { TeamDetailsProps } from "@/types/team";
 import {
   Card,
   CardAction,
@@ -9,16 +8,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import ConfirmButton from "./ConfirmButton";
-
-type TeamDetailsProps = {
-  team: Team;
-  // Buttons shown next to the team name (edit, delete, leave).
-  actions: ReactNode;
-  // Only passed when the current user is the leader.
-  onRemove?: (userId: number) => void;
-  isRemoving?: boolean;
-  canRemoveMember?: boolean;
-};
 
 function TeamDetails({
   team,
