@@ -1,5 +1,5 @@
-import { EntityManager } from 'typeorm';
-import { User } from '../../domains/users/entities/user.entity';
+import type { EntityManager } from 'typeorm';
+import type { User } from '../../domains/users/entities/user.entity';
 import { UserProfile } from '../../domains/users/entities/user-profile.entity';
 import { Skill } from '../../domains/skills/entities/skill.entity';
 import { cleanSkillName } from '../../domains/skills/dto/skill-validation.dto';

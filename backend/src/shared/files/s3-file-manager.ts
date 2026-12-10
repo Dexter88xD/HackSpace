@@ -17,7 +17,7 @@ import { randomUUID } from 'node:crypto';
 import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
-import type { UploadFile } from './file-manager';
+import type { UploadFile } from './interfaces/upload-file.interface';
 import { StoredFile } from './entities/stored-file.entity';
 import { ALLOWED_FILE_TYPES } from './file-type';
 import { validateFileFormat } from './validate-file-format';

@@ -13,11 +13,8 @@ import {
   type ThrottlerModuleOptions,
   type ThrottlerStorage,
 } from '@nestjs/throttler';
-import type { Request } from 'express';
-import type { AuthenticatedRequest } from '../interfaces/authenticated-request.interface';
 import { ApiKeysService } from './api-keys.service';
-
-type PublicApiRequest = Request & { user?: AuthenticatedRequest['user'] };
+import type { PublicApiRequest } from '../interfaces/public-api-request.interface';
 
 const DEFAULT_UNAUTHENTICATED_LIMIT = 20;
 const DEFAULT_AUTHENTICATED_LIMIT = 60;

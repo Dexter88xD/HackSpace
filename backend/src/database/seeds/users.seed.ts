@@ -1,5 +1,5 @@
 import * as bcrypt from 'bcrypt';
-import { EntityManager } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 import { User } from '../../domains/users/entities/user.entity';
 import { UserProfile } from '../../domains/users/entities/user-profile.entity';
 import {

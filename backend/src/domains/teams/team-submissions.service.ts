@@ -23,7 +23,7 @@ import {
   FileManager,
   MAX_FILE_UPLOAD_BYTES,
 } from '../../shared/files/file-manager';
-import type { UploadFile } from '../../shared/files/file-manager';
+import type { UploadFile } from '../../shared/files/interfaces/upload-file.interface';
 import { Team } from './entities/team.entity';
 import { TeamMember } from './entities/team-member.entity';
 import { TeamSubmission } from './entities/team-submission.entity';

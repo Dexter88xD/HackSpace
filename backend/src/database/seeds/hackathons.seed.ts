@@ -1,5 +1,5 @@
-import { EntityManager } from 'typeorm';
-import { User } from '../../domains/users/entities/user.entity';
+import type { EntityManager } from 'typeorm';
+import type { User } from '../../domains/users/entities/user.entity';
 import { Hackathon } from '../../domains/hackathons/entities/hackathon.entity';
 import { HackathonSettings } from '../../domains/hackathons/entities/hackathon-settings.entity';
 import {
