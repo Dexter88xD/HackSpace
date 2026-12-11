@@ -29,15 +29,8 @@ import { Message } from './entities/message.entity';
 import { User } from '../users/entities/user.entity';
 import { PresenceService } from '../presence/presence.service';
 import { FriendshipsService } from '../friendships/friendships.service';
-import { forwardRef, Inject, UsePipes, ValidationPipe } from '@nestjs/common';
+import { forwardRef, Inject, ValidationPipe } from '@nestjs/common';
 
-@UsePipes(
-  new ValidationPipe({
-    whitelist: true,
-    forbidNonWhitelisted: true,
-    transform: true,
-  }),
-)
 @WebSocketGateway({
   namespace: '/chat',
   cors: {
@@ -59,6 +52,18 @@ export class ChatGateway
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
   ) {}
+
+  private readonly validationPipe = new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+    exceptionFactory: (errors) => {
+      const messages = errors.flatMap((error) =>
+        Object.values(error.constraints ?? {}),
+      );
+      return new WsException(messages.join(', ') || 'Invalid payload');
+    },
+  });
 
   @WebSocketServer()
   server!: Namespace;
@@ -146,6 +151,11 @@ export class ChatGateway
     @Ack() ack: (response: { success: boolean; error?: string }) => void,
   ) {
     try {
+      const validateData = (await this.validationPipe.transform(data, {
+        type: 'body',
+        metatype: JoinRoomDto,
+      })) as JoinRoomDto;
+
       const userId = client.data.user?.sub;
 
       if (!userId) {
@@ -155,7 +165,7 @@ export class ChatGateway
       const membership = await this.chatMembershipRepository.findOne({
         where: {
           user: { id: userId },
-          chatRoom: { id: data.chatRoomId },
+          chatRoom: { id: validateData.chatRoomId },
         },
       });
 
@@ -163,16 +173,18 @@ export class ChatGateway
         throw new WsException('You are not a member of this chat room');
       }
 
-      await client.join(`chat:${data.chatRoomId}`);
+      await client.join(`chat:${validateData.chatRoomId}`);
 
       ack({
         success: true,
       });
     } catch (error) {
+      const wsError = error instanceof WsException ? error.getError() : null;
+
       ack({
         success: false,
         error:
-          error instanceof Error ? error.message : 'Failed to join chat room',
+          typeof wsError === 'string' ? wsError : 'Failed to join chat room',
       });
     }
   }
@@ -189,6 +201,11 @@ export class ChatGateway
     }) => void,
   ) {
     try {
+      const validateData = (await this.validationPipe.transform(data, {
+        type: 'body',
+        metatype: MessageDto,
+      })) as MessageDto;
+
       const userId = client.data.user?.sub;
 
       if (!userId) {
@@ -197,13 +214,13 @@ export class ChatGateway
 
       const savedMessage = await this.chatService.createMessage(
         userId,
-        data.chatRoomId,
-        data.content,
+        validateData.chatRoomId,
+        validateData.content,
       );
 
-      this.server.to(`chat:${data.chatRoomId}`).emit('new-message', {
+      this.server.to(`chat:${validateData.chatRoomId}`).emit('new-message', {
         ...savedMessage,
-        chatRoomId: data.chatRoomId,
+        chatRoomId: validateData.chatRoomId,
       });
 
       ack({
@@ -211,10 +228,11 @@ export class ChatGateway
         message: savedMessage,
       });
     } catch (error) {
+      const wsError = error instanceof WsException ? error.getError() : null;
+
       ack({
         success: false,
-        error:
-          error instanceof Error ? error.message : 'Failed to send message',
+        error: typeof wsError === 'string' ? wsError : 'Failed to send message',
       });
     }
   }
@@ -224,7 +242,12 @@ export class ChatGateway
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() data: LeaveRoomDto,
   ) {
-    await client.leave(`chat:${data.chatRoomId}`);
+    const validateData = (await this.validationPipe.transform(data, {
+      type: 'body',
+      metatype: LeaveRoomDto,
+    })) as LeaveRoomDto;
+
+    await client.leave(`chat:${validateData.chatRoomId}`);
   }
 
   // Every socket of a user is in their presence room (see handleConnection).

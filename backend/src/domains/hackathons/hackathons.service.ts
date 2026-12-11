@@ -34,7 +34,6 @@ import { HackathonPhase } from './entities/hackathon-phase.entity';
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
 import { FileManager } from '../../shared/files/file-manager';
 import { ChatGateway } from '../chat/chat.gateway';
-import { ChatMember } from '../chat/entities/chat-member.entity';
 
 @Injectable()
 export class HackathonsService {
@@ -46,9 +45,6 @@ export class HackathonsService {
 
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-
-    @InjectRepository(ChatMember)
-    private readonly chatMember: Repository<ChatMember>,
 
     @InjectRepository(HackathonUser)
     private readonly hackathonUserRepository: Repository<HackathonUser>,
@@ -683,7 +679,6 @@ export class HackathonsService {
     // Removing the registration cascades to the user's team membership. A team
     // left with no members is deleted too.
 
-    let chatRoomId: number | null = null;
     await this.dataSource.transaction(async (manager) => {
       const membership = await manager.findOne(TeamMember, {
         where: { hackathonUser: { id: hackathonUser.id } },
@@ -695,15 +690,9 @@ export class HackathonsService {
       });
 
       if (membership) {
-        chatRoomId = membership.team.chatRoom.id;
         await manager.findOne(Team, {
           where: { id: membership.team.id },
           lock: { mode: 'pessimistic_write' },
-        });
-
-        await manager.delete(ChatMember, {
-          user: { id: userId },
-          chatRoom: { id: chatRoomId },
         });
       }
       await manager.remove(hackathonUser);
@@ -718,10 +707,6 @@ export class HackathonsService {
       }
       return membership;
     });
-
-    if (chatRoomId !== null) {
-      await this.chatGateway.removeUserFromRoom(userId, chatRoomId);
-    }
 
     return {
       message: 'Successfully unregistered from the hackathon',

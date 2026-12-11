@@ -778,6 +778,10 @@ export class AuthService {
       throw new BadRequestException('Invalid or expired token');
     }
 
+    if (Buffer.byteLength(updatePasswordDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
+    }
+
     const result = await this.userRepository.update(
       {
         id: user.id,
