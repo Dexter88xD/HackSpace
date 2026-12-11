@@ -276,17 +276,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
+  /auth/session:
+    get:
+      tags: [Authentication]
+      summary: Say whether a login cookie is present (does not validate it)
+      security: []
+      responses:
+        "200":
+          description: Cookie presence
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  signedIn: { type: boolean }
   /auth/me:
     get:
       tags: [Authentication]
       summary: Retrieve the authenticated user's safe public fields
-      security: []
       responses:
         "200":
-          description: Authenticated user, or an empty body when not signed in
+          description: Authenticated user
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AuthenticatedUser" }
+        "401": { description: Authentication required }
   /auth/oauth/{provider}:
     get:
       tags: [Authentication]

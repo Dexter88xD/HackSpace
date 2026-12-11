@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import api from "./client";
 import type { RegisterFormData } from "@/schemas/register.schema";
 import type { VerificationFormData } from "@/schemas/verification.schema";
@@ -42,13 +43,21 @@ export const resend = async (email: string) => {
   return response.data;
 };
 
-// /auth/me answers with an empty body for guests, not a 401.
 export class NotSignedInError extends Error {}
 
 export async function getMe(): Promise<AuthenticatedUser> {
-  const response = await api.get<AuthenticatedUser>("/auth/me");
-  if (!response.data) throw new NotSignedInError("Not signed in");
-  return response.data;
+  // Guests have no login cookie, so we don't call /auth/me and get a 401.
+  const session = await api.get<{ signedIn: boolean }>("/auth/session");
+  if (!session.data.signedIn) throw new NotSignedInError("Not signed in");
+
+  try {
+    const response = await api.get<AuthenticatedUser>("/auth/me");
+    return response.data;
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+    await logout(); // clear the dead cookie
+    throw new NotSignedInError("Not signed in");
+  }
 }
 
 export const forgotPassword = async (

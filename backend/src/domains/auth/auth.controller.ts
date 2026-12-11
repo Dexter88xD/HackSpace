@@ -16,9 +16,9 @@ import { OtpVerificationDto } from './dto/otp-verification.dto';
 import { LoginDto } from './dto/login.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ApiResponse } from '@nestjs/swagger';
-import { OptionalJwtAuthGuard } from './guards/optional-jwt-auth.guard';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { SkipThrottle } from '@nestjs/throttler';
 
@@ -95,11 +95,18 @@ export class AuthController {
     return this.authService.resendOtp(resendVerificationDto.email);
   }
 
+  // Only says whether a login cookie exists, so the frontend can skip /auth/me
+  // for guests. It grants no access: /auth/me still checks the token.
+  @SkipThrottle()
+  @Get('session')
+  getSession(@Req() req: Request) {
+    return { signedIn: Boolean(req.cookies?.accessToken) };
+  }
+
   @Get('me')
-  @UseGuards(OptionalJwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   getMe(@Req() req: AuthenticatedRequest) {
-    // Guests get an empty answer so the browser console stays clean.
-    return req.user ? this.authService.getMe(req.user.userId) : null;
+    return this.authService.getMe(req.user.userId);
   }
 
   @Get('oauth/:provider')
