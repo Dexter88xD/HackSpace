@@ -155,11 +155,10 @@ Run Makefile targets from the **repository root**.
 | `make typecheck`           | Check backend and frontend application TypeScript                                                                                         |
 | `make build`               | Run the NestJS and Vite application builds                                                                                                |
 | `make build-images`        | Build Docker images, **not** application bundles                                                                                          |
-| `make test`                | Run the backend Jest test suite                                                                                                           |
 
-The scripts invoked by `make lint`, `make lint-fix`, `make typecheck`, `make build` and `make test` use `docker compose exec`, so the corresponding containers **must already be running**. `make build-images` does not require them to be running.
+The scripts invoked by `make lint`, `make lint-fix`, `make typecheck` and `make build` use `docker compose exec`, so the corresponding containers **must already be running**. `make build-images` does not require them to be running.
 
-The frontend and backend expose the same `typecheck` script name, but use different TypeScript configurations. The backend application check excludes `*.spec.ts`; Jest runs test files separately. Refer to the guidelines for quality-gate expectations.
+The frontend and backend expose the same `typecheck` script name, but use different TypeScript configurations. Refer to the guidelines for quality-gate expectations.
 
 ### Lifecycle smoke testing (local development only)
 

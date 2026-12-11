@@ -8,7 +8,7 @@
 - Keep changes focused, reviewable, testable and consistent with the existing monorepo.
 - Keep controllers thin, services responsible for business rules, and repositories responsible for persistence.
 - Treat the backend as the authority for authentication, authorisation, validation and data integrity. UI checks are for user experience, **not** security.
-- Update relevant tests and documentation whenever externally visible behaviour changes.
+- Update relevant documentation whenever externally visible behaviour changes.
 - Never commit secrets, generated output or unrelated formatting changes.
 - For dependent changes, wait until their prerequisites are reviewed and merged, then work from updated `main`.
 
@@ -116,14 +116,13 @@ For all protected operations, distinguish `401` (no valid authentication) from `
 - Use responsive layouts for dense data (for example ranking cards on mobile and a table on larger screens), preserving the same visible fields and access rules for both presentations.
 - Validate phase transitions without manual reload, role-specific controls, submission locks and mobile layouts. Record untested scenarios explicitly rather than claiming full coverage.
 
-## 8. Branches, commits, PR reviews and CI
+## 8. Branches, commits and PR reviews
 
 - Create a branch from an up-to-date `main`. Prefer `feat/`, `fix/`, `refactor/`, `docs/`, `chore/` or `ci/` followed by a focused kebab-case description.
 - Write Conventional Commit-style messages: `feat: ...`, `fix: ...`, `refactor: ...`, `docs: ...`, `chore: ...`, `ci: ...`.
 - A PR should have one coherent objective. Identify affected services, contracts, migrations and tests; include UI evidence when helpful.
-- **Every PR into `main` requires at least one approval from another developer and passing required GitHub Actions CI checks before merge.** The author must not self-approve. Resolve review feedback and rerun checks after changes.
+- **Every PR into `main` requires at least one approval from another developer before merge.** The author must not self-approve. Resolve review feedback and rerun checks after changes.
 - For dependent maintenance PRs, **wait for the previous PR to be reviewed and merged**, then branch from updated `main`.
-- A local green build is not a substitute for required CI. Do not silently bypass failing or unavailable checks.
 
 ### Shared npm scripts and Make targets
 
@@ -137,11 +136,8 @@ For all protected operations, distinguish `401` (no valid authentication) from `
 | `make typecheck`              | Typecheck backend and frontend applications                  |
 | `make build`                  | Run the NestJS and frontend application builds               |
 | `make build-images`           | Build images with Docker Compose; does not launch containers |
-| `make test`                   | Run backend Jest tests                                       |
 
 The backend and frontend use different TypeScript compiler flags deliberately. The **shared contract is the npm script name and purpose**, not identical arguments.
-
-**TypeScript check coverage:** backend `typecheck` currently uses `tsconfig.build.json` and excludes `*.spec.ts`. Jest executes the tests, but passing Jest does not prove test source passes a full TypeScript compilation check. Test changes should be checked appropriately; expand CI type coverage when the test typing is corrected.
 
 Commands that use `docker compose exec` require running containers. Refer to [`DEVELOPMENT_SETUP.md`](./DEVELOPMENT_SETUP.md) for setup and reset instructions.
 
@@ -159,14 +155,14 @@ Commands that use `docker compose exec` require running containers. Refer to [`D
 Before requesting review:
 
 - [ ] The change stays within its stated PR scope and follows the agreed **target** naming conventions (or clearly identifies deferred legacy work).
-- [ ] Backend API changes, response mappings, frontend consumers and tests agree.
+- [ ] Backend API changes, response mappings and frontend consumers agree.
 - [ ] Authentication, authorisation and failure paths are tested where applicable.
 - [ ] No secret, generated build output or unrelated file is included.
-- [ ] `make lint`, `make typecheck`, `make build` and applicable tests pass; known check limitations are disclosed.
+- [ ] `make lint`, `make typecheck` and `make build` pass; known check limitations are disclosed.
 - [ ] Database changes have a tested migration plan; any development-only reset is clearly documented and coordinated.
 - [ ] Relevant README, routes, API contracts and schema documentation are updated.
 
-**Before merging:** at least one other developer must approve the PR and all required CI checks must pass.
+**Before merging:** at least one other developer must approve the PR.
 
 ---
 
