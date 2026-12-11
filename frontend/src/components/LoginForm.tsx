@@ -124,6 +124,11 @@ export function LoginForm({
                   placeholder="username or email"
                   {...form.register("identifier")}
                 />
+                {form.formState.errors.identifier && (
+                  <FieldError>
+                    {form.formState.errors.identifier.message}
+                  </FieldError>
+                )}
               </Field>
               <Field>
                 <div className="flex items-center">
@@ -141,6 +146,11 @@ export function LoginForm({
                   type="password"
                   {...form.register("password")}
                 />
+                {form.formState.errors.password && (
+                  <FieldError>
+                    {form.formState.errors.password.message}
+                  </FieldError>
+                )}
               </Field>
               <Field>
                 <Button type="submit" disabled={loginMutation.isPending}>

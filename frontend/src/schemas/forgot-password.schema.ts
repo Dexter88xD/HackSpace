@@ -16,6 +16,10 @@ export const resetPasswordSchema = z
   .object({
     password: z
       .string()
+      .refine(
+        (password) => new TextEncoder().encode(password).length <= 72,
+        "Password is too long",
+      )
       .min(8, {
         error: "Password must be at least 8 characters",
       })

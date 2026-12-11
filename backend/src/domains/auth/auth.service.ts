@@ -65,6 +65,9 @@ export class AuthService {
         throw new ConflictException('Email is already registered');
       throw new ConflictException('Username is already taken');
     }
+    if (Buffer.byteLength(registerDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
+    }
     const passwordHash = await bcrypt.hash(registerDto.password, 12);
     const otp = randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 12);
@@ -180,6 +183,9 @@ export class AuthService {
   // checks that the email is verified, generates a JWT access token
   // for the authenticated user, and returns the token.
   async signin(loginDto: LoginDto) {
+    if (Buffer.byteLength(loginDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
+    }
     const normalizedIdentifier = loginDto.identifier.trim().toLowerCase();
     const user = await this.userRepository.findOne({
       where: [
@@ -196,6 +202,7 @@ export class AuthService {
         code: 'INVALID_CREDENTIALS',
       });
     }
+
     if (!user.emailVerified) {
       throw new UnauthorizedException({
         message: 'Please verify your email first',
@@ -765,6 +772,10 @@ export class AuthService {
 
     if (!user || payload.pwd !== user.passwordHash.slice(-10)) {
       throw new BadRequestException('Invalid or expired token');
+    }
+
+    if (Buffer.byteLength(updatePasswordDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
     }
 
     const result = await this.userRepository.update(

@@ -2,11 +2,16 @@ import { z } from "zod";
 
 export const registerSchema = z
   .object({
-    username: z.string().trim().min(3, {
-      error: "Username must be at least 3 characters",
-    }).max(20, {
-      error: "Username must not exceed 20 characters",
-    }),
+    username: z
+      .string()
+      .trim()
+      .min(3, {
+        error: "Username must be at least 3 characters",
+      })
+      .max(20, {
+        error: "Username must not exceed 20 characters",
+      })
+      .regex(/^[^@]+$/, "Username cannot contain @"),
 
     fullName: z.string().trim().min(1, {
       error: "Full Name is required",
@@ -18,6 +23,10 @@ export const registerSchema = z
 
     password: z
       .string()
+      .refine(
+        (password) => new TextEncoder().encode(password).length <= 72,
+        "Password is too long",
+      )
       .min(8, {
         error: "Password must be at least 8 characters",
       })

@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, ValidateIf } from 'class-validator';
+import { IsNotEmpty, IsString, Matches, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -11,6 +11,9 @@ export class UpdateUserDto {
   @Transform(trimLower)
   @IsString()
   @IsNotEmpty()
+  @Matches(/^[^@]+$/, {
+    message: 'Username cannot contain @',
+  })
   username?: string;
 
   @ValidateIf((dto: UpdateUserDto) => dto.fullName !== undefined)
