@@ -29,7 +29,7 @@ MinIO runs as local object storage using a Chainguard image pinned by immutable 
 | Backend                 | NestJS, TypeScript, Passport/JWT            | Modular HTTP API, authentication and server-side permissions      |
 | Persistence             | PostgreSQL 15, TypeORM                      | Relational data, constraints, transactions and migrations         |
 | Development environment | Docker Compose, GNU Make                    | Reproducible service orchestration and shared developer commands  |
-| Automated checks        | ESLint, TypeScript, Jest, GitHub Actions    | Linting, typechecking, tests and pull-request validation          |
+| Automated checks        | ESLint, TypeScript, GitHub Actions    | Linting, typechecking, builds and pull-request validation          |
 
 ## Run locally
 
@@ -98,11 +98,10 @@ The full setup, seed safety checks, troubleshooting and destructive database res
 | `make typecheck`               | Typecheck backend and frontend application code                                          |
 | `make build`                   | Run NestJS and Vite application builds                                                   |
 | `make build-images`            | Build Docker images without starting them                                                |
-| `make test`                    | Run backend Jest tests                                                                   |
 | `make db-reset`                | **Delete this project's development PostgreSQL data**; see the safety instructions first |
 | `make clean-volumes`           | **Delete all this project's volumes** (PostgreSQL, MinIO, Caddy); see the safety instructions first |
 
-Quality commands using `docker compose exec` require the corresponding containers to be running. Backend `typecheck` currently excludes test source files; Jest runs the tests separately.
+Quality commands using `docker compose exec` require the corresponding containers to be running.
 
 ## Project layout
 
@@ -165,7 +164,7 @@ Socket acknowledgements use a five-second client timeout. The client must handle
 
 ## Development workflow and quality
 
-The team works on focused branches and pull requests. Each PR must have **at least one approval from another developer and passing required CI checks** before merging to `main`. Backend and frontend lint/typechecks/builds are validated in GitHub Actions; backend tests run with Jest.
+The team works on focused branches and pull requests. Each PR must have **at least one approval from another developer and passing required CI checks** before merging to `main`. Backend and frontend lint/typechecks/builds are validated in GitHub Actions.
 
 For conventions, architecture rules and review requirements, see [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md). For conceptual explanations, see [Development Learning Notes](docs/DEVELOPMENT_LEARNING_NOTES.md).
 
