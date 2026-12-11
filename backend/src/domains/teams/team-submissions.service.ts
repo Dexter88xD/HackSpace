@@ -274,21 +274,17 @@ export class TeamSubmissionsService {
   }
 
   async remove(teamId: number, userId: number, id: string) {
-    const { file, state } = await this.dataSource.transaction(
+    const { pending, state } = await this.dataSource.transaction(
       async (manager) => {
         const context = await this.load(manager, teamId, userId, true);
         this.requireAllowed(this.state(context).blocked.delete);
         const file = this.findFile(context.files, id);
-        await manager.delete(StoredFile, file.id);
+        const pending = await this.storage.stageDelete(file, manager);
         context.files = context.files.filter((entry) => entry.id !== id);
-        return { file, state: this.state(context) };
+        return { pending, state: this.state(context) };
       },
     );
-    try {
-      await this.storage.deleteObject(file);
-    } catch (error) {
-      this.logger.error(`Failed to clean up submission file ${file.id}`, error);
-    }
+    await this.storage.processPendingDeletions(pending);
     return state;
   }
 

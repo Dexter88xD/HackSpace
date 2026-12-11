@@ -19,6 +19,7 @@ import { Readable } from 'node:stream';
 import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
 import type { UploadFile } from './interfaces/upload-file.interface';
 import { StoredFile } from './entities/stored-file.entity';
+import { PendingFileDeletion } from './entities/pending-file-deletion.entity';
 import { ALLOWED_FILE_TYPES } from './file-type';
 import { validateFileFormat } from './validate-file-format';
 import { Hackathon } from '../../domains/hackathons/entities/hackathon.entity';
@@ -36,6 +37,8 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     @InjectRepository(Hackathon)
     private readonly hackathons: Repository<Hackathon>,
     @InjectRepository(Team) private readonly teams: Repository<Team>,
+    @InjectRepository(PendingFileDeletion)
+    private readonly pendingDeletions: Repository<PendingFileDeletion>,
     @Inject(MAX_FILE_UPLOAD_BYTES) private readonly maxUploadBytes: number,
   ) {
     super();
@@ -60,11 +63,115 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     await this.files.delete(file.id);
   }
 
-  async deleteObject(file: StoredFile): Promise<void> {
-    await this.s3.deleteObject({
-      Bucket: file.bucket,
-      Key: file.storedName,
-    });
+  async deleteObject(
+    file: Pick<StoredFile, 'bucket' | 'storedName'>,
+  ): Promise<void> {
+    try {
+      await this.s3.deleteObject({
+        Bucket: file.bucket,
+        Key: file.storedName,
+      });
+    } catch (error) {
+      if (
+        error instanceof S3ServiceException &&
+        error.$metadata.httpStatusCode === 404
+      ) {
+        return;
+      }
+      throw error;
+    }
+  }
+
+  async stageDelete(
+    files: StoredFile | StoredFile[],
+    manager: EntityManager,
+  ): Promise<PendingFileDeletion[]> {
+    const list = Array.isArray(files) ? files : [files];
+    if (list.length === 0) return [];
+
+    const pendingRepo = manager.getRepository(PendingFileDeletion);
+    const seen = new Set<string>();
+    const records: PendingFileDeletion[] = [];
+
+    for (const file of list) {
+      const key = `${file.bucket}:${file.storedName}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      records.push(
+        pendingRepo.create({
+          id: randomUUID(),
+          bucket: file.bucket,
+          storedName: file.storedName,
+          attempts: 0,
+          lastError: null,
+          lastAttemptAt: null,
+        }),
+      );
+    }
+
+    await pendingRepo
+      .createQueryBuilder()
+      .insert()
+      .into(PendingFileDeletion)
+      .values(records)
+      .orIgnore()
+      .execute();
+
+    await manager.delete(
+      StoredFile,
+      list.map((file) => file.id),
+    );
+
+    return records;
+  }
+
+  async processPendingDeletions(
+    pending?: PendingFileDeletion[],
+  ): Promise<void> {
+    const targets =
+      pending ??
+      (await this.pendingDeletions.find({
+        order: {
+          lastAttemptAt: { direction: 'ASC', nulls: 'FIRST' },
+          createdAt: 'ASC',
+        },
+        take: 100,
+      }));
+
+    for (const item of targets) {
+      try {
+        await this.deleteObject(item);
+        await this.pendingDeletions.delete({
+          bucket: item.bucket,
+          storedName: item.storedName,
+        });
+      } catch (error) {
+        this.logger.error(
+          `Failed to delete MinIO object ${item.bucket}/${item.storedName}`,
+          error,
+        );
+        try {
+          await this.pendingDeletions
+            .createQueryBuilder()
+            .update(PendingFileDeletion)
+            .set({
+              attempts: () => 'attempts + 1',
+              lastError: error instanceof Error ? error.message : String(error),
+              lastAttemptAt: new Date(),
+            })
+            .where('bucket = :bucket AND stored_name = :storedName', {
+              bucket: item.bucket,
+              storedName: item.storedName,
+            })
+            .execute();
+        } catch (updateError) {
+          this.logger.error(
+            `Failed to record retry metadata for ${item.bucket}/${item.storedName}`,
+            updateError,
+          );
+        }
+      }
+    }
   }
 
   async getStream(file: StoredFile): Promise<Readable> {
