@@ -131,7 +131,10 @@ export class S3FileManager extends FileManager implements OnModuleInit {
     const targets =
       pending ??
       (await this.pendingDeletions.find({
-        order: { createdAt: 'ASC' },
+        order: {
+          lastAttemptAt: { direction: 'ASC', nulls: 'FIRST' },
+          createdAt: 'ASC',
+        },
         take: 100,
       }));
 
