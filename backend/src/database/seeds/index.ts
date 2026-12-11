@@ -33,19 +33,24 @@ function assertDevelopmentEnvironment(): void {
 async function main(): Promise<void> {
   assertDevelopmentEnvironment();
   await dataSource.initialize();
+
   try {
     await dataSource.transaction(async (manager) => {
-      // Serialize concurrent seed runs without adding a seed-history table.
       await manager.query('SELECT pg_advisory_xact_lock(1337, 2026)');
+
       const users = await seedUsers(manager);
-      await seedSkills(manager, users);
-      await seedHackathons(
-        manager,
-        users.get('dev_user')!,
-        users.get('dev_admin')!,
-      );
+      await seedSkills(manager);
+
+      const organizer = users.get('demo_organizer');
+
+      if (!organizer) {
+        throw new Error('Demo organizer not found.');
+      }
+
+      await seedHackathons(manager, organizer);
     });
-    console.log('Development seeding completed successfully');
+
+    console.log('Development seeding completed successfully.');
   } finally {
     await dataSource.destroy();
   }
