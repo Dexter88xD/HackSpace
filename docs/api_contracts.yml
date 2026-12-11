@@ -45,95 +45,6 @@ paths:
         "401": { description: Authentication required }
         "403": { description: Profile owner or admin required }
         "404": { description: Profile or supplied skill ID not found }
-  /skills/by-name:
-    get:
-      summary: Find one skill by exact normalized name
-      description: Names are trimmed, whitespace is collapsed, and matching is case insensitive. Responses omit profile and user relations.
-      parameters:
-        - in: query
-          name: name
-          required: true
-          schema: { type: string, minLength: 1, maxLength: 50 }
-      responses:
-        "200":
-          description: Skill without relations
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Skill" }
-        "400": { description: Missing or invalid name }
-        "401": { description: Authentication required }
-        "404": { description: Skill not found }
-  /skills/batch:
-    post:
-      summary: Create or reuse a batch of skills, optionally attaching them to profiles
-      description: Validates the entire DTO array before processing. Runs additions sequentially in input order and stops at the first error. Earlier successful additions remain committed; later entries are skipped. On success, returns one skill per DTO in input order, including repeated references. An error response does not include partial results.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: array
-              minItems: 1
-              items: { $ref: "#/components/schemas/AddSkill" }
-      responses:
-        "201":
-          description: Skills corresponding to the input DTOs in input order
-          content:
-            application/json:
-              schema:
-                type: array
-                items: { $ref: "#/components/schemas/Skill" }
-        "400": { description: Invalid or empty DTO array }
-        "401": { description: Authentication required }
-        "403":
-          { description: Profile owner or admin required for every profile }
-        "404": { description: Profile or supplied skill ID not found }
-  /skills/{id}:
-    parameters:
-      - $ref: "#/components/parameters/SkillId"
-    get:
-      summary: Find skill by ID
-      responses:
-        "200":
-          description: Skill without relations
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Skill" }
-        "400": { description: Invalid ID }
-        "401": { description: Authentication required }
-        "404": { description: Skill not found }
-    patch:
-      summary: Rename a shared catalog skill (admin only)
-      description: Updates the display name and normalized name for all assignments.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              additionalProperties: false
-              required: [name]
-              properties:
-                name: { type: string, minLength: 1, maxLength: 50 }
-      responses:
-        "200":
-          description: Updated skill
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Skill" }
-        "400": { description: Invalid ID or name }
-        "401": { description: Authentication required }
-        "403": { description: Admin required }
-        "404": { description: Skill not found }
-        "409": { description: Normalized name already exists }
-    delete:
-      summary: Delete a catalog skill and detach it from every profile (admin only)
-      responses:
-        "204": { description: Skill and assignments deleted }
-        "400": { description: Invalid ID }
-        "401": { description: Authentication required }
-        "403": { description: Admin required }
-        "404": { description: Skill not found }
   /skills/profiles/{profileId}:
     parameters:
       - in: path
@@ -1440,11 +1351,6 @@ components:
       in: header
       name: X-API-Key
   parameters:
-    SkillId:
-      in: path
-      name: id
-      required: true
-      schema: { type: integer, minimum: 1 }
     OAuthProvider:
       in: path
       name: provider

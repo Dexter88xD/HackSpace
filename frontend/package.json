@@ -9,7 +9,6 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
-    "@ark-ui/react": "^5.40.0",
     "@base-ui/react": "^1.8.0",
     "@base-ui/utils": "^0.4.0",
     "@fontsource-variable/geist": "^5.3.0",

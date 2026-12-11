@@ -1,7 +1,6 @@
 import {
   ExecutionContext,
   INestApplication,
-  NotFoundException,
   UnauthorizedException,
   ValidationPipe,
 } from '@nestjs/common';
@@ -19,14 +18,9 @@ describe('SkillsController', () => {
   let server: Server;
   const service = {
     findAll: jest.fn(),
-    findByName: jest.fn(),
-    findOne: jest.fn(),
     findByProfile: jest.fn(),
     add: jest.fn(),
-    addBatch: jest.fn(),
     removeFromProfile: jest.fn(),
-    update: jest.fn(),
-    remove: jest.fn(),
   };
 
   beforeAll(async () => {
@@ -64,14 +58,9 @@ describe('SkillsController', () => {
 
   it.each([
     ['get', '/skills'],
-    ['get', '/skills/1'],
-    ['get', '/skills/by-name?name=TypeScript'],
     ['get', '/skills/profiles/10'],
     ['post', '/skills'],
-    ['post', '/skills/batch'],
     ['delete', '/skills/profiles/10'],
-    ['patch', '/skills/1'],
-    ['delete', '/skills/1'],
   ] as const)('requires authentication for %s %s', async (method, path) => {
     await request(server)[method](path).expect(401);
   });
@@ -90,65 +79,15 @@ describe('SkillsController', () => {
       .auth('test', { type: 'bearer' })
       .expect(200, [{ id: 1, name: 'TypeScript' }]);
     expect(service.findAll).toHaveBeenCalledWith({ name: 'typescript' });
-    expect(service.findByName).not.toHaveBeenCalled();
   });
 
-  it('finds an exact name through its dedicated route before ID lookup', async () => {
-    const skill = { id: 1, name: 'Machine Learning' };
-    service.findByName.mockResolvedValue(skill);
-    await request(server)
-      .get('/skills/by-name')
-      .query({ name: ' Machine  Learning ' })
-      .auth('test', { type: 'bearer' })
-      .expect(200, skill);
-    expect(service.findByName).toHaveBeenCalledWith('Machine Learning');
-    expect(service.findOne).not.toHaveBeenCalled();
-    expect(service.findAll).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    '/skills/by-name',
-    '/skills/by-name?name=',
-    '/skills/by-name?name=%20%20',
-    `/skills/by-name?name=${'a'.repeat(51)}`,
-    `/skills/by-name?name=${encodeURIComponent('İ'.repeat(26))}`,
-    '/skills/by-name?name=one&name=two',
-  ])('rejects missing or invalid exact names: %s', async (path) => {
-    await request(server)
-      .get(path)
-      .auth('test', { type: 'bearer' })
-      .expect(400);
-    expect(service.findByName).not.toHaveBeenCalled();
-  });
-
-  it('returns 404 when an exact name is absent', async () => {
-    service.findByName.mockRejectedValue(
-      new NotFoundException('Skill not found'),
-    );
-    await request(server)
-      .get('/skills/by-name')
-      .query({ name: 'unknown' })
-      .auth('test', { type: 'bearer' })
-      .expect(404);
-  });
-
-  it('routes profile reads before skill ID lookups', async () => {
+  it('lists the skills of a profile', async () => {
     service.findByProfile.mockResolvedValue([]);
     await request(server)
       .get('/skills/profiles/10')
       .auth('test', { type: 'bearer' })
       .expect(200, []);
     expect(service.findByProfile).toHaveBeenCalledWith(10);
-    expect(service.findOne).not.toHaveBeenCalled();
-  });
-
-  it('finds a skill by parsed ID', async () => {
-    service.findOne.mockResolvedValue({ id: 1 });
-    await request(server)
-      .get('/skills/1')
-      .auth('test', { type: 'bearer' })
-      .expect(200);
-    expect(service.findOne).toHaveBeenCalledWith(1);
   });
 
   it.each([
@@ -167,7 +106,6 @@ describe('SkillsController', () => {
       .send(body)
       .expect(201, { id: 1 });
     expect(service.add).toHaveBeenCalledWith(body, 7);
-    expect(service.addBatch).not.toHaveBeenCalled();
   });
 
   it('normalizes single skill names in DTO transformation', async () => {
@@ -210,66 +148,6 @@ describe('SkillsController', () => {
       .send(body)
       .expect(400);
     expect(service.add).not.toHaveBeenCalled();
-  });
-
-  it('accepts a raw batch spanning profiles and normalizes each DTO', async () => {
-    service.addBatch.mockResolvedValue([{ id: 1 }, { id: 2 }]);
-    await request(server)
-      .post('/skills/batch')
-      .auth('test', { type: 'bearer' })
-      .send([
-        { profileId: 10, id: 1 },
-        { profileId: 20, id: null, name: ' New  Name ' },
-      ])
-      .expect(201, [{ id: 1 }, { id: 2 }]);
-    expect(service.addBatch).toHaveBeenCalledWith(
-      [
-        { profileId: 10, id: 1 },
-        { profileId: 20, id: null, name: 'New Name' },
-      ],
-      7,
-    );
-    expect(service.add).not.toHaveBeenCalled();
-  });
-
-  it('accepts a batch mixing catalog-only and profile additions', async () => {
-    const body = [{ name: 'TypeScript' }, { profileId: 10, id: 1 }];
-    service.addBatch.mockResolvedValue([{ id: 1 }, { id: 1 }]);
-    await request(server)
-      .post('/skills/batch')
-      .auth('test', { type: 'bearer' })
-      .send(body)
-      .expect(201, [{ id: 1 }, { id: 1 }]);
-    expect(service.addBatch).toHaveBeenCalledWith(body, 7);
-  });
-
-  it.each(malformed)(
-    'rejects a batch containing invalid DTO %p before calling the service',
-    async (body) => {
-      await request(server)
-        .post('/skills/batch')
-        .auth('test', { type: 'bearer' })
-        .send([{ profileId: 10, id: 1 }, body])
-        .expect(400);
-      expect(service.addBatch).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each([
-    { body: [] },
-    { body: {} },
-    { body: { skills: [{ profileId: 10, id: 1 }] } },
-    { body: [null] },
-    { body: [[]] },
-    { body: [1] },
-    { body: ['bad'] },
-  ])('rejects malformed batch shape %p', async ({ body }) => {
-    await request(server)
-      .post('/skills/batch')
-      .auth('test', { type: 'bearer' })
-      .send(body)
-      .expect(400);
-    expect(service.addBatch).not.toHaveBeenCalled();
   });
 
   it('rejects an array at the single-add endpoint', async () => {
@@ -316,55 +194,6 @@ describe('SkillsController', () => {
     expect(service.removeFromProfile).not.toHaveBeenCalled();
   });
 
-  it('passes the actor and normalized display name to rename', async () => {
-    await request(server)
-      .patch('/skills/1')
-      .auth('test', { type: 'bearer' })
-      .send({ name: ' New  Name ' })
-      .expect(200);
-    expect(service.update).toHaveBeenCalledWith(1, { name: 'New Name' }, 7);
-  });
-
-  it.each([
-    {},
-    { name: '' },
-    { name: null },
-    { name: 'TS', id: 2 },
-    { name: 'a'.repeat(51) },
-    { name: 'İ'.repeat(26) },
-  ])('rejects invalid rename input %p', async (body) => {
-    await request(server)
-      .patch('/skills/1')
-      .auth('test', { type: 'bearer' })
-      .send(body)
-      .expect(400);
-    expect(service.update).not.toHaveBeenCalled();
-  });
-
-  it('passes the actor to catalog deletion', async () => {
-    await request(server)
-      .delete('/skills/1')
-      .auth('test', { type: 'bearer' })
-      .expect(204);
-    expect(service.remove).toHaveBeenCalledWith(1, 7);
-  });
-
-  it.each(['nope', '0', '-1', '1.5', '9007199254740992'])(
-    'rejects invalid skill IDs across routes: %s',
-    async (id) => {
-      for (const method of ['get', 'patch', 'delete'] as const) {
-        await request(server)
-          [method](`/skills/${id}`)
-          .auth('test', { type: 'bearer' })
-          .send(method === 'patch' ? { name: 'TS' } : undefined)
-          .expect(400);
-      }
-      expect(service.findOne).not.toHaveBeenCalled();
-      expect(service.update).not.toHaveBeenCalled();
-      expect(service.remove).not.toHaveBeenCalled();
-    },
-  );
-
   it.each(['nope', '0', '-1', '1.5', '9007199254740992'])(
     'rejects invalid profile IDs across routes: %s',
     async (id) => {
@@ -390,7 +219,7 @@ describe('SkillsController', () => {
         .query({ name })
         .auth('test', { type: 'bearer' })
         .expect(400);
-      expect(service.findByName).not.toHaveBeenCalled();
+      expect(service.findAll).not.toHaveBeenCalled();
     },
   );
 

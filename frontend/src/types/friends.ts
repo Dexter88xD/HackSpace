@@ -33,7 +33,6 @@ export interface SendFriendRequestResponse {
 
 export type FriendshipButtonProps = {
   userId: number;
-  isOwnProfile?: boolean;
 };
 
 export type FriendshipAction =

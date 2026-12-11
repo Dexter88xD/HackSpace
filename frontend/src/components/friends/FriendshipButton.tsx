@@ -21,16 +21,13 @@ function getErrorMessage(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-export default function FriendshipButton({
-  userId,
-  isOwnProfile = false,
-}: FriendshipButtonProps) {
+export default function FriendshipButton({ userId }: FriendshipButtonProps) {
   const queryClient = useQueryClient();
 
   const relationshipQuery = useQuery({
     queryKey: ["friends", "relationship", userId],
     queryFn: () => getRelationshipStatus(userId),
-    enabled: !isOwnProfile && userId > 0,
+    enabled: userId > 0,
     retry: false,
     refetchInterval: 4000,
   });
@@ -73,10 +70,6 @@ export default function FriendshipButton({
       });
     },
   });
-
-  if (isOwnProfile) {
-    return null;
-  }
 
   if (relationshipQuery.isPending) {
     return <Button disabled>Loading...</Button>;
