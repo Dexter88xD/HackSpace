@@ -276,20 +276,6 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Message" }
-  /auth/session:
-    get:
-      tags: [Authentication]
-      summary: Say whether a login cookie is present (does not validate it)
-      security: []
-      responses:
-        "200":
-          description: Cookie presence
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  signedIn: { type: boolean }
   /auth/me:
     get:
       tags: [Authentication]
@@ -384,11 +370,12 @@ paths:
       summary: Read the authenticated user's profile
       responses:
         "200":
-          description: User profile, or an empty body when none exists yet
+          description: User profile
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Profile" }
         "401": { description: Authentication required }
+        "404": { description: Profile not found }
     post:
       tags: [Profiles]
       summary: Create the authenticated user's profile

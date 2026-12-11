@@ -18,7 +18,7 @@ import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from './interfaces/authenticated-request.interface';
-import type { Request, Response } from 'express';
+import type { Response } from 'express';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { SkipThrottle } from '@nestjs/throttler';
 
@@ -93,14 +93,6 @@ export class AuthController {
   @Post('resend-code')
   resendOtp(@Body() resendVerificationDto: ResendVerificationDto) {
     return this.authService.resendOtp(resendVerificationDto.email);
-  }
-
-  // Only says whether a login cookie exists, so the frontend can skip /auth/me
-  // for guests. It grants no access: /auth/me still checks the token.
-  @SkipThrottle()
-  @Get('session')
-  getSession(@Req() req: Request) {
-    return { signedIn: Boolean(req.cookies?.accessToken) };
   }
 
   @Get('me')
