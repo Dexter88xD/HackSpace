@@ -5,6 +5,8 @@ import { FileManager, MAX_FILE_UPLOAD_BYTES } from './file-manager';
 import { S3FileManager } from './s3-file-manager';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { StoredFile } from './entities/stored-file.entity';
+import { PendingFileDeletion } from './entities/pending-file-deletion.entity';
+import { FileCleanupService } from './file-cleanup.service';
 import { Hackathon } from '../../domains/hackathons/entities/hackathon.entity';
 import { Team } from '../../domains/teams/entities/team.entity';
 
@@ -44,12 +46,18 @@ function storageConnection() {
 @Module({
   imports: [
     ConfigModule,
-    TypeOrmModule.forFeature([StoredFile, Hackathon, Team]),
+    TypeOrmModule.forFeature([
+      StoredFile,
+      PendingFileDeletion,
+      Hackathon,
+      Team,
+    ]),
     storageConnection(),
   ],
   exports: [FileManager, MAX_FILE_UPLOAD_BYTES],
   providers: [
     { provide: FileManager, useClass: S3FileManager },
+    FileCleanupService,
     {
       provide: MAX_FILE_UPLOAD_BYTES,
       inject: [ConfigService],

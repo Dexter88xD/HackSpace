@@ -3,7 +3,6 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -38,8 +37,6 @@ import { ChatGateway } from '../chat/chat.gateway';
 
 @Injectable()
 export class HackathonsService {
-  private readonly logger = new Logger(HackathonsService.name);
-
   constructor(
     @InjectRepository(Hackathon)
     private readonly hackathonRepository: Repository<Hackathon>,
@@ -510,7 +507,7 @@ export class HackathonsService {
   }
 
   async remove(hackathonId: number, userId: number): Promise<void> {
-    const files = await this.dataSource.transaction(async (manager) => {
+    const pending = await this.dataSource.transaction(async (manager) => {
       const hackathon = await manager.findOne(Hackathon, {
         where: { id: hackathonId },
         lock: { mode: 'pessimistic_write' },
@@ -526,8 +523,8 @@ export class HackathonsService {
         throw new ForbiddenException('Forbidden');
       }
 
-      // Files only get SET NULL on delete, so remove the hackathon's and its
-      // teams' files here, then their MinIO objects once the delete is saved.
+      // Files only get SET NULL on delete, so stage the hackathon's and its
+      // teams' files for deletion here, then remove their MinIO objects after commit.
       const files = await manager.find(StoredFile, {
         where: [
           { hackathon: { id: hackathonId } },
@@ -535,22 +532,13 @@ export class HackathonsService {
         ],
       });
 
-      await manager.remove(files);
+      const pending = await this.storage.stageDelete(files, manager);
       await manager.delete(Hackathon, hackathonId);
 
-      return files;
+      return pending;
     });
 
-    for (const file of files) {
-      try {
-        await this.storage.deleteObject(file);
-      } catch (error) {
-        this.logger.error(
-          `Failed to clean up hackathon file ${file.bucket}/${file.storedName}`,
-          error,
-        );
-      }
-    }
+    await this.storage.processPendingDeletions(pending);
   }
 
   async getHackathonCurrentPhase(hackathonId: number) {

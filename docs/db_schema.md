@@ -164,6 +164,15 @@ erDiagram
     int profile_id PK,FK
     int skill_id PK,FK
   }
+  pending_file_deletions {
+    uuid id PK
+    varchar bucket
+    text stored_name
+    int attempts
+    text last_error
+    timestamp last_attempt_at
+    timestamp created_at
+  }
 ```
 
 ## Constraints and important rules
@@ -186,6 +195,7 @@ erDiagram
 | `scores`              | Unique (`judge_id`, `team_id`, `criterion_id`); `0 <= score <= 10` | One integer score per judge/team/criterion            |
 | `user_skills`         | Unique `normalized_name`                                           | Case/whitespace-normalised catalogue uniqueness       |
 | `user_profile_skills` | Composite primary key (`profile_id`, `skill_id`)                   | No duplicate profile-skill association                |
+| `pending_file_deletions` | Unique (`bucket`, `stored_name`)                                | Durable outbox for idempotent MinIO object cleanup    |
 
 Hackathon settings defaults are `min_team_members = 1`, `max_team_members = 5`,
 `files_limit = 1`, and `file_max_size = 10485760` (10 MiB, stored in **bytes**).
@@ -206,6 +216,14 @@ deleting the room's message history. `messages.sender_id` uses `ON DELETE SET
 NULL`; deleting a chat room cascades to its memberships and messages. The
 `global` room type and `hackathon_id` relation exist in the schema but are not
 currently exposed as chat features.
+
+Migration `1796800000000-CreatePendingFileDeletions.ts` creates
+`pending_file_deletions`. Submission file, hackathon, and profile avatar
+deletions/replacements insert `(bucket, stored_name)` into
+`pending_file_deletions` and remove the `files` row within the same database
+transaction, then delete the MinIO object after commit. Failed MinIO deletions
+retain their row with `attempts`, `last_error`, and `last_attempt_at` for
+periodic idempotent retries by `FileCleanupService`.
 
 ## Jury and scoring
 

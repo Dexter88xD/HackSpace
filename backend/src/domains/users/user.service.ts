@@ -25,6 +25,7 @@ import { ProfileResponseDto } from './dto/profile-response-dto';
 import { PublicProfileResponseDto } from './dto/public-profile-response.dto';
 
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
+import { PendingFileDeletion } from '../../shared/files/entities/pending-file-deletion.entity';
 import { FileManager } from '../../shared/files/file-manager';
 import type { UploadFile } from '../../shared/files/interfaces/upload-file.interface';
 import { FileBucket } from '../../shared/files/file-bucket';
@@ -279,9 +280,9 @@ export class UserService {
       ...file,
       bucket: FileBucket.AVATAR,
     });
-    let oldAvatar: StoredFile | null;
+    let pending: PendingFileDeletion[];
     try {
-      oldAvatar = await this.dataSource.transaction(async (manager) => {
+      pending = await this.dataSource.transaction(async (manager) => {
         const profiles = manager.getRepository(UserProfile);
         const locked = await profiles.findOne({
           where: { id: profile.id },
@@ -294,34 +295,45 @@ export class UserService {
         });
         if (!current) throw new NotFoundException('Profile not found');
         await profiles.update(profile.id, { avatar: storedAvatar });
-        return current.avatar;
+        if (current.avatar && current.avatar.id !== storedAvatar.id) {
+          return this.fileManager.stageDelete(current.avatar, manager);
+        }
+        return [];
       });
     } catch (error) {
       await this.cleanupAvatar(storedAvatar);
       throw error;
     }
 
-    if (oldAvatar && oldAvatar.id !== storedAvatar.id) {
-      await this.cleanupAvatar(oldAvatar);
-    }
+    await this.fileManager.processPendingDeletions(pending);
     return this.avatarUrl(storedAvatar)!;
   }
 
   async deleteAvatar(userId: number): Promise<void> {
-    const profile = await this.userProfileRepository.findOne({
-      where: { user: { id: userId } },
-      relations: { avatar: true },
+    const pending = await this.dataSource.transaction(async (manager) => {
+      const profiles = manager.getRepository(UserProfile);
+      const locked = await profiles.findOne({
+        where: { user: { id: userId } },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!locked) return [];
+      const current = await profiles.findOne({
+        where: { id: locked.id },
+        relations: { avatar: true },
+      });
+      if (!current?.avatar) return [];
+      await profiles.update(locked.id, { avatar: null });
+      return this.fileManager.stageDelete(current.avatar, manager);
     });
-    if (profile?.avatar) {
-      // ON DELETE SET NULL only clears references to this file, preserving a
-      // replacement committed by another request while deletion is in flight.
-      await this.fileManager.delete(profile.avatar);
-    }
+    await this.fileManager.processPendingDeletions(pending);
   }
 
   private async cleanupAvatar(file: StoredFile): Promise<void> {
     try {
-      await this.fileManager.delete(file);
+      const pending = await this.dataSource.transaction((manager) =>
+        this.fileManager.stageDelete(file, manager),
+      );
+      await this.fileManager.processPendingDeletions(pending);
     } catch (error) {
       this.logger.error(`Failed to clean up avatar file ${file.id}`, error);
     }
