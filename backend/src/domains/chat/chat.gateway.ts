@@ -29,8 +29,15 @@ import { Message } from './entities/message.entity';
 import { User } from '../users/entities/user.entity';
 import { PresenceService } from '../presence/presence.service';
 import { FriendshipsService } from '../friendships/friendships.service';
-import { forwardRef, Inject } from '@nestjs/common';
+import { forwardRef, Inject, UsePipes, ValidationPipe } from '@nestjs/common';
 
+@UsePipes(
+  new ValidationPipe({
+    whitelist: true,
+    forbidNonWhitelisted: true,
+    transform: true,
+  }),
+)
 @WebSocketGateway({
   namespace: '/chat',
   cors: {

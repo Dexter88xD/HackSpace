@@ -65,6 +65,9 @@ export class AuthService {
         throw new ConflictException('Email is already registered');
       throw new ConflictException('Username is already taken');
     }
+    if (Buffer.byteLength(registerDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
+    }
     const passwordHash = await bcrypt.hash(registerDto.password, 12);
     const otp = randomInt(100000, 1000000).toString();
     const otpHash = await bcrypt.hash(otp, 12);

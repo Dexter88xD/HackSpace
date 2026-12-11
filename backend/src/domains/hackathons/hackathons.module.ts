@@ -13,6 +13,8 @@ import { ApiKeysModule } from '../auth/api-keys/api-keys.module';
 import { User } from '../users/entities/user.entity';
 import { HackathonUser } from './entities/hackathon-user.entity';
 import { FilesModule } from '../../shared/files/files.module';
+import { ChatModule } from '../chat/chat.module';
+import { ChatMember } from '../chat/entities/chat-member.entity';
 
 @Module({
   imports: [
@@ -22,10 +24,12 @@ import { FilesModule } from '../../shared/files/files.module';
       HackathonSettings,
       HackathonUser,
       User,
+      ChatMember,
     ]),
     AuthModule,
     FilesModule,
     ApiKeysModule,
+    ChatModule,
   ],
   controllers: [HackathonsController, PublicHackathonsController],
   providers: [HackathonsService],
