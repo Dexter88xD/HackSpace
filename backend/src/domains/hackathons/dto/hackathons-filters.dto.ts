@@ -8,6 +8,7 @@ import {
   IsString,
   Max,
   Min,
+  Matches,
 } from 'class-validator';
 import { HackathonPhaseName } from '../entities/hackathon-phase.entity';
 import { HackRoleName } from '../entities/hackathon-user.entity';
@@ -28,12 +29,20 @@ export class HackathonFiltersDto {
   @IsString()
   search?: string;
 
+  /** Inclusive lower boundary in YYYY-MM-DD format (UTC). */
   @IsOptional()
-  @IsDateString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'startDate must use the YYYY-MM-DD format',
+  })
+  @IsDateString({ strict: true })
   startDate?: string;
 
+  /** Inclusive upper boundary in YYYY-MM-DD format (UTC). */
   @IsOptional()
-  @IsDateString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'endDate must use the YYYY-MM-DD format',
+  })
+  @IsDateString({ strict: true })
   endDate?: string;
 
   @IsOptional()
