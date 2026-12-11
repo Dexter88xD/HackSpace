@@ -27,14 +27,6 @@ export const IsSkillName = () =>
     },
   });
 
-export class SkillIdParamsDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(Number.MAX_SAFE_INTEGER)
-  id!: number;
-}
-
 export class ProfileIdParamsDto {
   @Type(() => Number)
   @IsInt()
@@ -48,10 +40,4 @@ export class SkillNameQueryDto {
   @NormalizeSkillName()
   @IsSkillName()
   name?: string;
-}
-
-export class SkillNameLookupQueryDto {
-  @NormalizeSkillName()
-  @IsSkillName()
-  name!: string;
 }

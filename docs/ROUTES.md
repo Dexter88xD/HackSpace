@@ -271,14 +271,9 @@ Presence tracks multiple simultaneous sockets per user and emits online/offline 
 | `GET`    | `/users/:id/public/avatar`    | Authenticated                                  | Stream the user's avatar for authenticated profile/search displays |
 | `GET`    | `/users/search?q=...`         | Authenticated                                  | Search up to 10 users by username; results include avatar URLs |
 | `GET`    | `/skills`                     | Authenticated                                  | List skills                                                  |
-| `GET`    | `/skills/by-name`             | Authenticated                                  | Look up a skill by name                                      |
 | `POST`   | `/skills`                     | Authenticated; profile ownership if applicable | Find/create skill and optionally associate it with a profile |
-| `POST`   | `/skills/batch`               | Authenticated; profile ownership if applicable | Add multiple skills                                          |
 | `GET`    | `/skills/profiles/:profileId` | Authenticated                                  | List a profile's skills                                      |
 | `DELETE` | `/skills/profiles/:profileId` | Profile owner or `ROLE_ADMIN`                  | Remove profile-skill associations                            |
-| `GET`    | `/skills/:id`                 | Authenticated                                  | Get a skill by ID                                            |
-| `PATCH`  | `/skills/:id`                 | `ROLE_ADMIN`                                   | Update catalogue skill metadata                              |
-| `DELETE` | `/skills/:id`                 | `ROLE_ADMIN`                                   | Delete a catalogue skill                                     |
 
 These skill-specific permissions are enforced in `SkillsService`, including the administrative override for editing another user's profile-skill associations.
 
