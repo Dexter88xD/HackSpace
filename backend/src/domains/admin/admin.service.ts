@@ -20,6 +20,10 @@ import { RoleName, UserRole } from '../users/entities/user-role.entity';
 import { AdminUsersQueryDto } from './dto/admin-users-query.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { ApiKeysService } from '../auth/api-keys/api-keys.service';
+import { Team } from '../teams/entities/team.entity';
+import { TeamMember } from '../teams/entities/team-member.entity';
+import { TeamJoinRequest } from '../teams/entities/team-join-request.entity';
+import { Friendship } from '../friendships/entities/friendship.entity';
 
 @Injectable()
 export class AdminService {
@@ -133,6 +137,26 @@ export class AdminService {
         await this.ensureNotLastAdmin(manager, 'delete');
 
       await manager.update(User, user.id, { deletedAt: new Date() });
+
+      // A deleted user can no longer log in, so free their team slots (the
+      // next member becomes leader), drop their join requests and friendships,
+      // and delete teams left empty.
+      const memberships = await manager.find(TeamMember, {
+        where: { hackathonUser: { user: { id: user.id } } },
+        relations: { team: true },
+      });
+      await manager.remove(memberships);
+      for (const { team } of memberships) {
+        if (!(await manager.existsBy(TeamMember, { team: { id: team.id } })))
+          await manager.delete(Team, team.id);
+      }
+      await manager.remove(
+        await manager.findBy(TeamJoinRequest, {
+          hackathonUser: { user: { id: user.id } },
+        }),
+      );
+      await manager.delete(Friendship, { requesterId: user.id });
+      await manager.delete(Friendship, { addresseeId: user.id });
     });
 
     // After the commit: close the sockets the user already has open.
