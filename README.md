@@ -2,206 +2,332 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 
 # HackSpace
 
-HackSpace is a web platform for organising and participating in hackathons. Users can create and manage hackathons, discover events, manage profiles and skills, register for hackathons and form teams. The application is developed as the 42 **ft_transcendence** team project.
 
-This repository is a Docker Compose monorepo containing a React/TypeScript frontend, a NestJS API and a PostgreSQL database. The backend uses TypeORM migrations rather than automatic schema synchronisation.
+## Description
 
-## Implemented functionality
+**HackSpace** is a multi-user web platform for organizing, discovering, and participating in hackathons, built as the 42 **ft_transcendence** team project. Organizers can create and configure hackathons with phased schedules, submission rules, and judging criteria; participants can form teams, collaborate via live team chat, upload and submit deliverables, and view published rankings; and platform administrators can manage users and permissions across the application.
 
-- **Identity:** registration, email verification, sign-in, authenticated account lookup, Google OAuth and 42 Intra OAuth.
-- **Profiles and skills:** profile creation/editing, skills catalogue, profile-skill assignments and catalogue management permissions.
-- **Hackathons:** creation, exploration with filters, details, current phase, management listing, editing, registration, unregistration and membership lookup.
-- **Lifecycle views:** responsive five-phase timeline, phase-specific information and actions, automatic schedule refresh, and completed-event results.
-- **Teams:** create and edit teams, browse teams, request membership, accept/reject/cancel join requests, remove members and leave teams subject to phase and submission restrictions.
-- **Submissions:** upload, download and delete project files using private object storage; submit or reopen a project during `IN_PROGRESS` subject to team size and file limits.
-- **Jury and rankings:** assign judges, manage scoring criteria before their respective deadlines, evaluate finalized submissions, preview rankings as management during evaluation, and publish rankings to authenticated users when evaluation ends.
-- **Chat:** authenticated team members can use team chat, and accepted friends can start private chats. Both support persisted history over HTTP and live messages through Socket.IO; friend lists also show live online/offline presence.
-- **Authorisation:** platform-level `ROLE_USER` and `ROLE_ADMIN` roles, plus hackathon-specific membership roles. An authenticated user can create a hackathon; its organiser or a platform administrator can edit it.
+### Key Features
 
-MinIO runs as local object storage using a Chainguard image pinned by immutable digest. The backend uploads files through an S3 file manager strategy. Caddy is enabled in the development stack as the local HTTPS reverse proxy; it routes `/api/*` to the backend and other requests to the frontend.
+- **Authentication & Security:** Email/password registration with OTP email verification, password reset via signed tokens, HTTP-only JWT cookie sessions with token-version revocation, plus Google OAuth 2.0 and 42 Intra OAuth 2.0 login.
+- **User Profiles, Skills & Avatars:** Editable profiles, shared skills catalogue management, public user profiles, user search, and JPG/PNG avatar upload/deletion (with circular initial fallback when no avatar is set).
+- **Hackathon Lifecycle & Explorer:** Create, edit, and delete hackathons with five consecutive phases (`REGISTRATION`, `IN_PROGRESS`, `EVALUATION`, `FINISHED`, plus pre-launch `UPCOMING`), configurable team size and submission limits, and an explorer with keyword search, date-range/phase filters, sorting, and pagination.
+- **Teams & Submissions:** Team creation, join requests (send, accept, reject, cancel), member management, and team project submissions stored in private MinIO buckets with client/server file-type and magic-byte validation, upload progress tracking, inline previews, downloads, and durable idempotent deletion.
+- **Jury & Rankings:** Organizer/admin judge assignment, criterion management, scoring finalized submissions during `EVALUATION`, management ranking previews, and published competition rankings once evaluation completes.
+- **Social, Chat & Presence:** Friend requests and accepted-friend lists, live online/offline presence indicators, persisted team and private chat histories over HTTP, and real-time messaging over Socket.IO (`/chat`).
+- **Public API & Administration:** Secured `X-API-Key` public hackathon API (5 endpoints under `/api/public/v1/hackathons`) with rolling rate limiting and Swagger/OpenAPI docs at `/api/docs`; plus an Admin panel for searching, editing, role-managing, and soft-deleting users.
+- **Compliance & Accessibility:** Accessible Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages linked from the footer and authentication forms, responsive layouts across desktop and mobile, and verified compatibility across Google Chrome, Mozilla Firefox, and Microsoft Edge.
 
-## Technology stack and rationale
+---
 
-| Layer                   | Technology                                  | Purpose                                                           |
-| ----------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
-| Frontend                | React, TypeScript, Vite, Tailwind CSS       | Component-based SPA, typed interfaces and fast development builds |
-| Frontend data/forms     | Axios, TanStack Query, React Hook Form, Zod | HTTP requests, server-state caching and form validation           |
-| Backend                 | NestJS, TypeScript, Passport/JWT            | Modular HTTP API, authentication and server-side permissions      |
-| Persistence             | PostgreSQL 15, TypeORM                      | Relational data, constraints, transactions and migrations         |
-| Development environment | Docker Compose, GNU Make                    | Reproducible service orchestration and shared developer commands  |
-| Automated checks        | ESLint, TypeScript, GitHub Actions    | Linting, typechecking, builds and pull-request validation          |
-
-## Run locally
+## Instructions
 
 ### Prerequisites
 
-- Docker Engine and the Docker Compose v2 plugin
-- GNU Make
-- Git
+- **Docker Engine** and **Docker Compose v2** (`docker compose`)
+- **GNU Make**
+- **Git**
+- A supported modern browser: **Google Chrome 111+**, **Mozilla Firefox 128+**, or **Microsoft Edge 111+** (see [Browser Support](docs/BROWSER_SUPPORT.md))
 
-Application dependencies are managed inside the containers for the documented workflow.
+All Node.js dependencies and runtime tools are installed inside the Docker containers; no host Node.js installation is required to run the stack.
 
-### Configure the environment
+### 1. Configure the environment
 
-Create **one** local environment file in the repository root:
+Create a single local `.env` file in the repository root from the template:
 
 ```bash
 cp .env.example .env
 ```
 
-Fill in the required development values, including `POSTGRES_PASSWORD`, `JWT_SECRET`, `RESET_TOKEN_SECRET`, `MINIO_ROOT_PASSWORD` (at least 8 characters), and a distinct `MINIO_SECRET_KEY` (generate secrets with `openssl rand -hex 32`). `RESET_TOKEN_SECRET` is required for password resets and must differ from `JWT_SECRET`. `MINIO_ROOT_USER` must contain at least 3 characters. Configure SMTP credentials for email verification and provider credentials when testing OAuth. The frontend uses the same-origin `/api` path through Caddy; any `VITE_` variable is browser-visible and **must not contain secrets**. Do not commit `.env`; use `.env.example` for safe placeholder values only.
+Edit `.env` and set the required values:
 
-### Start the application
+- **Database:** `POSTGRES_PASSWORD` (matches `POSTGRES_USER` and `POSTGRES_DB`, defaulted to `transcendence`).
+- **JWT & Password Reset:** `JWT_SECRET` and a distinct `RESET_TOKEN_SECRET` (generate with `openssl rand -hex 32`).
+- **MinIO Storage:** `MINIO_ROOT_USER` (min 3 characters), `MINIO_ROOT_PASSWORD` (min 8 characters), and a distinct `MINIO_SECRET_KEY` (generate with `openssl rand -hex 32`; `MINIO_ACCESS_KEY` defaults to `hackspace-backend`).
+- **Initial Admin Bootstrap:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by `make admin` / `make`).
+- **Optional Email & OAuth:** `MAIL_USER` and `MAIL_PASS` for SMTP OTP verification emails; `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `INTRA42_CLIENT_ID` / `INTRA42_CLIENT_SECRET` when testing OAuth 2.0 login.
+- **Optional Development Seed:** Set `SEED_DEV_DATA=true` and `SEED_USER_PASSWORD` before running `make seed`.
+
+> **Note:** In `.env`, wrap any secret containing `$` in single quotes (or escape as `$$`) so Docker Compose does not treat it as a variable expansion. Keep `.env` out of Git; any `VITE_*` variable is exposed to the browser and must never contain secrets.
+
+### 2. Start the application
+
+Run the stack with a single command (builds images, starts `db`, `minio`, `minio-init`, `backend`, `frontend`, and `caddy`, waits for healthchecks, and creates the initial admin account):
 
 ```bash
-make up
-make ps
-make migration
+make
 ```
 
-Open the application at `https://localhost:8443` through Caddy (`http://localhost:8080` redirects there). The browser may show a certificate warning because the local Caddy configuration uses an internally generated certificate. The frontend and backend are also exposed directly at `http://localhost:5173` and `http://localhost:3000` for development diagnostics; Adminer is available at `http://localhost:8081`.
+> The backend container runs `npm run migration:run` automatically on startup ([backend/Dockerfile](backend/Dockerfile)). If you add new migrations later or run against an already-running backend, apply them with `make migration`.
 
-Caddy exposes the MinIO S3 API at `https://minio.localhost:8443` and its console at `https://console.minio.localhost:8443`. Ports 9000 and 9001 are not published on the host. Containers reach storage at `http://minio:9000`; browser and host access uses Caddy HTTPS. Objects persist in the `minio_data` volume.
+### 3. Access the application
 
-`make storage` starts PostgreSQL, MinIO, and the one-shot `minio-init` provisioning service. Provisioning creates the four private application buckets (`default`, `avatar`, `submission`, and `hackathon`) and the `MINIO_ACCESS_KEY` identity with `MINIO_SECRET_KEY`. Its policy permits object read/write/delete and bucket listing/location checks only in those buckets; it cannot administer MinIO or create/delete buckets. Root credentials are supplied only to MinIO and provisioning. The backend receives an explicit application environment allowlist and uses only the restricted credentials. It verifies bucket access at startup; it does not provision storage.
+- **Web Application (HTTPS via Caddy):** `https://localhost:8443` (`http://localhost:8080` redirects to HTTPS)
+- **Swagger / OpenAPI Docs:** `https://localhost:8443/api/docs`
+- **MinIO Console (HTTPS via Caddy):** `https://console.minio.localhost:8443` (sign in with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`)
+- **Adminer (optional DB UI):** run `make adminer`, then open `http://localhost:8081`
 
-The generic `/api/files/upload` and `/api/files/:id` testing endpoints have been removed. Files are managed through authenticated feature endpoints. Each upload gets a UUID and an object key persisted as `storedName`; the original filename is preserved as `name`. `FILE_URL_EXPIRATION_SECONDS` sets the lifetime of presigned file URLs and defaults to `3600` (one hour). Set it to an integer from `1` to `604800`. For running a backend outside Docker, configure a reachable, trusted HTTPS MinIO endpoint and use the restricted application credentials.
+Because Caddy uses an internal local CA (`tls internal`) on port `8443` (non-privileged port suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost`, add `127.0.0.1 console.minio.localhost` to `/etc/hosts`.
 
-Set `MINIO_PUBLIC_ENDPOINT=https://minio.localhost:8443` to sign browser-facing HTTPS URLs. `MINIO_API_DOMAIN=minio.localhost` and `MINIO_CONSOLE_DOMAIN=console.minio.localhost` configure Caddy's site names; Compose sets MinIO's console redirect URL from `MINIO_CONSOLE_DOMAIN`. This is used when signing download URLs; `MINIO_ENDPOINT` continues to handle uploads inside Docker. For deployment, use an HTTPS endpoint reachable by your users. Do not replace the hostname in a signed URL after generating it.
+### 4. Seed development data (optional)
 
-Profile avatars use authenticated `POST /api/users/me/profile/avatar` (multipart `file`, JPG/PNG), returning a signed URL string, and `DELETE /api/users/me/profile/avatar` (204, including when no avatar exists). Uploading replaces the profile reference and stages the previous file for durable deletion in the same transaction, then removes the MinIO object after commit (retrying via `pending_file_deletions` if storage deletion fails). Failed replacement saves clean up the new upload; cleanup failures are logged with the file ID. Profile responses include `avatarFileId` and `avatarUrl`; profile create/update accepts only profile fields, with avatar changes handled through the dedicated endpoints. The profile header provides upload and removal controls. It displays avatars through authenticated `GET /api/users/me/profile/avatar`, which streams the current image through the same app hostname with private, non-cacheable responses. Browser image display therefore does not require access to the MinIO hostname or trusting its certificate separately. Signed URLs remain available in profile and upload responses.
-
-The `StoreFileObjectNames1795000000003` migration preserves existing object keys from file URLs without moving objects. Its rollback reconstructs URLs using `MINIO_PUBLIC_ENDPOINT`, which must be configured.
-
-MinIO's S3 API is proxied at its hostname's root so request paths, query strings, and Host headers remain valid for signatures. The console uses its own hostname and retains MinIO authentication. After changing these settings, run `docker compose up -d --force-recreate backend minio caddy`.
-
-Trust Caddy's existing local CA certificate in your operating system/browser for all three HTTPS sites. You can extract it with `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt` and use `curl --cacert /tmp/hackspace-caddy-root.crt https://minio.localhost:8443/minio/health/live`. If your machine does not resolve the MinIO hostnames to loopback automatically, add `127.0.0.1 minio.localhost console.minio.localhost` to your hosts file. For a one-off curl check, use `--resolve minio.localhost:8443:127.0.0.1`.
-
-The development database can be populated with sample accounts, skills and hackathons. First enable development-only seeding and set the required seed credentials in `.env`, then run:
+With `SEED_DEV_DATA=true` and `SEED_USER_PASSWORD` configured in `.env`:
 
 ```bash
 make seed
 ```
 
-The full setup, seed safety checks, troubleshooting and destructive database reset procedure are documented in [Development Setup](docs/DEVELOPMENT_SETUP.md).
+See [Development Setup](docs/DEVELOPMENT_SETUP.md) for detailed configuration, secret rotation, and troubleshooting.
 
-### Development commands
+### Available `Makefile` commands
 
-| Command                        | Action                                                                                   |
-| ------------------------------ | ---------------------------------------------------------------------------------------- |
-| `make help`                    | List all available targets                                                               |
-| `make up` / `make down`        | Start or stop the current Compose stack                                                  |
-| `make logs` / `make ps`        | Inspect service logs and state                                                           |
-| `make migration` / `make seed` | Apply database migrations and seed development data                                      |
-| `make migration-generate name=<Name>` | Generate a migration from entity changes (run `make migration` first) |
-| `make lint` / `make lint-fix`  | Check or automatically fix supported ESLint errors                                       |
-| `make typecheck`               | Typecheck backend and frontend application code                                          |
-| `make build`                   | Run NestJS and Vite application builds                                                   |
-| `make build-images`            | Build Docker images without starting them                                                |
-| `make db-reset`                | **Delete this project's development PostgreSQL data**; see the safety instructions first |
-| `make clean-volumes`           | **Delete all this project's volumes** (PostgreSQL, MinIO, Caddy); see the safety instructions first |
+| Command | Action |
+| --- | --- |
+| `make` | Build and start all services (`make up`), then create the initial admin (`make admin`) |
+| `make up` / `make down` | Build and start the Compose stack, or stop and remove containers |
+| `make start` / `make stop` / `make re` | Start, stop, or rebuild and restart containers |
+| `make ps` / `make logs` | Inspect container status or follow logs (supports `service=<name>`) |
+| `make db` | Open an interactive `psql` shell inside the `db` container |
+| `make adminer` | Start the optional Adminer database tool on `http://127.0.0.1:8081` |
+| `make migration` | Run pending TypeORM database migrations |
+| `make migration-generate name=<Name>` | Generate a new TypeORM migration from entity changes |
+| `make seed` | Populate development sample data (`SEED_DEV_DATA=true`) |
+| `make admin` | Create the initial administrator from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
+| `make lint` / `make lint-fix` | Run ESLint on backend and frontend (or auto-fix supported issues) |
+| `make typecheck` | Run TypeScript typechecking in backend and frontend |
+| `make build` | Compile backend (NestJS) and frontend (Vite) |
+| `make clean-volumes` | **Destructive:** stop stack and delete `db_data`, `minio_data`, and `caddy_data` volumes |
+| `make help` | Print all available Makefile targets |
 
-Quality commands using `docker compose exec` require the corresponding containers to be running.
+To run backend Jest unit tests inside the running container:
 
-## Project layout
-
-```text
-HackSpace/
-├── frontend/           React + Vite application
-├── backend/            NestJS API, TypeORM entities and migrations, seeds
-├── infrastructure/     Infrastructure configuration and scripts
-├── docs/               Development rules, setup, routes and schema notes
-├── .github/workflows/  Pull-request CI
-├── docker-compose.yml  Local service orchestration
-├── Makefile            Team development commands
-└── .env.example        Single shared configuration template
+```bash
+docker compose -f docker-compose.yml --env-file .env exec -T backend npm test
 ```
 
-## Authentication and permissions
+---
 
-The API uses HTTP-only access-token cookies for authentication. Through the local Caddy entry point, Google and 42 Intra OAuth start at `/api/auth/oauth/google` and `/api/auth/oauth/42`, with callbacks under the corresponding `/callback` paths. OAuth redirects use `FRONTEND_URL`.
+## Team Information
 
-Hackathon permissions distinguish **global platform roles** from **membership roles**:
+| 42 Login | Name | Assigned Role(s) | Responsibilities |
+| --- | --- | --- | --- |
+| `aedarkao` | Amine Edarkaoui | **Technical Lead / Architect (TL)** & Developer | Technical architecture oversight, private MinIO storage & durable deletion, skills catalogue, profile avatars, project submissions, secured Public API, and rate limiting |
+| `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle & judging/rankings, CI workflow, and schema/seed hardening |
+| `aait-our` | Aymen Ait Ouraies | **Product Owner (PO)** & Developer | Product backlog & requirements alignment, backend TypeORM setup, standard auth & OTP/session security, Hackathon Explorer & registration, Caddy HTTPS setup, and real-time WebSocket chat & presence |
+| `sel-maaq` | Saad El Maaqili | Developer | Initial Docker Compose infrastructure, Google & 42 Intra OAuth 2.0, teams & join requests, hackathon deletion, Admin user management, legal pages, cross-browser verification, and UI/layout polish |
+| `hqannouc` | Hatim Qannouch | Developer | Initial identity/user migrations, user profiles & public profiles, friendships system, forgot/reset password flow, role-based hackathon management/filtering UI, routing/empty states, and evaluation deployment |
 
-- Any authenticated `ROLE_USER` or `ROLE_ADMIN` may create a hackathon; the creator becomes its organiser.
-- A hackathon organiser can edit that hackathon.
-- A platform `ROLE_ADMIN` may also edit a hackathon without organiser membership.
-- The backend must enforce authorisation independently of frontend route protection or the `canEdit` UI flag.
+---
 
-See [Routes](docs/ROUTES.md) for existing frontend and HTTP endpoints. Existing API request and response naming is not yet uniform; the [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md) describe the agreed conventions for new and standardised code.
+## Project Management
 
-## Chat and WebSockets
+- **Workflow & Organization:** Feature work was split into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and tasks, merged into `main` via pull requests.
+- **Code Review & Quality Gates:** Every pull request required peer code review and approval from at least one teammate alongside passing GitHub Actions CI checks (Docker Compose config validation, ESLint, TypeScript typechecking, Jest tests, and production builds for both backend and frontend).
+- **Tools & Communication:**
+  - **Jira** for sprint planning, backlog prioritization, and task tracking.
+  - **GitHub Pull Requests & GitHub Actions** for peer code reviews, inline feedback, and automated CI validation.
+  - **Discord & 42 Intranet / in-person cluster syncs** for daily coordination, pair debugging, and architectural decisions.
 
-Team and private chats use two transports:
+---
 
-- `GET /api/chat-rooms/:chatRoomId/messages` loads persisted message history.
-- `POST /api/chat-rooms/private/:friendId` creates or reuses a private chat with an accepted friend and returns `{ "chatRoomId": number }`.
-- Socket.IO namespace `/chat` handles room membership and live messages.
+## Technical Stack
 
-Team chat rooms are created with their team. Team membership is mirrored in chat membership, so only current team members can join or send messages. Private chat creation is limited to accepted friends; the existing room is reused when one exists. Removing a friendship removes both users from that room and immediately evicts their connected sockets, while the stored messages remain.
+| Layer | Technologies | Justification |
+| --- | --- | --- |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, shadcn / Base UI | Component-based SPA architecture with strict typing, fast HMR builds, accessible UI primitives, and utility-first responsive styling |
+| **Frontend Data & Forms** | Axios, TanStack Query, React Hook Form, Zod, `magic-bytes.js`, `fflate` | Declarative server-state caching, schema-driven client validation matching backend DTOs, and client-side file signature/archive inspection |
+| **Backend** | NestJS 11, TypeScript, Passport, JWT, `class-validator`, `@nestjs/schedule` | Modular domain-driven architecture, DI container, declarative guards/pipes, OpenAPI integration, and scheduled cleanup jobs |
+| **Real-Time** | Socket.IO (`@nestjs/platform-socket.io`, `socket.io-client`) | Namespace isolation (`/chat`), cookie-authenticated handshakes, room broadcasting, and connection/disconnection presence tracking |
+| **Database & ORM** | PostgreSQL 15, TypeORM 0.3 | Strong relational integrity, foreign-key cascades, pessimistic row locking for concurrent team/submission/avatar writes, and explicit versioned migrations |
+| **Object Storage** | MinIO (Chainguard digest-pinned) via `@aws-sdk/client-s3` (`nestjs-s3`) | Private S3-compatible object storage isolated from the browser, accessed only by the backend using least-privilege bucket policies |
+| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, Jest, ESLint, GitHub Actions | Single HTTPS entry point (`:8443`) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
 
-The local Caddy entry point proxies Socket.IO traffic at `/socket.io/*` to the backend. `VITE_SOCKET_URL` configures the socket server URL (the local default is `https://localhost:8443`). The browser-facing development connection is therefore created from the HTTPS application origin, for example:
+---
 
-```ts
-io("https://localhost:8443/chat", {
-  withCredentials: true,
-  transports: ["websocket"],
-});
-```
+## Database Schema
 
-The `accessToken` HTTP-only cookie is used during the Socket.IO handshake. The gateway verifies it before accepting the connection. Connecting to the `/chat` namespace does not grant access to any chat room: the client must emit `join-chat`, and the backend verifies chat membership before joining `chat:<chatRoomId>`. Membership is checked again for every message.
+PostgreSQL 15 manages all relational state through versioned TypeORM migrations in `backend/src/database/migrations/` (with `synchronize: false`). Key tables and relationships include:
 
-The live event flow is:
+- **Identity & Auth:** `user_roles` (1-to-many) -> `users` (`id`, `username`, `email`, `password_hash`, `email_verified`, `otp_hash`, `otp_expires_at`, `otp_resend_count`, `otp_resend_blocked_until`, `otp_attempts`, `token_version`, `deleted_at`, `role_id`), `oauth_identities` (`provider`, `provider_user_id`, `user_id`), and `api_keys` (`uuid id`, `user_id`, `secret_digest`, `created_at`, `revoked_at`).
+- **Profiles & Skills:** `user_profiles` (`user_id` unique FK, `bio`, `avatar_file_id` unique nullable FK, `organization_name`, `major`), `user_skills` (`name`, `normalized_name` unique), and `user_profile_skills` (composite PK `profile_id`, `skill_id`).
+- **Hackathons & Lifecycle:** `hackathons` (`id`, `title`, `description`, `organization_name`, `start_at`, `end_at`), `hackathon_phases` (`phase_name`, `start_at`, `end_at`, unique `(hackathon_id, phase_name)`), `hackathon_settings` (`min_team_members`, `max_team_members`, `files_limit`, `file_max_size`, unique `hackathon_id`), and `hackathon_users` (`hack_role_name`: `ORGANIZER` | `PARTICIPANT` | `JURY`, unique `(user_id, hackathon_id)`).
+- **Teams & Submissions:** `teams` (unique `(hackathon_id, name)`), `team_members` (unique `hackathon_user_id`), `team_join_requests` (unique `(team_id, hackathon_user_id)`), and `team_submissions` (`team_id`, `hackathon_id`, `submitted_at`).
+- **Files & Cleanup Outbox:** `files` (`uuid id`, `name`, `bucket` enum, `stored_name`, `file_type` enum, nullable `hackathon_id` and `team_id` with `ON DELETE SET NULL`) and `pending_file_deletions` (`uuid id`, `bucket`, `stored_name` unique pair, `attempts`, `last_error`, `last_attempt_at`, `created_at`).
+- **Jury & Scoring:** `scoring_criteria` (unique `(hackathon_id, title)`) and `scores` (`score` 0–10, `comment`, unique `(judge_id, team_id, criterion_id)`).
+- **Social & Chat:** `friendships` (`requester_id`, `addressee_id`, `status`), `chat_rooms` (`chat_room_type`: `private` | `team` | `global`, unique nullable `team_id`), `chat_members` (unique `(user_id, chat_room_id)`), and `messages` (`content`, `sent_at`, `chat_room_id`, nullable `sender_id`).
 
-1. Client emits `join-chat` with `{ chatRoomId }`; the server acknowledges success or failure.
-2. Client emits `send-message` with `{ chatRoomId, content }`; the server checks membership, trims and persists non-empty content (up to 4,000 characters), and acknowledges the result.
-3. The server broadcasts `new-message` with the saved message and `chatRoomId` to `chat:<chatRoomId>`.
-4. Room members update their cached message list. On leaving a chat view, the client emits `leave-chat` with `{ chatRoomId }`.
+See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constraint table, and migration details.
 
-The same authenticated namespace tracks presence. `user-online` is broadcast when a user's first socket connects, and `user-offline` when their last socket disconnects; both events carry `{ userId }`. Presence is held in backend process memory, not persisted or shared across multiple backend instances. Friend and request list responses also include an `isOnline` snapshot.
+---
 
-Socket acknowledgements use a five-second client timeout. The client must handle both a server response (`success: true` or `success: false`) and a timeout error.
+## Features List
 
-## Development workflow and quality
+| Feature | Description | Contributor(s) |
+| --- | --- | --- |
+| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, Adminer, CI pipeline, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` |
+| Standard Auth, RBAC, OTP & Password Reset | Sign-up, bcrypt hashing, email OTP verification + cooldown/attempt limits, global RBAC & HTTP-only JWT cookies, token-version invalidation, forgot/reset password | `aait-our`, `sohamdan`, `hqannouc` |
+| OAuth 2.0 Authentication | Google and 42 Intra OAuth sign-in, account linking, and auth form UI | `sel-maaq` |
+| Profiles, Skills & Public Profiles | Profile CRUD, shared skills catalogue & profile-skill assignment, public user profile view, user search | `hqannouc`, `aedarkao` |
+| Profile Avatars & Private File Storage | MinIO least-privilege provisioning, S3 file manager, JPG/PNG avatar upload/streaming/removal with initial fallback, durable `pending_file_deletions` cleanup | `aedarkao` |
+| Hackathon Management & Lifecycle | Create/edit/delete hackathons, 5-phase schedule validation, team/file limit settings, phase-specific views, landing & authenticated home pages | `sohamdan`, `sel-maaq`, `hqannouc` |
+| Hackathon Explorer | Multi-criteria search (title/description/organization), UTC date range, active phase & upcoming filters, sorting, and pagination | `aait-our`, `sohamdan`, `hqannouc` |
+| Teams & Join Requests | Hackathon registration/unregistration, team creation/edit/deletion, join requests, leave/kick member rules with row locking | `sel-maaq`, `aait-our` |
+| Project Submissions | Multi-type validated file upload (PDF/DOCX/PPTX/TXT/CSV/JPG/PNG) with progress bar, inline preview, download, submit/unsubmit locking | `aedarkao` |
+| Jury, Scoring & Rankings | Judge assignment, criteria CRUD before deadlines, finalized submission evaluation, management preview & published competition rankings | `sohamdan` |
+| Real-Time Chat & Online Presence | Team chat rooms and private friend chat over HTTP + Socket.IO (`/chat`) with live message delivery and `user-online`/`user-offline` presence | `aait-our` |
+| Friends System | Send/accept/reject/cancel friend requests, unfriend (with chat socket eviction), online status snapshot | `hqannouc`, `aait-our` |
+| Public API, Rate Limiting & Swagger Docs | API key generation/revocation, `X-API-Key` guard, authenticated & unauthenticated rolling rate limits, Swagger UI (`/api/docs`), 5 `/api/public/v1/hackathons` endpoints | `aedarkao` |
+| Admin Panel, Legal Pages & Cross-Browser | User search/edit, role promotion/demotion (last-admin protection), soft delete with team/friend/chat cleanup, Privacy Policy & Terms of Service, Chrome/Firefox/Edge support | `sel-maaq` |
 
-The team works on focused branches and pull requests. Each PR must have **at least one approval from another developer and passing required CI checks** before merging to `main`. Backend and frontend lint/typechecks/builds are validated in GitHub Actions.
+---
 
-For conventions, architecture rules and review requirements, see [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md). For conceptual explanations, see [Development Learning Notes](docs/DEVELOPMENT_LEARNING_NOTES.md).
+## Modules
 
-## Database design and API reference
+### Selected Modules & Point Calculation
 
-PostgreSQL is the primary persistent store, with TypeORM entities and migration files under `backend/src/database/`. The application models accounts, profiles, roles, OAuth identities, skills, hackathons, phases, settings, memberships and teams.
+| Category | Module | Type | Points | Status |
+| --- | --- | --- | --- | --- |
+| Web | Use a framework for both the frontend and backend (React + NestJS) | Major | 2 | Implemented |
+| Web | Implement real-time features using WebSockets (Socket.IO chat & presence) | Major | 2 | Implemented |
+| Web | Allow users to interact with other users (chat, profiles, friends) | Major | 2 | Implemented |
+| Web | Public API to interact with the database (API key, rate limiting, docs, 5 endpoints) | Major | 2 | Implemented |
+| User Management | Standard user management and authentication (profile, avatar/default, friends, online status) | Major | 2 | Implemented |
+| User Management | Advanced permissions system (CRUD users, role management, role-based views/actions) | Major | 2 | Implemented |
+| User Management | An organization system (create/edit/delete, add/remove members, scoped actions) | Major | 2 | Implemented |
+| Web | Use an ORM for the database (TypeORM) | Minor | 1 | Implemented |
+| User Management | Remote authentication with OAuth 2.0 (Google & 42 Intra) | Minor | 1 | Implemented |
+| Web | File upload and management system (multi-type validation, storage, preview, progress, delete) | Minor | 1 | Implemented |
+| Web | Advanced search functionality with filters, sorting, and pagination | Minor | 1 | Implemented |
+| Accessibility & i18n | Support for additional browsers (Chrome + Firefox + Edge) | Minor | 1 | Implemented |
+| **Total** | **7 Major (14 pts) + 5 Minor (5 pts)** | — | **19 pts** | **14 mandatory + 5 bonus (max cap)** |
 
-- [Database schema notes](docs/db_schema.md) — being brought into line with the final schema.
-- [API contracts](docs/api_contracts.yml) — currently documents part of the API, not every endpoint.
-- [Implemented HTTP routes](docs/ROUTES.md)
+### Module Details & Justifications
 
-## Team and project organisation
+1. **Web — Frontend & Backend Frameworks (Major, 2 pts)** — *All contributors*
+   - **Justification:** React (SPA with TypeScript, Vite, React Router, TanStack Query) and NestJS (modular TypeScript API with DI, guards, pipes) cleanly separate UI state from domain enforcement.
+   - **Implementation:** `frontend/src/` implements typed pages, forms, and API clients; `backend/src/domains/` organizes auth, users, skills, hackathons, teams, jury, chat, friendships, and admin into NestJS modules.
 
-The project is developed by five contributors: **Soulaiman, Saad, Aymen, Hatim and Amine**. The team uses Jira to plan and track work, GitHub pull requests for peer review, and a shared definition of done.
+2. **Web — Real-Time Features using WebSockets (Major, 2 pts)** — *`aait-our`*
+   - **Justification:** Live team collaboration, private messaging, and online friend indicators require low-latency bidirectional updates without polling.
+   - **Implementation:** `ChatGateway` (`backend/src/domains/chat/chat.gateway.ts`) serves the `/chat` Socket.IO namespace behind Caddy (`/socket.io/*`), authenticates via HTTP-only `accessToken` cookies, verifies room membership on `join-chat` and `send-message`, broadcasts `new-message`, evicts sockets on unfriend/leave/user-delete, and tracks process-local online presence via `PresenceService` (`user-online` / `user-offline`).
 
-**Complete before submission:** add each contributor's verified 42 login and a concise account of their final responsibilities and implemented contributions. Sprint assignments alone should not be presented as proof of completed work.
+3. **Web — Allow Users to Interact with Other Users (Major, 2 pts)** — *`aait-our`, `hqannouc`*
+   - **Justification:** Hackathons are social and team-driven; participants need to discover peers, connect as friends, and message teammates or friends.
+   - **Implementation:** Public user profiles (`/users/:id`), friend requests/friend list management (`backend/src/domains/friendships/`), and persisted + live private and team chats (`backend/src/domains/chat/`).
 
-## 42 subject modules and points
+4. **Web — Public API (Major, 2 pts)** — *`aedarkao`*
+   - **Justification:** Enables external integrations and automation scripts to manage hackathons programmatically with strong auth and abuse protection.
+   - **Implementation:** `ApiKeysService` / `PublicApiGuard` (`backend/src/domains/auth/api-keys/`) issue hashed `X-API-Key` credentials (`POST/GET/DELETE /api/users/me/api-keys`), enforce rolling 60s rate limits (`20` unauthenticated/IP, `60` authenticated/account via `@nestjs/throttler`), expose Swagger docs at `/api/docs`, and provide 5 hackathon endpoints:
+     - `GET /api/public/v1/hackathons`
+     - `GET /api/public/v1/hackathons/:id`
+     - `POST /api/public/v1/hackathons`
+     - `PUT /api/public/v1/hackathons/:id`
+     - `DELETE /api/public/v1/hackathons/:id`
 
-**Complete before submission:** identify the exact selected modules, their mandatory/major/minor classification and point values against the subject version used for evaluation, and explain how each module is implemented. Do not claim points for unimplemented features or infrastructure demonstrations.
+5. **User Management — Standard User Management & Authentication (Major, 2 pts)** — *`hqannouc`, `aedarkao`, `aait-our`, `sohamdan`*
+   - **Justification:** Core identity and social visibility across the platform.
+   - **Implementation:** Users register/sign in with email/username + password (`aait-our`, HTTP-only cookies `sohamdan`, password reset `hqannouc`), verify via OTP, edit profile info (`bio`, `organizationName`, `major`, `skills`), upload/delete JPG/PNG avatars with initial-letter circular default when unset (`aedarkao`), add/remove friends (`hqannouc`), and see live online/offline status (`aait-our`).
 
-## Resources and AI-tool usage
+6. **User Management — Advanced Permissions System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`*
+   - **Justification:** Different actors (platform admins, hackathon organizers, jury members, team leaders, participants) require strictly scoped capabilities on both frontend routes and backend endpoints.
+   - **Implementation:** Platform roles (`ROLE_USER`, `ROLE_ADMIN`) enforced by `JwtAuthGuard` + `RolesGuard` (`sohamdan`) with an Admin panel (`/admin/users`, `/admin/users/:id/edit`) supporting user search, edit, role promotion/demotion (preventing removal/deletion of the last admin), and soft deletion (`deletedAt`) with cascading cleanup of teams, join requests, friendships, and chat seats (`sel-maaq`). Hackathon-level roles (`ORGANIZER`, `PARTICIPANT`, `JURY`) govern hackathon editing, judging, and team leadership.
 
-Project development draws on the [NestJS documentation](https://docs.nestjs.com/), [React documentation](https://react.dev/), [TypeORM documentation](https://typeorm.io/), [PostgreSQL documentation](https://www.postgresql.org/docs/) and [Docker Compose documentation](https://docs.docker.com/compose/), as well as the 42 subject.
+7. **User Management — Organization System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`, `aait-our`*
+   - **Justification:** HackSpace is built around scoped multi-member organizations — **Hackathons** (events with organizers, participants, and judges) and **Teams** (collaborative squads inside each hackathon) — where users join, leave, and perform role-scoped actions.
+   - **Implementation (validated primarily by Hackathons, reinforced by Teams):**
+     - **Hackathons (primary validator):** Users can create, edit, and delete hackathons (`HackathonsService`); add and remove users via participant registration/unregistration and organizer-managed judge assignment/removal (`hackathon_users`); and view hackathons to perform scoped create/read/update actions within them (configuring settings/phases, forming teams, submitting deliverables, managing scoring criteria, and submitting jury evaluations).
+     - **Teams (secondary validator):** Within a hackathon, participants can create, edit, and delete teams (`TeamsService`); add and remove members via join-request acceptance, leader kick, and leave; and view teams to perform scoped actions (team chat, project file upload/submission/unsubmission).
 
-AI assistance (including ChatGPT) has been used for learning, documentation drafting and code-review support. The team remains responsible for reviewing generated suggestions, understanding their implementation and validating changes with tests. **Before evaluation, document any additional AI-assisted implementation tasks and the corresponding verification performed by contributors.**
+8. **Web — Use an ORM for the Database (Minor, 1 pt)** — *`aait-our`, `hqannouc`, `sohamdan`, `aedarkao`, `sel-maaq`*
+   - **Justification:** TypeORM maps TypeScript entities directly to PostgreSQL tables with explicit migrations (`synchronize: false`) and transactional `EntityManager` support.
+   - **Implementation:** Entities across `backend/src/domains/*/entities/` and `backend/src/shared/files/entities/`, configured in `backend/src/database/data-source.ts` with 30+ versioned migrations.
 
-## Security and deployment scope
+9. **User Management — Remote Authentication with OAuth 2.0 (Minor, 1 pt)** — *`sel-maaq`*
+   - **Justification:** Reduces friction for 42 students and general users by allowing one-click sign-in via Google and 42 Intra.
+   - **Implementation:** `AuthController` / `AuthService` handle `/api/auth/oauth/google` and `/api/auth/oauth/42` callbacks, linking external `provider_user_id` records in `oauth_identities` and issuing the standard HTTP-only JWT cookie.
 
-The current Compose environment is for **local development**, using Caddy's local HTTPS certificate and development-oriented settings. It is **not a production deployment guide**. Production use requires a verified HTTPS setup, secure cookie configuration, appropriate secrets management and deployment-specific hardening.
+10. **Web — File Upload and Management System (Minor, 1 pt)** — *`aedarkao`*
+    - **Justification:** Teams must upload project deliverables and users must upload avatars safely without exposing storage credentials or serving unvalidated files.
+    - **Implementation:** `S3FileManager` (`backend/src/shared/files/`) validates extensions, MIME types, file sizes (`MAX_FILE_UPLOAD_BYTES`), and contents (magic-bytes signatures for PDF/JPG/PNG, ZIP entries for DOCX/PPTX, UTF-8/CSV structure checks on both client and server), stores files in private MinIO buckets (`avatar`, `submission`), streams authorized downloads and inline previews (`JPG`/`PNG`/`PDF`), tracks upload progress on the frontend (`file-upload.tsx` / `ProfileHeader.tsx`), and guarantees durable, idempotent deletion via `pending_file_deletions` + `FileCleanupService`.
 
-File metadata is stored in the `files` table with a persistent object key, not a URL. Run migrations before using avatar endpoints. The file manager checks the extension, declared MIME type, and contents before storing an upload. It checks signatures for PDF, JPG/JPEG, and PNG, inspects DOCX and PPTX package entries, and requires UTF-8 for TXT and CSV. CSV is also checked for malformed fields. Avatar endpoints accept JPG/PNG and always resolve the authenticated user's own profile. Future file endpoints must implement their own ownership or team/hackathon authorization before calling the file manager.
+11. **Web — Advanced Search with Filters, Sorting & Pagination (Minor, 1 pt)** — *`aait-our`, `sohamdan`, `hqannouc`*
+    - **Justification:** Users browsing many hackathons need fast server-side filtering and deterministic pagination.
+    - **Implementation:** `HackathonsService.findAll` + `HackathonExplorer.tsx` support keyword search (`title`, `description`, `organizationName`), UTC `startDate`/`endDate` range filtering, active `phase` filtering, `upcomingOnly` toggle, sorting (`startAt`, `title`, `createdAt` in `asc`/`desc`), and paginated results (`page`, `limit`).
 
-Submission file, hackathon, and profile avatar deletions/replacements stage `(bucket, stored_name)` in `pending_file_deletions` and remove the `files` row inside the same database transaction (so deleted files immediately become inaccessible through the application), then delete the MinIO object after commit. If MinIO deletion fails, `pending_file_deletions` retains the record and `FileCleanupService` retries it every minute; retries treat missing objects (`404`) as already deleted for idempotency. Direct rollback cleanup after failed uploads calls `FileManager.delete`, which removes the storage object before its database row. No generic file upload or delete route is exposed.
+12. **Accessibility & Internationalization — Additional Browsers Support (Minor, 1 pt)** — *`sel-maaq`*
+    - **Justification:** Ensures consistent layout and functionality across major desktop browsers beyond Chrome.
+    - **Implementation:** Tested end-to-end across **Google Chrome**, **Mozilla Firefox**, and **Microsoft Edge** at desktop (`1366px`) and mobile (`390px`) viewports; browser targets and minor native control differences are documented in [Browser Support](docs/BROWSER_SUPPORT.md).
 
-`MAX_FILE_UPLOAD_BYTES` sets the maximum upload size in bytes (default `10485760`, or 10 MiB). It must be a positive integer. Multer rejects oversized multipart uploads with HTTP 413 while processing the request, before calling the file manager. The file manager also checks buffer size for direct callers. Files exactly at the limit are accepted.
+---
 
-Profile avatars are stored as a nullable one-to-one relation to a JPG/PNG `StoredFile`, with `avatar_file_id` on `user_profiles`. Avatar changes use the authenticated upload/delete endpoints; ordinary profile writes do not accept avatar fields. Responses include `avatarFileId` and a freshly signed `avatarUrl`; the profile UI displays images through the authenticated same-origin streaming endpoint. Deleting a file clears its avatar reference.
+## Individual Contributions
 
-The bucket/avatar migration was generated with TypeORM against a disposable database built from existing migrations, then reviewed to replace destructive column conversions with backfilling and data-preserving casts. It refuses to proceed if files use non-default buckets, avatar matches are ambiguous, or multiple profiles would share one file. Matching JPG/PNG avatar URLs (ignoring query strings) are linked; unmatched URLs are cleared. Rollback restores linked unsigned URLs, but cannot recover cleared unmatched URLs. Apply it with `make migration` after resolving these preconditions; implementation validation does not migrate the application database.
+- **`aedarkao` (Amine Edarkaoui — Technical Lead / Architect & Developer):**
+  - Implemented the shared Skills catalogue (`Skill` entity, seeding, catalogue management, and profile-skill assignments).
+  - Designed and built the private MinIO `S3FileManager` (least-privilege bucket provisioning, magic-byte & archive content validation), profile avatar upload/streaming/removal, and team project submissions (upload progress indicator, inline preview, download, submit/unsubmit locks).
+  - Built the Public Hackathon API (`/api/public/v1/hackathons`), `X-API-Key` generation/revocation, authenticated & unauthenticated rolling rate limiting, Swagger/OpenAPI setup, and durable idempotent MinIO object deletion (`pending_file_deletions` + `FileCleanupService`).
+  - *Challenge overcome:* Guaranteeing deleted submission files, hackathons, and avatars become immediately inaccessible on database commit while retaining durable, idempotent retry records if MinIO is temporarily unavailable.
+
+- **`sohamdan` (Soulaiman Hamdan — Project Manager / Scrum Master & Developer):**
+  - Initialized the React + Vite frontend, implemented global RBAC (`ROLE_USER`/`ROLE_ADMIN`) and HTTP-only JWT cookie authentication, and established the frontend & GitHub Actions PR validation CI workflows.
+  - Built hackathon creation/management, details view, lifecycle phase scheduling and settings validation (`minTeamMembers`, `maxTeamMembers`, `filesLimit`, `fileMaxSize`), phase-specific views, public landing page, and authenticated home dashboard.
+  - Implemented the Jury & Scoring system (judge assignment, scoring criteria deadlines, submission scoring, management ranking preview, and competition rankings), plus entity/API naming standardization, initial admin bootstrap, and schema/dependency hardening.
+  - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and atomic score/ranking calculations across concurrent judge evaluations using pessimistic locking and deterministic tie-breaking.
+
+- **`aait-our` (Aymen Ait Ouraies — Product Owner & Developer):**
+  - Initialized the NestJS + TypeORM PostgreSQL backend, implemented standard email/username authentication with OTP verification, and established backend lint/test baselines.
+  - Built the Hackathon Explorer (search, filters, sorting, pagination), hackathon registration/unregistration, initial Caddy HTTPS reverse proxy configuration, and `make clean-volumes`.
+  - Implemented team chat and private friend chat WebSockets (`/chat`) with live presence tracking (`user-online` / `user-offline`), plus auth/chat security hardening (OTP cooldowns/attempt limits, token-version invalidation on password reset, and chat room/type synchronization).
+  - *Challenge overcome:* Synchronizing HTTP-persisted chat history with live Socket.IO room state and immediately revoking open socket access when friendships end, users leave teams, or passwords are reset.
+
+- **`sel-maaq` (Saad El Maaqili — Developer):**
+  - Established the initial Docker Compose infrastructure, configured HTTPS serving on port `8443`, streamlined `.env` configuration, and added `make migration-generate`.
+  - Implemented Google & 42 Intra OAuth 2.0 authentication (including login/register form redesign and security fix for unverified-account OAuth linking).
+  - Built team creation, membership, join-request workflows, hackathon deletion, the Admin user administration panel (user search, dedicated edit page, role promotion/demotion, soft delete with team/friend/chat cleanup), Privacy Policy & Terms of Service pages, favicon, layout polish, and Chrome/Firefox/Edge browser verification.
+  - *Challenge overcome:* Ensuring admin user soft-deletion and hackathon deletion cleanly free team slots, chat memberships, and related records without breaking active sessions or foreign-key constraints.
+
+- **`hqannouc` (Hatim Qannouch — Developer):**
+  - Created initial database identity/user migrations and entity relationships, user profile creation/editing (`UserProfile`), and public user profile views.
+  - Built the Friends system (friend requests, accept/reject/cancel, unfriend, user search) and integrated frontend friendship & public profile workflows.
+  - Implemented the Forgot Password / Reset Password flow, enhanced hackathon filters & role-based management UI, resolved routing/empty-state bugs, and added evaluation deployment configuration.
+  - *Challenge overcome:* Coordinating profile initialization, public profile visibility, and friendship state transitions cleanly across concurrent updates and empty-state views.
+
+---
+
+## Resources
+
+### Technical References
+
+- [NestJS Documentation](https://docs.nestjs.com/) — modules, guards, validation pipes, scheduling, WebSockets, Swagger
+- [React Documentation](https://react.dev/) & [TanStack Query](https://tanstack.com/query/latest) — component patterns and server-state caching
+- [TypeORM Documentation](https://typeorm.io/) & [PostgreSQL 15 Documentation](https://www.postgresql.org/docs/15/) — entities, migrations, transactions, pessimistic locking
+- [Socket.IO Documentation](https://socket.io/docs/v4/) — namespaces, rooms, cookie auth handshakes, acknowledgements
+- [MinIO Documentation](https://min.io/docs/minio/linux/index.html) & [AWS SDK for JavaScript v3 (`@aws-sdk/client-s3`)](https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/) — S3-compatible private bucket operations
+- [Caddy Documentation](https://caddyserver.com/docs/) — local HTTPS (`tls internal`) and reverse proxy configuration
+- [Tailwind CSS Documentation](https://tailwindcss.com/docs) & [Docker Compose Documentation](https://docs.docker.com/compose/)
+
+### AI-Tool Usage
+
+AI assistants (including ChatGPT, Claude, GitHub Copilot, and Antigravity) were used as productivity and learning aids across the project for:
+
+- **Learning & Architecture Exploration:** Understanding NestJS guards/throttling, Socket.IO gateway handshakes, TypeORM migration generation, and MinIO IAM least-privilege policies.
+- **Debugging & Code Review Support:** Investigating edge cases (concurrency/race conditions, WebSocket synchronization, TypeScript/ESLint errors, and MinIO cleanup failure handling).
+- **Documentation Drafting:** Structuring and refining technical notes in `README.md` and `docs/`.
+
+All AI-assisted suggestions were reviewed, understood, adapted, and verified by team members through peer PR reviews, manual testing against the running Docker stack, and automated CI checks (`lint`, `typecheck`, `test`, `build`).
+
+---
+
+## Additional Project Documentation
+
+- [Development Setup](docs/DEVELOPMENT_SETUP.md) — detailed local setup, MinIO provisioning, secret rotation, and troubleshooting
+- [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md) — coding standards, naming conventions, and PR review workflow
+- [Database Schema Notes](docs/db_schema.md) — ERD diagram, constraints, and migration notes
+- [HTTP Routes](docs/ROUTES.md) — implemented frontend and backend routes
+- [API Contracts](docs/api_contracts.yml) — OpenAPI specification notes (live Swagger UI available at `https://localhost:8443/api/docs`)
+- [Browser Support](docs/BROWSER_SUPPORT.md) — cross-browser compatibility matrix and verification notes
+- [Development Learning Notes](docs/DEVELOPMENT_LEARNING_NOTES.md) — architectural concepts and learning notes
+
+### Security & Deployment Scope
+
+The included Docker Compose setup is configured for **local development** using Caddy's internal HTTPS CA (`tls internal`) and development-oriented defaults. Production deployment requires a publicly trusted TLS certificate, hardened cookie/CORS origins, external secret management, and production database/object-storage backups.
