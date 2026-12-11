@@ -48,11 +48,17 @@ async function main(): Promise<void> {
         throw new Error('Invalid ADMIN_PASSWORD');
       }
 
-      const conflict = await manager.exists(User, {
+      const conflicts = await manager.find(User, {
         where: [{ email }, { username: 'admin' }],
       });
 
-      if (conflict) {
+      if (conflicts.some((user) => user.deletedAt !== null)) {
+        throw new Error(
+          'Administrator email or username belongs to a deleted account. Manual recovery is required.',
+        );
+      }
+
+      if (conflicts.length > 0) {
         throw new Error('Administrator email or username already taken');
       }
 
