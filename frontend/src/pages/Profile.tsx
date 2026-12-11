@@ -24,7 +24,7 @@ function Profile() {
     queryKey: ["profile", "me"],
     queryFn: async () => {
       try {
-        return await getProfile(userQuery.data!.id);
+        return await getProfile();
       } catch (error) {
         if (
           axios.isAxiosError(error) &&
