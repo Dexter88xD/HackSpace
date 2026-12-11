@@ -1,12 +1,12 @@
 # Browser Support
 
-HackSpace supports **Google Chrome** (the required browser) and two additional browsers: **Mozilla Firefox** and **Brave**.
+HackSpace supports **Google Chrome** (the required browser) and two additional browsers: **Mozilla Firefox** and **Microsoft Edge**.
 
 | Browser | Minimum version | Tested with |
 |---|---|---|
 | Chrome | 111 | Chrome 158, Chromium 159 |
 | Firefox | 128 | Firefox 159 |
-| Brave | 1.52 | Brave 1.100 (Chromium 158), default Shields |
+| Edge | 111 | Edge 158 |
 
 The minimums come from the CSS features used by Tailwind v4 (`oklch()`, `color-mix()`, `:has()`, container queries).
 
@@ -19,8 +19,7 @@ Each browser was tested with all of the app's features in mind: email sign-up an
 | Browser | Difference | Impact |
 |---|---|---|
 | Firefox | Date/time fields use Firefox's own picker. Number fields always show their arrows. | Looks different, works the same. |
-| Chrome, Brave | DevTools prints "Failed to load resource" when the server refuses a request, such as checking the session while logged out or a wrong password. | Not a JavaScript error; the app shows its own message. |
-| Brave | None found. Its default Shields (ad and tracker blocking) didn't block anything the app needs. | Same as Chrome. |
+| Chrome, Edge | DevTools prints "Failed to load resource" when the server refuses a request, such as checking the session while logged out or a wrong password. | Not a JavaScript error; the app shows its own message. |
 
 ## Testing it yourself
 
