@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import {
   DataSource,
   EntityManager,
+  IsNull,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -31,6 +32,7 @@ import { ChatGateway } from '../chat/chat.gateway';
 import { ChatRoom, ChatRoomType } from '../chat/entities/chat-room.entity';
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
 import { TeamSubmission } from './entities/team-submission.entity';
+import { User } from '../users/entities/user.entity';
 
 @Injectable()
 export class TeamsService {
@@ -156,6 +158,7 @@ export class TeamsService {
         });
 
         this.checkRegistrationOpen(lockedHackathon);
+        await this.lockActiveUser(manager, userId);
         const savedTeam = await manager.save(
           manager.create(Team, {
             name,
@@ -412,6 +415,7 @@ export class TeamsService {
         await this.checkLeader(manager, lockedTeam.id, userId);
         lockedHackathon.phases = hackathonPhases;
         this.checkRegistrationOpen(lockedHackathon);
+        await this.lockActiveUser(manager, request.hackathonUser.user.id);
 
         // If nothing was deleted, the request was already answered or
         // cancelled.
@@ -629,6 +633,18 @@ export class TeamsService {
     }
 
     return { team: await this.findOne(membership.team.id) };
+  }
+
+  // Locks the user's row, which an admin deletion also locks, so the two run
+  // one after the other and a deleted user can never join a team.
+  private async lockActiveUser(manager: EntityManager, userId: number) {
+    const user = await manager.findOne(User, {
+      where: { id: userId, deletedAt: IsNull() },
+      lock: { mode: 'pessimistic_read' },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
   }
 
   // The leader is the member who joined first.

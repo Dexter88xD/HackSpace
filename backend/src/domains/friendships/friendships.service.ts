@@ -8,7 +8,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, QueryFailedError } from 'typeorm';
+import { IsNull, Repository, QueryFailedError } from 'typeorm';
 
 import { Friendship, FriendshipStatus } from './entities/friendship.entity';
 import { User } from '../users/entities/user.entity';
@@ -58,7 +58,7 @@ export class FriendshipsService {
       throw new BadRequestException('You cannot send a request to yourself');
 
     const addresseeExists = await this.userRepository.exists({
-      where: { id: addresseeId },
+      where: { id: addresseeId, deletedAt: IsNull() },
     });
     if (!addresseeExists) throw new NotFoundException('User not found');
 

@@ -109,6 +109,7 @@ export class JuryService {
 
     const targetUser = await this.userRepository.findOneBy({
       id: targetUserId,
+      deletedAt: IsNull(),
     });
 
     if (!targetUser) {
