@@ -9,6 +9,7 @@ import {
   DataSource,
   EntityManager,
   ILike,
+  In,
   IsNull,
   QueryFailedError,
   Repository,
@@ -25,6 +26,8 @@ import { TeamMember } from '../teams/entities/team-member.entity';
 import { TeamJoinRequest } from '../teams/entities/team-join-request.entity';
 import { Friendship } from '../friendships/entities/friendship.entity';
 import { HackathonPhaseName } from '../hackathons/entities/hackathon-phase.entity';
+import { ChatMember } from '../chat/entities/chat-member.entity';
+import { ChatRoomType } from '../chat/entities/chat-room.entity';
 
 @Injectable()
 export class AdminService {
@@ -131,7 +134,7 @@ export class AdminService {
   }
 
   async deleteUser(userId: number): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+    const revokedSeats = await this.dataSource.transaction(async (manager) => {
       const user = await this.lockAndFindUser(manager, userId);
 
       if (user.role.roleName === RoleName.ROLE_ADMIN)
@@ -176,10 +179,35 @@ export class AdminService {
       );
       await manager.delete(Friendship, { requesterId: user.id });
       await manager.delete(Friendship, { addresseeId: user.id });
+
+      // Remove the user's chat seats, and the other person's seat in their
+      // private chats, like removeFriend. Messages are kept.
+      const seats = await manager.find(ChatMember, {
+        where: { user: { id: user.id } },
+        relations: { chatRoom: true },
+      });
+      const privateRoomIds = seats
+        .filter((seat) => seat.chatRoom.chatRoomType === ChatRoomType.PRIVATE)
+        .map((seat) => seat.chatRoom.id);
+      await manager.remove(seats);
+
+      const friendSeats = await manager.find(ChatMember, {
+        where: { chatRoom: { id: In(privateRoomIds) } },
+        relations: { user: true, chatRoom: true },
+      });
+      const revoked = friendSeats.map((seat) => ({
+        userId: seat.user.id,
+        roomId: seat.chatRoom.id,
+      }));
+      await manager.remove(friendSeats);
+      return revoked;
     });
 
-    // After the commit: close the sockets the user already has open.
+    // After the commit: close the sockets the user already has open, and
+    // take the former friends' sockets out of the private chats.
     this.chatGateway.disconnectUser(userId);
+    for (const seat of revokedSeats)
+      await this.chatGateway.removeUserFromRoom(seat.userId, seat.roomId);
   }
 
   // Locks the ROLE_ADMIN row first so concurrent role changes and deletions
