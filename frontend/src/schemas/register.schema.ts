@@ -2,11 +2,16 @@ import { z } from "zod";
 
 export const registerSchema = z
   .object({
-    username: z.string().trim().min(3, {
-      error: "Username must be at least 3 characters",
-    }).max(20, {
-      error: "Username must not exceed 20 characters",
-    }),
+    username: z
+      .string()
+      .trim()
+      .min(3, {
+        error: "Username must be at least 3 characters",
+      })
+      .max(20, {
+        error: "Username must not exceed 20 characters",
+      })
+      .regex(/^[^@]+$/, "Username cannot contain @"),
 
     fullName: z.string().trim().min(1, {
       error: "Full Name is required",
