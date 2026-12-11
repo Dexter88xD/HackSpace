@@ -312,7 +312,7 @@ export default function HackathonTeam({
 
   if (isChatOpen && team && currentUser) {
     return (
-      <section className="w-full max-w-4xl px-4 py-8 flex flex-col items-center">
+      <section className="mx-auto w-full max-w-4xl px-4 py-8 flex flex-col items-center">
         <Button
           variant="outline"
           onClick={() => {
