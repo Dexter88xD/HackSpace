@@ -24,6 +24,7 @@ import { Team } from '../teams/entities/team.entity';
 import { TeamMember } from '../teams/entities/team-member.entity';
 import { TeamJoinRequest } from '../teams/entities/team-join-request.entity';
 import { Friendship } from '../friendships/entities/friendship.entity';
+import { HackathonPhaseName } from '../hackathons/entities/hackathon-phase.entity';
 
 @Injectable()
 export class AdminService {
@@ -139,15 +140,33 @@ export class AdminService {
       await manager.update(User, user.id, { deletedAt: new Date() });
 
       // A deleted user can no longer log in, so free their team slots (the
-      // next member becomes leader), drop their join requests and friendships,
-      // and delete teams left empty.
+      // next member becomes leader), drop their join requests and friendships.
       const memberships = await manager.find(TeamMember, {
         where: { hackathonUser: { user: { id: user.id } } },
-        relations: { team: true },
+        relations: { team: { hackathon: { phases: true } } },
       });
-      await manager.remove(memberships);
-      for (const { team } of memberships) {
-        if (!(await manager.existsBy(TeamMember, { team: { id: team.id } })))
+      const now = new Date();
+      for (const membership of memberships) {
+        const { team } = membership;
+        // Lock the team like TeamsService, so joins and leaves wait for us.
+        await manager.findOne(Team, {
+          where: { id: team.id },
+          lock: { mode: 'pessimistic_write' },
+        });
+        await manager.remove(membership);
+
+        // Like a leave, an empty team is only deleted during registration,
+        // before it can have files, a submission or scores.
+        const registrationOpen = team.hackathon.phases.some(
+          (phase) =>
+            phase.phaseName === HackathonPhaseName.REGISTRATION &&
+            now >= phase.startAt &&
+            now < phase.endAt,
+        );
+        if (
+          registrationOpen &&
+          !(await manager.existsBy(TeamMember, { team: { id: team.id } }))
+        )
           await manager.delete(Team, team.id);
       }
       await manager.remove(
