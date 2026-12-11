@@ -183,6 +183,9 @@ export class AuthService {
   // checks that the email is verified, generates a JWT access token
   // for the authenticated user, and returns the token.
   async signin(loginDto: LoginDto) {
+    if (Buffer.byteLength(loginDto.password) > 72) {
+      throw new BadRequestException('Password is too long. Please shorten it');
+    }
     const normalizedIdentifier = loginDto.identifier.trim().toLowerCase();
     const user = await this.userRepository.findOne({
       where: [
@@ -199,6 +202,7 @@ export class AuthService {
         code: 'INVALID_CREDENTIALS',
       });
     }
+
     if (!user.emailVerified) {
       throw new UnauthorizedException({
         message: 'Please verify your email first',
