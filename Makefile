@@ -1,7 +1,7 @@
 COMPOSE = docker compose -f docker-compose.yml --env-file .env
 
 .PHONY: all up start stop down re ps logs help \
-        db migration migration-generate seed admin adminer \
+        db migration migration-generate seed admin \
         lint lint-fix typecheck build \
         clean-volumes
 
@@ -19,19 +19,19 @@ start:
 	$(COMPOSE) start
 
 stop:
-	$(COMPOSE) --profile "*" stop
+	$(COMPOSE) stop
 
 down:
-	$(COMPOSE) --profile "*" down
+	$(COMPOSE) down
 
 re: down
 	$(MAKE) up
 
 ps:
-	$(COMPOSE) --profile "*" ps $(service)
+	$(COMPOSE) ps $(service)
 
 logs:
-	$(COMPOSE) --profile "*" logs -f $(service)
+	$(COMPOSE) logs -f $(service)
 
 # ==============================
 # Database
@@ -39,9 +39,6 @@ logs:
 
 db:
 	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
-
-adminer:
-	$(COMPOSE) up -d adminer caddy
 
 migration:
 	$(COMPOSE) exec -T backend npm run migration:run
@@ -81,7 +78,7 @@ build:
 # ==============================
 
 clean-volumes:
-	$(COMPOSE) --profile "*" down -v
+	$(COMPOSE) down -v
 
 # ==============================
 # Help
@@ -102,7 +99,6 @@ help:
 	@echo ""
 	@echo "Database:"
 	@echo "  make db          Open PostgreSQL shell"
-	@echo "  make adminer     Start the optional database administration tool"
 	@echo "  make migration   Run database migrations"
 	@echo "  make migration-generate name=<Name>"
 	@echo "  make seed        Populate development data"

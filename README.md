@@ -28,7 +28,7 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 - **Git**
 - A supported modern browser: **Google Chrome 111+**, **Mozilla Firefox 128+**, or **Microsoft Edge 111+** (see [Browser Support](docs/BROWSER_SUPPORT.md))
 
-Host ports `8080` and `8443` must be free. All Node.js dependencies and runtime tools are installed inside the Docker containers; no host Node.js installation is required to run the stack.
+Host ports `8080`, `8443` (and loopback `127.0.0.1:8444` for Adminer) must be free. All Node.js dependencies and runtime tools are installed inside the Docker containers; no host Node.js installation is required to run the stack.
 
 ### 1. Configure the environment
 
@@ -53,7 +53,7 @@ Edit `.env` and set the required values:
 
 ### 2. Start the application
 
-Run the stack with a single command (builds images, starts `db`, `minio`, `minio-init`, `backend`, `frontend`, and `caddy`, waits for healthchecks, and creates the initial admin account):
+Run the stack with a single command (builds images, starts `db`, `minio`, `minio-init`, `backend`, `frontend`, `adminer`, and `caddy`, waits for healthchecks, and creates the initial admin account):
 
 ```bash
 make
@@ -66,7 +66,7 @@ make
 - **Web Application (HTTPS via Caddy):** `https://localhost:8443` (`http://localhost:8080` redirects to HTTPS)
 - **Swagger / OpenAPI Docs:** `https://localhost:8443/api/docs`
 - **MinIO Console (HTTPS via Caddy):** `https://console.minio.localhost:8443` (sign in with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`)
-- **Adminer (optional DB UI via Caddy HTTPS):** run `make adminer`, then open `https://adminer.localhost:8443`
+- **Adminer (DB UI via Caddy HTTPS, loopback only):** `https://adminer.localhost:8444` (or `https://127.0.0.1:8444`)
 
 Because Caddy uses an internal local CA (`tls internal`) on port `8443` (non-privileged port suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost` or `adminer.localhost`, add `127.0.0.1 console.minio.localhost adminer.localhost` to `/etc/hosts`.
 
@@ -87,7 +87,6 @@ make seed
 | `make start` / `make stop` / `make re` | Start, stop, or rebuild and restart containers |
 | `make ps` / `make logs` | Inspect container status or follow logs (supports `service=<name>`) |
 | `make db` | Open an interactive `psql` shell inside the `db` container |
-| `make adminer` | Start the optional Adminer database tool at `https://adminer.localhost:8443` |
 | `make migration` | Run pending TypeORM database migrations |
 | `make migration-generate name=<Name>` | Generate a new TypeORM migration from entity changes |
 | `make seed` | Populate development sample data (`SEED_DEV_DATA=true`) |

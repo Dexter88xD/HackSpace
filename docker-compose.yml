@@ -106,8 +106,6 @@ services:
   adminer:
     image: adminer:5.5.1
     container_name: adminer
-    profiles:
-      - tools
     depends_on:
       db:
         condition: service_healthy
@@ -127,6 +125,7 @@ services:
     ports:
       - "8080:80"
       - "8443:443"
+      - "127.0.0.1:8444:8444"
     environment:
       CADDY_HOST: ${CADDY_HOST:-localhost}
       MINIO_CONSOLE_DOMAIN: ${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}

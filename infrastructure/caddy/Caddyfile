@@ -1,5 +1,5 @@
 # Plain HTTP (host port 8080) redirects to HTTPS on host port 8443
-http://{$CADDY_HOST}, http://{$MINIO_CONSOLE_DOMAIN}, http://{$ADMINER_DOMAIN} {
+http://{$CADDY_HOST}, http://{$MINIO_CONSOLE_DOMAIN} {
 	redir https://{host}:8443{uri} permanent
 }
 
@@ -21,7 +21,7 @@ http://{$CADDY_HOST}, http://{$MINIO_CONSOLE_DOMAIN}, http://{$ADMINER_DOMAIN} {
 	reverse_proxy {$MINIO_CONSOLE_HOST}
 }
 
-{$ADMINER_DOMAIN} {
+https://{$ADMINER_DOMAIN}:8444, https://127.0.0.1:8444 {
 	tls internal
 	reverse_proxy {$ADMINER_HOST}
 }
