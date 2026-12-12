@@ -107,7 +107,7 @@ export default function HackathonTeam({
     // without reloading the page.
     refetchInterval: 4000,
   });
-  const team = data?.team ?? null;
+  const team = isParticipant ? (data?.team ?? null) : null;
   const isLeader = team !== null && team.leaderId === currentUser?.id;
   const phaseQuery = useQuery({
     queryKey: ["hackathon-current-phase", hackathonId],
@@ -172,7 +172,7 @@ export default function HackathonTeam({
 
       return getTeams(hackathonId);
     },
-    enabled: hackathonId !== null && data?.team === null,
+    enabled: hackathonId !== null && isParticipant && data?.team === null,
     retry: shouldRetryQuery,
     refetchInterval: 4000,
   });
@@ -186,7 +186,7 @@ export default function HackathonTeam({
 
       return getMyJoinRequests(hackathonId);
     },
-    enabled: hackathonId !== null && data?.team === null,
+    enabled: hackathonId !== null && isParticipant && data?.team === null,
     retry: shouldRetryQuery,
     refetchInterval: 4000,
   });
