@@ -78,8 +78,6 @@ With `SEED_DEV_DATA=true` and `SEED_USER_PASSWORD` configured in `.env`:
 make seed
 ```
 
-See [Development Setup](docs/DEVELOPMENT_SETUP.md) for detailed configuration, secret rotation, and troubleshooting.
-
 ### Available `Makefile` commands
 
 | Command | Action |
@@ -317,13 +315,8 @@ All AI-assisted suggestions were reviewed, understood, adapted, and verified by 
 
 ## Additional Project Documentation
 
-- [Development Setup](docs/DEVELOPMENT_SETUP.md) — detailed local setup, MinIO provisioning, secret rotation, and troubleshooting
-- [Development Guidelines](docs/DEVELOPMENT_GUIDELINES.md) — coding standards, naming conventions, and PR review workflow
 - [Database Schema Notes](docs/db_schema.md) — ERD diagram, constraints, and migration notes
-- [HTTP Routes](docs/ROUTES.md) — implemented frontend and backend routes
-- [API Contracts](docs/api_contracts.yml) — OpenAPI specification notes (live Swagger UI available at `https://localhost:8443/api/docs`)
 - [Browser Support](docs/BROWSER_SUPPORT.md) — cross-browser compatibility matrix and verification notes
-- [Development Learning Notes](docs/DEVELOPMENT_LEARNING_NOTES.md) — architectural concepts and learning notes
 
 ### Known Limitations
 
