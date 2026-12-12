@@ -20,7 +20,7 @@ export function useSocket(userId: number | undefined) {
 
     function onConnectError(error: Error) {
       setIsConnected(false);
-      setConnectionError(error.message || "Unable to connect to chat.");
+      setConnectionError(error.message || "Unable to connect to server.");
     }
 
     socket.on("connect", onConnect);
