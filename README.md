@@ -114,7 +114,7 @@ make seed
 ## Project Management
 
 - **Workflow & Task Distribution:** Feature work was distributed across Jira sprints into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and merged into `main` via pull requests.
-- **Code Review & Quality Gates:** Pull requests were reviewed by teammates and validated using GitHub Actions during development. The automated CI workflow was removed during final release preparation after integrated verification. Local validation remains available through `make lint`, `make typecheck`, and `make build`.
+- **Code Review & Quality Gates:** Pull requests were reviewed by teammates and validated using GitHub Actions during development. With the Docker Compose stack running (`make up`), local validation is available through `make lint`, `make typecheck`, and `make build`.
 - **Tools & Communication:**
   - **Jira** for sprint planning, backlog prioritization, and task tracking.
   - **GitHub Pull Requests** for peer code reviews and inline feedback; GitHub Actions was used for automated validation during development.
