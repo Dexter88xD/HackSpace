@@ -33,11 +33,12 @@ import { ChatRoom, ChatRoomType } from '../chat/entities/chat-room.entity';
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
 import { TeamSubmission } from './entities/team-submission.entity';
 import { User } from '../users/entities/user.entity';
-import { RoleName } from '../users/entities/user-role.entity';
+import { HackathonsService } from '../hackathons/hackathons.service';
 
 @Injectable()
 export class TeamsService {
   constructor(
+    private readonly hackathonsService: HackathonsService,
     private readonly chatGateway: ChatGateway,
     @InjectRepository(Team)
     private readonly teamRepository: Repository<Team>,
@@ -700,22 +701,16 @@ export class TeamsService {
     userId: number,
     manager: EntityManager = this.dataSource.manager,
   ) {
-    const organizer = await manager.findOne(HackathonUser, {
-      where: {
-        user: { id: userId },
-        hackathon: { id: team.hackathonId },
-        hackRoleName: HackRoleName.ORGANIZER,
-      },
-    });
-
     const leaderId = await this.findLeaderId(manager, team.id);
-    if (organizer || leaderId === userId) return;
 
-    const user = await manager.findOne(User, {
-      where: { id: userId, deletedAt: IsNull() },
-      relations: { role: true },
-    });
-    if (user?.role?.roleName !== RoleName.ROLE_ADMIN) {
+    if (
+      leaderId !== userId &&
+      !(await this.hackathonsService.canEditHackathon(
+        team.hackathonId,
+        userId,
+        manager,
+      ))
+    ) {
       throw new ForbiddenException(
         'Only the team leader, event organizer or an admin can do this',
       );

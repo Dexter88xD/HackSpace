@@ -724,7 +724,7 @@ export class HackathonsService {
     actorUserId?: number,
   ) {
     const chatRoomId = await this.dataSource.transaction(async (manager) => {
-      // Match the lock order used by team creation and join acceptance.
+      // Serialize participant removal with team creation and join acceptance.
       const hackathon = await manager.findOne(Hackathon, {
         where: { id: hackathonId },
         lock: { mode: 'pessimistic_write' },
@@ -774,6 +774,7 @@ export class HackathonsService {
           where: { id: membership.team.id },
           lock: { mode: 'pessimistic_write' },
         });
+        // Remove the team chat membership explicitly.
         await manager.delete(ChatMember, {
           user: { id: userId },
           chatRoom: { id: membership.team.chatRoom.id },
@@ -791,6 +792,7 @@ export class HackathonsService {
       return membership?.team.chatRoom.id;
     });
 
+    // After the commit, revoke access for the user's open sockets.
     if (chatRoomId) {
       await this.chatGateway.removeUserFromRoom(userId, chatRoomId);
     }
