@@ -2,7 +2,6 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 
 # HackSpace
 
-
 ## Description
 
 **HackSpace** is a multi-user web platform for organizing, discovering, and participating in hackathons, built as the 42 **ft_transcendence** team project. Organizers can create and configure hackathons with phased schedules, submission rules, and judging criteria; participants can form teams, collaborate via live team chat, upload and submit deliverables, and view published rankings; and platform administrators can manage users and permissions across the application.
@@ -11,7 +10,7 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 
 - **Authentication & Security:** Email/password registration with OTP email verification, password reset via signed tokens, HTTP-only JWT cookie sessions with token-version revocation, plus Google OAuth 2.0 and 42 Intra OAuth 2.0 login.
 - **User Profiles, Skills & Avatars:** Editable profiles, shared skills catalogue management, public user profiles, user search, and JPG/PNG avatar upload/deletion (with circular initial fallback when no avatar is set).
-- **Hackathon Lifecycle & Explorer:** Create, edit, and delete hackathons with five consecutive phases (`REGISTRATION`, `IN_PROGRESS`, `EVALUATION`, `FINISHED`, plus pre-launch `UPCOMING`), configurable team size and submission limits, and an explorer with keyword search, date-range/phase filters, sorting, and pagination.
+- **Hackathon Lifecycle & Explorer:** Create, edit, and delete hackathons with five consecutive phases (`LAUNCH`, `REGISTRATION`, `IN_PROGRESS`, `EVALUATION`, `FINISHED`), configurable team size and submission limits, and an explorer with keyword search, date-range/phase filters, sorting, and pagination.
 - **Teams & Submissions:** Team creation, join requests (send, accept, reject, cancel), member management, and team project submissions stored in private MinIO buckets with client/server file-type and magic-byte validation, upload progress tracking, inline previews, downloads, and durable idempotent deletion.
 - **Jury & Rankings:** Organizer/admin judge assignment, criterion management, scoring finalized submissions during `EVALUATION`, management ranking previews, and published competition rankings once evaluation completes.
 - **Social, Chat & Presence:** Friend requests and accepted-friend lists, live online/offline presence indicators, persisted team and private chat histories over HTTP, and real-time messaging over Socket.IO (`/chat`).
@@ -29,7 +28,7 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 - **Git**
 - A supported modern browser: **Google Chrome 111+**, **Mozilla Firefox 128+**, or **Microsoft Edge 111+** (see [Browser Support](docs/BROWSER_SUPPORT.md))
 
-All Node.js dependencies and runtime tools are installed inside the Docker containers; no host Node.js installation is required to run the stack.
+Host ports `8080` and `8443` must be free. All Node.js dependencies and runtime tools are installed inside the Docker containers; no host Node.js installation is required to run the stack.
 
 ### 1. Configure the environment
 
@@ -45,7 +44,8 @@ Edit `.env` and set the required values:
 - **JWT & Password Reset:** `JWT_SECRET` and a distinct `RESET_TOKEN_SECRET` (generate with `openssl rand -hex 32`).
 - **MinIO Storage:** `MINIO_ROOT_USER` (min 3 characters), `MINIO_ROOT_PASSWORD` (min 8 characters), and a distinct `MINIO_SECRET_KEY` (generate with `openssl rand -hex 32`; `MINIO_ACCESS_KEY` defaults to `hackspace-backend`).
 - **Initial Admin Bootstrap:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by `make admin` / `make`).
-- **Optional Email & OAuth:** `MAIL_USER` and `MAIL_PASS` for SMTP OTP verification emails; `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `INTRA42_CLIENT_ID` / `INTRA42_CLIENT_SECRET` when testing OAuth 2.0 login.
+- **Email (needed for new sign-ups):** `MAIL_USER` and `MAIL_PASS` must be a Gmail address and its app password; the backend sends OTP verification codes through Gmail. Without them, new accounts cannot be verified (the admin and seed accounts still work).
+- **Optional OAuth:** `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `INTRA42_CLIENT_ID` / `INTRA42_CLIENT_SECRET` when testing OAuth 2.0 login.
 - **Optional Development Seed:** Set `SEED_DEV_DATA=true` and `SEED_USER_PASSWORD` before running `make seed`.
 
 > **Note:** In `.env`, wrap any secret containing `$` in single quotes (or escape as `$$`) so Docker Compose does not treat it as a variable expansion. Keep `.env` out of Git; any `VITE_*` variable is exposed to the browser and must never contain secrets.
@@ -99,12 +99,6 @@ See [Development Setup](docs/DEVELOPMENT_SETUP.md) for detailed configuration, s
 | `make clean-volumes` | **Destructive:** stop stack and delete `db_data`, `minio_data`, and `caddy_data` volumes |
 | `make help` | Print all available Makefile targets |
 
-To run backend Jest unit tests inside the running container:
-
-```bash
-docker compose -f docker-compose.yml --env-file .env exec -T backend npm test
-```
-
 ---
 
 ## Team Information
@@ -122,7 +116,7 @@ docker compose -f docker-compose.yml --env-file .env exec -T backend npm test
 ## Project Management
 
 - **Workflow & Organization:** Feature work was split into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and tasks, merged into `main` via pull requests.
-- **Code Review & Quality Gates:** Every pull request required peer code review and approval from at least one teammate alongside passing GitHub Actions CI checks (Docker Compose config validation, ESLint, TypeScript typechecking, Jest tests, and production builds for both backend and frontend).
+- **Code Review & Quality Gates:** Every pull request required peer code review and approval from at least one teammate alongside passing GitHub Actions CI checks (Docker Compose config validation, then ESLint, TypeScript typechecking and production builds for both backend and frontend).
 - **Tools & Communication:**
   - **Jira** for sprint planning, backlog prioritization, and task tracking.
   - **GitHub Pull Requests & GitHub Actions** for peer code reviews, inline feedback, and automated CI validation.
@@ -140,7 +134,7 @@ docker compose -f docker-compose.yml --env-file .env exec -T backend npm test
 | **Real-Time** | Socket.IO (`@nestjs/platform-socket.io`, `socket.io-client`) | Namespace isolation (`/chat`), cookie-authenticated handshakes, room broadcasting, and connection/disconnection presence tracking |
 | **Database & ORM** | PostgreSQL 15, TypeORM 0.3 | Strong relational integrity, foreign-key cascades, pessimistic row locking for concurrent team/submission/avatar writes, and explicit versioned migrations |
 | **Object Storage** | MinIO (Chainguard digest-pinned) via `@aws-sdk/client-s3` (`nestjs-s3`) | Private S3-compatible object storage isolated from the browser, accessed only by the backend using least-privilege bucket policies |
-| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, Jest, ESLint, GitHub Actions | Single HTTPS entry point (`:8443`) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
+| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, ESLint, GitHub Actions | Single HTTPS entry point (`:8443`) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
 
 ---
 
@@ -275,7 +269,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
   - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and atomic score/ranking calculations across concurrent judge evaluations using pessimistic locking and deterministic tie-breaking.
 
 - **`aait-our` (Aymen Ait Ouraies — Product Owner & Developer):**
-  - Initialized the NestJS + TypeORM PostgreSQL backend, implemented standard email/username authentication with OTP verification, and established backend lint/test baselines.
+  - Initialized the NestJS + TypeORM PostgreSQL backend, implemented standard email/username authentication with OTP verification, and established the backend lint baseline.
   - Built the Hackathon Explorer (search, filters, sorting, pagination), hackathon registration/unregistration, initial Caddy HTTPS reverse proxy configuration, and `make clean-volumes`.
   - Implemented team chat and private friend chat WebSockets (`/chat`) with live presence tracking (`user-online` / `user-offline`), plus auth/chat security hardening (OTP cooldowns/attempt limits, token-version invalidation on password reset, and chat room/type synchronization).
   - *Challenge overcome:* Synchronizing HTTP-persisted chat history with live Socket.IO room state and immediately revoking open socket access when friendships end, users leave teams, or passwords are reset.
@@ -314,7 +308,7 @@ AI assistants (including ChatGPT, Claude, GitHub Copilot, and Antigravity) were 
 - **Debugging & Code Review Support:** Investigating edge cases (concurrency/race conditions, WebSocket synchronization, TypeScript/ESLint errors, and MinIO cleanup failure handling).
 - **Documentation Drafting:** Structuring and refining technical notes in `README.md` and `docs/`.
 
-All AI-assisted suggestions were reviewed, understood, adapted, and verified by team members through peer PR reviews, manual testing against the running Docker stack, and automated CI checks (`lint`, `typecheck`, `test`, `build`).
+All AI-assisted suggestions were reviewed, understood, adapted, and verified by team members through peer PR reviews, manual testing against the running Docker stack, and automated CI checks (`lint`, `typecheck`, `build`).
 
 ---
 
@@ -327,6 +321,12 @@ All AI-assisted suggestions were reviewed, understood, adapted, and verified by 
 - [API Contracts](docs/api_contracts.yml) — OpenAPI specification notes (live Swagger UI available at `https://localhost:8443/api/docs`)
 - [Browser Support](docs/BROWSER_SUPPORT.md) — cross-browser compatibility matrix and verification notes
 - [Development Learning Notes](docs/DEVELOPMENT_LEARNING_NOTES.md) — architectural concepts and learning notes
+
+### Known Limitations
+
+- Emails (verification codes) are sent through Gmail only.
+- Online presence is kept in backend memory: it resets when the backend restarts and is not shared across several backend instances.
+- Only chat messages and presence are pushed over WebSockets; friend lists and team pages refresh by polling every 4 seconds.
 
 ### Security & Deployment Scope
 
