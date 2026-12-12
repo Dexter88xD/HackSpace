@@ -301,15 +301,13 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 ### AI-Tool Usage
 
-AI assistants (including ChatGPT, Claude, GitHub Copilot, and Antigravity) were used as productivity and learning aids across specific parts of the project:
+We used AI assistants (ChatGPT, Claude, GitHub Copilot, and Antigravity) as a support tool, mainly to:
 
-- **Authentication, WebSockets & Chat (`backend/src/domains/auth/`, `chat/`, `presence/`):** Debugging Socket.IO cookie handshake edge cases, room membership synchronization, and OTP/session-invalidation flows.
-- **File Storage, Submissions & Public API (`backend/src/shared/files/`, `teams/`, `auth/api-keys/`):** Looking up MinIO IAM policy syntax and `@nestjs/throttler` options, and reviewing edge cases in file-format validation and failed-deletion retries.
-- **Admin, OAuth & Teams (`backend/src/domains/admin/`, `teams/`, `frontend/src/pages/`):** Auditing soft-delete cascading cleanup across teams/friends/chat, OAuth account-linking edge cases, and responsive UI layout fixes.
-- **Hackathon Lifecycle, Jury & CI (`backend/src/domains/hackathons/`, `jury/`, `.github/workflows/`):** Validating phase boundary transitions, concurrent score upsert ordering, and CI/Docker Compose configuration.
-- **Documentation & Code Review (`README.md`, `docs/`):** Structuring technical documentation, checking schema/route alignment against the codebase, and assisting with PR reviews.
+- **Learn and look things up:** NestJS guards, TypeORM migrations, Socket.IO, MinIO policies, and library options.
+- **Debug:** explaining error messages and edge cases while we fixed bugs, mostly in the chat/WebSocket, file-storage and authentication parts.
+- **Write and review documentation:** structuring this README and the `docs/` files, and checking them against the code.
 
-All AI-assisted suggestions were reviewed, understood, adapted, and verified by team members through peer PR reviews, manual testing against the running Docker stack, and automated CI checks (`lint`, `typecheck`, `build`).
+Every change was written or adapted by a team member, reviewed by another member in a pull request, and tested on the running stack. Each member can explain the code they are credited with.
 
 ---
 
