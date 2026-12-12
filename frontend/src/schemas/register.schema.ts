@@ -19,7 +19,9 @@ export const registerSchema = z
       .min(1, {
         error: "Full Name is required",
       })
-      .max(100),
+      .max(100, {
+        error: "Full Name must not exceed 100 characters",
+      }),
 
     email: z.email({
       error: "Please enter a valid email address",

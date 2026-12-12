@@ -212,6 +212,9 @@ function EditUser({ id }: { id: string | undefined }) {
                 setForm({ ...values, [field]: event.target.value })
               }
               required
+              {...(field === "username"
+                ? { minLength: 3, maxLength: 20, pattern: "[\\w.\\-]+" }
+                : { maxLength: 100 })}
             />
           </div>
         ))}

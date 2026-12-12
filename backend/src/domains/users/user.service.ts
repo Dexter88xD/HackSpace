@@ -50,7 +50,12 @@ export class UserService {
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
       // New accounts have no profile yet: give them an empty one instead of a 404.
-      return this.createProfile(userId, {});
+      try {
+        return await this.createProfile(userId, {});
+      } catch (creationError) {
+        if (!(creationError instanceof ConflictException)) throw creationError;
+        return this.toResponse(await this.findProfile(userId));
+      }
     }
   }
 

@@ -372,7 +372,7 @@ export class AuthService {
             );
             user = userRepository.create({
               username,
-              fullName: profile.fullName || username,
+              fullName: (profile.fullName || username).slice(0, 100),
               email: normalizedEmail,
               emailVerified: true,
               passwordHash: await bcrypt.hash(
@@ -615,11 +615,11 @@ export class AuthService {
       value
         .toLowerCase()
         .replace(/[^a-z0-9_]/g, '_')
-        .slice(0, 24) || 'user';
+        .slice(0, 20) || 'user';
     let username = base;
     let suffix = 1;
     while (await userRepository.findOne({ where: { username } })) {
-      username = `${base.slice(0, 24 - String(suffix).length - 1)}_${suffix}`;
+      username = `${base.slice(0, 20 - String(suffix).length - 1)}_${suffix}`;
       suffix += 1;
     }
     return username;
