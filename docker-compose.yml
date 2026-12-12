@@ -108,8 +108,6 @@ services:
     container_name: adminer
     profiles:
       - tools
-    ports:
-      - "127.0.0.1:8081:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -132,10 +130,12 @@ services:
     environment:
       CADDY_HOST: ${CADDY_HOST:-localhost}
       MINIO_CONSOLE_DOMAIN: ${MINIO_CONSOLE_DOMAIN:-console.minio.localhost}
+      ADMINER_DOMAIN: ${ADMINER_DOMAIN:-adminer.localhost}
       # Docker service addresses Caddy forwards to
       BACKEND_HOST: backend-proxy:3000
       FRONTEND_HOST: frontend:5173
       MINIO_CONSOLE_HOST: minio:9001
+      ADMINER_HOST: adminer:8080
     volumes:
       - ./infrastructure/caddy/Caddyfile:/etc/caddy/Caddyfile
       - caddy_data:/data
