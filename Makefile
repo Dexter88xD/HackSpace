@@ -1,9 +1,9 @@
 COMPOSE = docker compose -f docker-compose.yml --env-file .env
 
 .PHONY: all up start stop down re ps logs help \
-        db migration migration-generate seed admin adminer\
-        lint lint-fix typecheck build\
-		clean-volumes
+        db migration migration-generate seed admin adminer \
+        lint lint-fix typecheck build \
+        clean-volumes
 
 # ==============================
 # Application Lifecycle
@@ -19,19 +19,19 @@ start:
 	$(COMPOSE) start
 
 stop:
-	$(COMPOSE) stop
+	$(COMPOSE) --profile "*" stop
 
 down:
-	$(COMPOSE) down
+	$(COMPOSE) --profile "*" down
 
 re: down
 	$(MAKE) up
 
 ps:
-	$(COMPOSE) ps $(service)
+	$(COMPOSE) --profile "*" ps $(service)
 
 logs:
-	$(COMPOSE) logs -f $(service)
+	$(COMPOSE) --profile "*" logs -f $(service)
 
 # ==============================
 # Database
@@ -41,14 +41,14 @@ db:
 	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 adminer:
-	$(COMPOSE) up -d adminer
+	$(COMPOSE) up -d adminer caddy
 
 migration:
 	$(COMPOSE) exec -T backend npm run migration:run
 
 migration-generate:
 	@test -n "$(name)" || { echo "Usage: make migration-generate name=<MigrationName>" >&2; exit 1; }
-	$(COMPOSE) exec -T backend npm run typeorm -- migration:generate -d src/database/data-source.ts src/database/migrations/$(name)
+	$(COMPOSE) exec -T backend npm run typeorm -- migration:generate -d src/database/data-source.ts "src/database/migrations/$(name)"
 
 seed:
 	$(COMPOSE) exec -T backend npm run seed:dev
@@ -81,7 +81,7 @@ build:
 # ==============================
 
 clean-volumes:
-	$(COMPOSE) down -v
+	$(COMPOSE) --profile "*" down -v
 
 # ==============================
 # Help
