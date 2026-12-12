@@ -1,5 +1,12 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, Matches, ValidateIf } from 'class-validator';
+import {
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
@@ -11,8 +18,10 @@ export class UpdateUserDto {
   @Transform(trimLower)
   @IsString()
   @IsNotEmpty()
-  @Matches(/^[^@]+$/, {
-    message: 'Username cannot contain @',
+  @MinLength(3)
+  @MaxLength(20)
+  @Matches(/^[\w.-]+$/, {
+    message: 'Use only letters, numbers, _ . and -',
   })
   username?: string;
 
@@ -20,5 +29,6 @@ export class UpdateUserDto {
   @Transform(trim)
   @IsString()
   @IsNotEmpty()
+  @MaxLength(100)
   fullName?: string;
 }
