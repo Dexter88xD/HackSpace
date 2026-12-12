@@ -34,7 +34,7 @@ const sections = [
   {
     title: "5. Cookies",
     body: [
-      "HackSpace uses one sign-in cookie, accessToken, which keeps you logged in for up to 7 days. It is HTTP-only, so scripts in the page cannot read it. During Google or 42 sign-in we also set a short-lived cookie (10 minutes) to protect the sign-in against forgery.",
+      "HackSpace uses one sign-in cookie, accessToken, which keeps you logged in for up to 7 days. It is HTTP-only, so scripts in the page cannot read it. Next to it we set a signedIn cookie that holds only the value 1, so the app knows you are signed in without asking the server. During Google or 42 sign-in we also set a short-lived cookie (10 minutes) to protect the sign-in against forgery.",
       "We do not use advertising or third-party tracking cookies.",
     ],
   },

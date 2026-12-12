@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import api from "./client";
 import type { RegisterFormData } from "@/schemas/register.schema";
 import type { VerificationFormData } from "@/schemas/verification.schema";
@@ -42,9 +43,26 @@ export const resend = async (email: string) => {
   return response.data;
 };
 
+export class NotSignedInError extends Error {}
+
+// The backend sets a readable "signedIn" cookie next to the httpOnly login
+// cookie. Without it we know we're a guest and skip /auth/me, so the browser
+// never logs a 401 for guests.
+const hasSignedInCookie = () =>
+  document.cookie.split("; ").includes("signedIn=1");
+
 export async function getMe(): Promise<AuthenticatedUser> {
-  const response = await api.get<AuthenticatedUser>("/auth/me");
-  return response.data;
+  if (!hasSignedInCookie()) throw new NotSignedInError("Not signed in");
+
+  try {
+    const response = await api.get<AuthenticatedUser>("/auth/me");
+    return response.data;
+  } catch (error) {
+    if (!isAxiosError(error) || error.response?.status !== 401) throw error;
+    // The session expired or was revoked: drop the hint, we're a guest now.
+    document.cookie = "signedIn=; Max-Age=0; Path=/; Secure; SameSite=Lax";
+    throw new NotSignedInError("Not signed in");
+  }
 }
 
 export const forgotPassword = async (

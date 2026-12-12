@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { isAxiosError } from "axios";
 import { Menu, X } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { getMe, logout } from "@/api/auth";
+import { getMe, logout, NotSignedInError } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -83,10 +82,7 @@ function Navbar() {
     </Button>
   );
 
-  const isGuest =
-    meQuery.isError &&
-    isAxiosError(meQuery.error) &&
-    meQuery.error.response?.status === 401;
+  const isGuest = meQuery.error instanceof NotSignedInError;
   const isAuthenticated = meQuery.isSuccess;
   const showNavigation = isAuthenticated || isGuest;
   const navLinks = !isAuthenticated
