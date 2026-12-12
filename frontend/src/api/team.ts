@@ -63,9 +63,11 @@ export async function rejectJoinRequest(requestId: number): Promise<void> {
 export async function removeMember(
   teamId: number,
   userId: number,
-): Promise<Team> {
-  const response = await api.delete<Team>(`/teams/${teamId}/members/${userId}`);
-  return response.data;
+): Promise<Team | null> {
+  const response = await api.delete<Team | null>(
+    `/teams/${teamId}/members/${userId}`,
+  );
+  return response.data || null;
 }
 
 export async function updateTeam(

@@ -1,4 +1,6 @@
 import type { TeamDetailsProps } from "@/types/team";
+import { Link } from "react-router-dom";
+import { UserAvatar } from "@/components/profile/UserAvatar";
 import {
   Card,
   CardAction,
@@ -48,17 +50,27 @@ function TeamDetails({
                 key={member.userId}
                 className="flex items-center justify-between gap-4 py-3"
               >
-                <div className="min-w-0">
-                  <p className="font-medium">
-                    {member.fullName}
-                    {isLeader && (
-                      <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                        Leader
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-muted-foreground">@{member.username}</p>
-                </div>
+                <Link
+                  to={`/users/${member.userId}?returnTo=${encodeURIComponent(`/hackathons/${team.hackathonId}/team`)}`}
+                  className="flex min-w-0 items-center gap-3 hover:underline"
+                >
+                  <UserAvatar
+                    username={member.username}
+                    avatarUrl={member.avatarUrl}
+                    size="h-9 w-9"
+                  />
+                  <div className="min-w-0 break-words">
+                    <p className="font-medium">
+                      {member.fullName}
+                      {isLeader && (
+                        <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                          Leader
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-muted-foreground">@{member.username}</p>
+                  </div>
+                </Link>
                 {onRemove && !isLeader && canRemoveMember && (
                   <ConfirmButton
                     label="Remove"

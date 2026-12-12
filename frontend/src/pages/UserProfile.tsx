@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { getMe } from "@/api/auth";
 import { getPublicProfile } from "@/api/users";
@@ -13,7 +13,13 @@ import PresenceIndicator from "@/components/profile/PresenceIndicator";
 import PageState from "@/components/PageState";
 import type { PresenceStatus } from "@/types/profile";
 
-function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
+function ProfileNotFound({
+  invalidId = false,
+  returnTo = "/friends",
+}: {
+  invalidId?: boolean;
+  returnTo?: string;
+}) {
   return (
     <PageState
       icon={UserRoundX}
@@ -23,14 +29,25 @@ function ProfileNotFound({ invalidId = false }: { invalidId?: boolean }) {
           ? "The profile link contains an invalid user ID."
           : "We couldn't find this user. The account may not exist, or the link may be incorrect."
       }
-      backTo="/friends"
-      backLabel="Back to Friends"
+      backTo={returnTo}
+      backLabel={
+        returnTo === "/friends" ? "Back to Friends" : "Back to Hackathon"
+      }
     />
   );
 }
 
 export default function UserProfile() {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
+  const from = searchParams.get("returnTo");
+  const returnTo =
+    from &&
+    /^\/hackathons\/\d+(?:\/team)?(?:\?directory=(?:participants|teams))?$/.test(
+      from,
+    )
+      ? from
+      : "/friends";
   const userId = Number(id);
 
   const validId = Number.isSafeInteger(userId) && userId > 0;
@@ -56,7 +73,7 @@ export default function UserProfile() {
   });
 
   if (!validId) {
-    return <ProfileNotFound invalidId />;
+    return <ProfileNotFound invalidId returnTo={returnTo} />;
   }
 
   if (userQuery.isPending || meQuery.isPending) {
@@ -68,7 +85,7 @@ export default function UserProfile() {
     axios.isAxiosError(userQuery.error) &&
     userQuery.error.response?.status === 404
   ) {
-    return <ProfileNotFound />;
+    return <ProfileNotFound returnTo={returnTo} />;
   }
 
   if (userQuery.isError) {
@@ -77,8 +94,10 @@ export default function UserProfile() {
         icon={AlertCircle}
         title="Unable to load profile"
         description="Something went wrong while loading this user's profile. Please try again."
-        backTo="/friends"
-        backLabel="Back to Friends"
+        backTo={returnTo}
+        backLabel={
+          returnTo === "/friends" ? "Back to Friends" : "Back to Hackathon"
+        }
         onRetry={() => void userQuery.refetch()}
       />
     );
@@ -111,10 +130,10 @@ export default function UserProfile() {
   return (
     <div className="mx-auto max-w-2xl p-6">
       <Link
-        to="/friends"
+        to={returnTo}
         className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:underline"
       >
-        ← Back to Friends
+        {returnTo === "/friends" ? "← Back to Friends" : "← Back to Hackathon"}
       </Link>
 
       <div className="space-y-6 rounded-xl border p-6">

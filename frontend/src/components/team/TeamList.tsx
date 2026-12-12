@@ -34,6 +34,11 @@ function TeamList({
           >
             <div className="min-w-0">
               <p className="font-medium break-words">{team.name}</p>
+              {team.description && (
+                <p className="break-words text-sm text-muted-foreground">
+                  {team.description}
+                </p>
+              )}
               <p className="text-sm text-muted-foreground">
                 {team.memberCount} / {team.maxMembers} members
                 {pending && " · Request pending"}

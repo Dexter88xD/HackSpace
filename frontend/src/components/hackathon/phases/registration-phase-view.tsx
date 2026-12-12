@@ -38,6 +38,9 @@ export default function RegistrationPhaseView({
       void queryClient.invalidateQueries({
         queryKey: ["registration", hackathonId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["hackathon-directory", hackathonId],
+      });
     },
   });
 
@@ -46,6 +49,9 @@ export default function RegistrationPhaseView({
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["registration", hackathonId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: ["hackathon-directory", hackathonId],
       });
 
       void queryClient.invalidateQueries({

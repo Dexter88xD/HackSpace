@@ -5,6 +5,7 @@ type TeamMember = {
   userId: number;
   username: string;
   fullName: string;
+  avatarUrl: string | null;
   joinedAt: string;
 };
 
