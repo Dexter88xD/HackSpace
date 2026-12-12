@@ -45,7 +45,13 @@ export class UserService {
   ) {}
 
   async getProfile(userId: number): Promise<ProfileResponseDto> {
-    return this.toResponse(await this.findProfile(userId));
+    try {
+      return this.toResponse(await this.findProfile(userId));
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+      // New accounts have no profile yet: give them an empty one instead of a 404.
+      return this.createProfile(userId, {});
+    }
   }
 
   async getAvatar(userId: number): Promise<StreamableFile> {

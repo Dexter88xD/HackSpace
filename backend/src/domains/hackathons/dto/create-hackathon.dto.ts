@@ -8,6 +8,7 @@ import {
   IsOptional,
   IsString,
   Matches,
+  MaxLength,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -19,6 +20,7 @@ export class CreateHackathonDto {
   @IsString()
   @IsNotEmpty()
   @Matches(/\S/, { message: 'Title must contain non-whitespace characters' })
+  @MaxLength(100)
   title!: string;
 
   @IsString()

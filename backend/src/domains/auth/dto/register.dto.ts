@@ -17,8 +17,8 @@ export class RegisterDto {
   @IsString()
   @MinLength(3)
   @MaxLength(20)
-  @Matches(/^[^@]+$/, {
-    message: 'Username cannot contain @',
+  @Matches(/^[\w.-]+$/, {
+    message: 'Use only letters, numbers, _ . and -',
   })
   username!: string;
 
@@ -27,6 +27,7 @@ export class RegisterDto {
   })
   @IsNotEmpty()
   @IsString()
+  @MaxLength(100)
   fullName!: string;
 
   @IsEmail()
