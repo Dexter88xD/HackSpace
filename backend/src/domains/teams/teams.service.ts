@@ -33,10 +33,12 @@ import { ChatRoom, ChatRoomType } from '../chat/entities/chat-room.entity';
 import { HackathonSettings } from '../hackathons/entities/hackathon-settings.entity';
 import { TeamSubmission } from './entities/team-submission.entity';
 import { User } from '../users/entities/user.entity';
+import { HackathonsService } from '../hackathons/hackathons.service';
 
 @Injectable()
 export class TeamsService {
   constructor(
+    private readonly hackathonsService: HackathonsService,
     private readonly chatGateway: ChatGateway,
     @InjectRepository(Team)
     private readonly teamRepository: Repository<Team>,
@@ -261,16 +263,27 @@ export class TeamsService {
   }
 
   async remove(teamId: number, userId: number) {
-    await this.dataSource.transaction(async (manager) => {
+    const seats = await this.dataSource.transaction(async (manager) => {
       const team = await this.lockTeamForMutation(manager, teamId);
 
       await this.checkLeaderOrOrganizer(team, userId, manager);
       this.checkRegistrationOpen(team.hackathon);
 
+      const chatSeats = await manager.find(ChatMember, {
+        where: { chatRoom: { team: { id: teamId } } },
+        relations: { user: true, chatRoom: true },
+      });
       // Related records are removed through cascading foreign keys.
       await manager.delete(Team, teamId);
+      return chatSeats.map((seat) => ({
+        userId: seat.user.id,
+        roomId: seat.chatRoom.id,
+      }));
     });
 
+    for (const seat of seats) {
+      await this.chatGateway.removeUserFromRoom(seat.userId, seat.roomId);
+    }
     return { message: 'Team deleted' };
   }
 
@@ -485,42 +498,51 @@ export class TeamsService {
       );
     }
 
-    const chatRoomId = await this.dataSource.transaction(async (manager) => {
-      const team = await this.lockTeamForMutation(manager, teamId);
+    const { chatRoomId, deletedTeam } = await this.dataSource.transaction(
+      async (manager) => {
+        const team = await this.lockTeamForMutation(manager, teamId);
+        await this.checkLeaderOrOrganizer(team, userId, manager);
+        await this.checkMembershipChangeAllowed(
+          manager,
+          team.hackathon,
+          teamId,
+        );
 
-      await this.checkLeader(manager, teamId, userId);
+        const member = await manager.findOne(TeamMember, {
+          where: {
+            team: { id: teamId },
+            hackathonUser: { user: { id: memberUserId } },
+          },
+        });
+        if (!member) {
+          throw new NotFoundException('This user is not a member of this team');
+        }
 
-      await this.checkMembershipChangeAllowed(manager, team.hackathon, teamId);
+        const memberCount = await manager.count(TeamMember, {
+          where: { team: { id: teamId } },
+        });
+        if (memberCount === 1) this.checkRegistrationOpen(team.hackathon);
 
-      const member = await manager.findOne(TeamMember, {
-        where: {
-          team: { id: teamId },
-          hackathonUser: { user: { id: memberUserId } },
-        },
-      });
-      if (!member) {
-        throw new NotFoundException('This user is not a member of this team');
-      }
+        const chatRoom = await manager.findOne(ChatRoom, {
+          where: { team: { id: teamId } },
+        });
+        if (!chatRoom) {
+          throw new NotFoundException('Team chat room not found');
+        }
 
-      const chatRoom = await manager.findOne(ChatRoom, {
-        where: { team: { id: teamId } },
-      });
-      if (!chatRoom) {
-        throw new NotFoundException('Team chat room not found');
-      }
+        await manager.delete(ChatMember, {
+          user: { id: memberUserId },
+          chatRoom: { id: chatRoom.id },
+        });
+        await manager.remove(TeamMember, member);
+        if (memberCount === 1) await manager.delete(Team, teamId);
 
-      await manager.delete(ChatMember, {
-        user: { id: memberUserId },
-        chatRoom: { id: chatRoom.id },
-      });
-      await manager.remove(TeamMember, member);
-
-      return chatRoom.id;
-    });
+        return { chatRoomId: chatRoom.id, deletedTeam: memberCount === 1 };
+      },
+    );
 
     await this.chatGateway.removeUserFromRoom(memberUserId, chatRoomId);
-
-    return this.findOne(teamId);
+    return deletedTeam ? null : this.findOne(teamId);
   }
 
   async leave(teamId: number, userId: number) {
@@ -582,7 +604,7 @@ export class TeamsService {
       where: { id: teamId },
       relations: {
         hackathon: { settings: true },
-        members: { hackathonUser: { user: true } },
+        members: { hackathonUser: { user: { profile: { avatar: true } } } },
         chatRoom: true,
       },
       order: { members: { joinedAt: 'ASC', id: 'ASC' } },
@@ -608,6 +630,9 @@ export class TeamsService {
         userId: member.hackathonUser.user.id,
         username: member.hackathonUser.user.username,
         fullName: member.hackathonUser.user.fullName,
+        avatarUrl: member.hackathonUser.user.profile?.avatar
+          ? `/api/users/${member.hackathonUser.user.id}/public/avatar`
+          : null,
         joinedAt: member.joinedAt,
       })),
       chatRoom: {
@@ -676,19 +701,18 @@ export class TeamsService {
     userId: number,
     manager: EntityManager = this.dataSource.manager,
   ) {
-    const organizer = await manager.findOne(HackathonUser, {
-      where: {
-        user: { id: userId },
-        hackathon: { id: team.hackathonId },
-        hackRoleName: HackRoleName.ORGANIZER,
-      },
-    });
-
     const leaderId = await this.findLeaderId(manager, team.id);
 
-    if (!organizer && leaderId !== userId) {
+    if (
+      leaderId !== userId &&
+      !(await this.hackathonsService.canEditHackathon(
+        team.hackathonId,
+        userId,
+        manager,
+      ))
+    ) {
       throw new ForbiddenException(
-        'Only the team leader or an organizer can do this',
+        'Only the team leader, event organizer or an admin can do this',
       );
     }
   }

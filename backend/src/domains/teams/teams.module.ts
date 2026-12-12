@@ -17,6 +17,7 @@ import { TeamsService } from './teams.service';
 import { ChatRoom } from '../chat/entities/chat-room.entity';
 import { ChatMember } from '../chat/entities/chat-member.entity';
 import { ChatModule } from '../chat/chat.module';
+import { HackathonsModule } from '../hackathons/hackathons.module';
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { ChatModule } from '../chat/chat.module';
     }),
     ChatModule,
     AuthModule,
+    HackathonsModule,
   ],
   controllers: [TeamsController, TeamSubmissionsController],
   providers: [TeamsService, TeamSubmissionsService],

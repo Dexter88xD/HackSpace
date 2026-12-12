@@ -40,9 +40,12 @@ import type { TeamFormValues } from "@/schemas/team.schema";
 import type { Team } from "@/types/team";
 import Chat from "@/components/Chat/Chat";
 import { Info, MessageCircle } from "lucide-react";
-import { getHackathonCurrentPhase } from "@/api/hackathon";
+import {
+  getHackathonCurrentPhase,
+  getHackathonMembership,
+} from "@/api/hackathon";
 import { getSubmission } from "@/api/team-submission";
-import { HackathonPhaseName } from "@/types/hackathon";
+import { HackathonPhaseName, HackathonRoleName } from "@/types/hackathon";
 import { useCurrentTime } from "@/hooks/use-current-time";
 
 function errorMessage(error: unknown, fallback: string) {
@@ -77,6 +80,18 @@ export default function HackathonTeam({
     queryFn: getMe,
     retry: shouldRetryQuery,
   });
+  const membershipQuery = useQuery({
+    queryKey: ["registration", hackathonId],
+    queryFn: () => {
+      if (hackathonId === null) throw new Error("Invalid hackathon ID");
+      return getHackathonMembership(hackathonId);
+    },
+    enabled: hackathonId !== null,
+    retry: shouldRetryQuery,
+    refetchInterval: 4000,
+  });
+  const isParticipant =
+    membershipQuery.data?.role === HackathonRoleName.PARTICIPANT;
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ["my-team", hackathonId],
     queryFn: () => {
@@ -86,13 +101,13 @@ export default function HackathonTeam({
 
       return getMyTeam(hackathonId);
     },
-    enabled: hackathonId !== null,
+    enabled: hackathonId !== null && isParticipant,
     retry: shouldRetryQuery,
     // Check again every 4 seconds, so members, joins and leaves show up
     // without reloading the page.
     refetchInterval: 4000,
   });
-  const team = data?.team ?? null;
+  const team = isParticipant ? (data?.team ?? null) : null;
   const isLeader = team !== null && team.leaderId === currentUser?.id;
   const phaseQuery = useQuery({
     queryKey: ["hackathon-current-phase", hackathonId],
@@ -157,7 +172,7 @@ export default function HackathonTeam({
 
       return getTeams(hackathonId);
     },
-    enabled: hackathonId !== null && data?.team === null,
+    enabled: hackathonId !== null && isParticipant && data?.team === null,
     retry: shouldRetryQuery,
     refetchInterval: 4000,
   });
@@ -171,7 +186,7 @@ export default function HackathonTeam({
 
       return getMyJoinRequests(hackathonId);
     },
-    enabled: hackathonId !== null && data?.team === null,
+    enabled: hackathonId !== null && isParticipant && data?.team === null,
     retry: shouldRetryQuery,
     refetchInterval: 4000,
   });
@@ -198,6 +213,9 @@ export default function HackathonTeam({
   const showTeam = (newTeam: Team | null) => {
     queryClient.setQueryData(["my-team", hackathonId], { team: newTeam });
     queryClient.invalidateQueries({ queryKey: ["teams", hackathonId] });
+    queryClient.invalidateQueries({
+      queryKey: ["hackathon-directory", hackathonId],
+    });
   };
 
   const requestMutation = useMutation({
@@ -274,7 +292,38 @@ export default function HackathonTeam({
     return <HackathonDetailsState variant="invalid" />;
   }
 
-  if (isPending) {
+  if (membershipQuery.isError) {
+    if (
+      isAxiosError(membershipQuery.error) &&
+      membershipQuery.error.response?.status === 404
+    ) {
+      return <HackathonDetailsState variant="not-found" />;
+    }
+    return (
+      <HackathonDetailsState
+        variant="error"
+        onRetry={() => void membershipQuery.refetch()}
+      />
+    );
+  }
+
+  if (membershipQuery.isSuccess && !isParticipant) {
+    return (
+      <section className="mx-auto max-w-4xl space-y-4 px-4 py-8">
+        <h1 className="text-xl font-semibold">
+          Participant registration required
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Register for this hackathon to join or create a team.
+        </p>
+        <Link className="underline" to={`/hackathons/${hackathonId}`}>
+          Back to hackathon
+        </Link>
+      </section>
+    );
+  }
+
+  if (membershipQuery.isPending || isPending) {
     return (
       <section
         role="status"

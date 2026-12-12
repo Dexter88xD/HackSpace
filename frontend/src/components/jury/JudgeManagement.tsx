@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -64,6 +65,9 @@ export function JudgeManagement({
     onSuccess: async () => {
       setSearch("");
       await queryClient.invalidateQueries({ queryKey });
+      await queryClient.invalidateQueries({
+        queryKey: ["hackathon-directory", hackathonId],
+      });
     },
   });
 
@@ -72,6 +76,9 @@ export function JudgeManagement({
 
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey });
+      await queryClient.invalidateQueries({
+        queryKey: ["hackathon-directory", hackathonId],
+      });
     },
   });
 
@@ -127,7 +134,12 @@ export function JudgeManagement({
                   key={judge.id}
                   className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
                 >
-                  <span className="min-w-0 break-words">@{judge.username}</span>
+                  <Link
+                    to={`/users/${judge.userId}?returnTo=${encodeURIComponent(`/hackathons/${hackathonId}`)}`}
+                    className="min-w-0 break-words hover:underline"
+                  >
+                    @{judge.username}
+                  </Link>
 
                   {canManage && (
                     <AlertDialog>

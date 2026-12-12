@@ -123,6 +123,27 @@ export class HackathonsController {
     );
   }
 
+  @Get(':id/directory')
+  getDirectory(
+    @Param('id', ParseIntPipe) hackathonId: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.hackathonsService.getDirectory(hackathonId, req.user.userId);
+  }
+
+  @Delete(':id/participants/:userId')
+  removeParticipant(
+    @Param('id', ParseIntPipe) hackathonId: number,
+    @Param('userId', ParseIntPipe) participantId: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    return this.hackathonsService.hackathonUnregister(
+      participantId,
+      hackathonId,
+      req.user.userId,
+    );
+  }
+
   @Get(':id/membership')
   async getMembership(
     @Param('id', ParseIntPipe) hackathonId: number,
