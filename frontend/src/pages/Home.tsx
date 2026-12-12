@@ -1,6 +1,5 @@
-import { isAxiosError } from "axios";
 import { useQuery } from "@tanstack/react-query";
-import { getMe } from "@/api/auth";
+import { getMe, NotSignedInError } from "@/api/auth";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import LandingPage from "./LandingPage";
@@ -23,7 +22,7 @@ export default function Home() {
   }
 
   if (meQuery.isError) {
-    if (isAxiosError(meQuery.error) && meQuery.error.response?.status === 401) {
+    if (meQuery.error instanceof NotSignedInError) {
       return <LandingPage />;
     }
 

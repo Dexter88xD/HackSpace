@@ -22,6 +22,10 @@ import type { Response } from 'express';
 import { UpdatePasswordDto } from './dto/update-password.dto';
 import { SkipThrottle } from '@nestjs/throttler';
 
+// Readable by the frontend (not httpOnly), so guests can skip /auth/me.
+// It only says "you signed in"; it grants no access on its own.
+const SIGNED_IN_COOKIE = 'signedIn';
+
 @Controller('auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
@@ -71,6 +75,11 @@ export class AuthController {
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
+    res.cookie(SIGNED_IN_COOKIE, '1', {
+      secure: true,
+      sameSite: 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
     return {
       message: 'Signed in successfully',
     };
@@ -84,6 +93,7 @@ export class AuthController {
       secure: true,
       sameSite: 'lax',
     });
+    res.clearCookie(SIGNED_IN_COOKIE, { secure: true, sameSite: 'lax' });
 
     return {
       message: 'Logged out successfully',
@@ -142,6 +152,11 @@ export class AuthController {
       );
       res.cookie('accessToken', accessToken, {
         httpOnly: true,
+        secure: true,
+        sameSite: 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+      });
+      res.cookie(SIGNED_IN_COOKIE, '1', {
         secure: true,
         sameSite: 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000,
