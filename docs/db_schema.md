@@ -17,11 +17,7 @@ The PostgreSQL schema is managed by TypeORM migrations in
 erDiagram
   user_roles ||--o{ users : "role_id"
   users ||--o| user_profiles : "user_id"
-  files o|--o| user_profiles : "avatar_file_id"
   users ||--o{ oauth_identities : "user_id"
-  users ||--o{ api_keys : "user_id"
-  users ||--o{ friendships : "requester_id"
-  users ||--o{ friendships : "addressee_id"
   users ||--o{ hackathon_users : "user_id"
   hackathons ||--o{ hackathon_users : "hackathon_id"
   hackathons ||--o{ hackathon_phases : "hackathon_id"
@@ -29,11 +25,6 @@ erDiagram
   hackathons ||--o{ teams : "hackathon_id"
   hackathon_users ||--o| team_members : "hackathon_user_id"
   teams ||--o{ team_members : "team_id"
-  teams ||--o{ team_join_requests : "team_id"
-  hackathon_users ||--o{ team_join_requests : "hackathon_user_id"
-  teams ||--o| team_submissions : "team_id"
-  hackathons o|--o{ files : "hackathon_id"
-  teams o|--o{ files : "team_id"
   users ||--o{ chat_members : "user_id"
   chat_rooms ||--o{ chat_members : "chat_room_id"
   chat_rooms ||--o{ messages : "chat_room_id"
@@ -60,11 +51,6 @@ erDiagram
     varchar password_hash
     varchar otp_hash
     timestamp otp_expires_at
-    int otp_resend_count
-    timestamp otp_resend_blocked_until
-    int otp_attempts
-    int token_version
-    timestamp deleted_at
     timestamp created_at
     timestamp updated_at
     int role_id FK
@@ -72,7 +58,7 @@ erDiagram
   user_profiles {
     int id PK
     text bio
-    uuid avatar_file_id FK,UK
+    varchar avatar_url
     varchar organization_name
     varchar major
     timestamp created_at
@@ -85,22 +71,6 @@ erDiagram
     varchar provider_user_id
     timestamp created_at
     int user_id FK
-  }
-  api_keys {
-    uuid id PK
-    int user_id FK
-    bytea secret_digest
-    timestamptz created_at
-    timestamptz revoked_at
-  }
-  friendships {
-    int id PK
-    int requester_id FK
-    int addressee_id FK
-    varchar status
-    timestamptz accepted_at
-    timestamp created_at
-    timestamp updated_at
   }
   hackathons {
     int id PK
@@ -194,27 +164,6 @@ erDiagram
     int profile_id PK,FK
     int skill_id PK,FK
   }
-  team_join_requests {
-    int id PK
-    timestamp created_at
-    int team_id FK
-    int hackathon_user_id FK
-  }
-  team_submissions {
-    int team_id PK,FK
-    int hackathon_id FK
-    timestamptz submitted_at
-  }
-  files {
-    uuid id PK
-    text name
-    enum bucket
-    text stored_name
-    enum file_type
-    timestamp created_at
-    int hackathon_id FK
-    int team_id FK
-  }
   pending_file_deletions {
     uuid id PK
     varchar bucket
@@ -231,19 +180,14 @@ erDiagram
 | Table                 | Relevant constraint                                                | Purpose                                               |
 | --------------------- | ------------------------------------------------------------------ | ----------------------------------------------------- |
 | `users`               | Unique `username` and `email`                                      | Prevent duplicate accounts                            |
-| `user_profiles`       | Unique `user_id` and unique nullable `avatar_file_id`              | At most one profile per user and one avatar file per profile |
+| `user_profiles`       | Unique `user_id`                                                   | At most one profile per user                          |
 | `oauth_identities`    | Unique (`provider`, `provider_user_id`)                            | One external identity per provider and provider user  |
-| `api_keys`            | Partial unique `user_id` where `revoked_at IS NULL`; 32-byte digest | At most one active API key per user                   |
-| `friendships`         | Unique unordered pair; `requester_id <> addressee_id`; status check | Prevent self-friendships and duplicate directional rows |
 | `hackathons`          | `start_at < end_at`                                                | Enforce valid overall dates                           |
 | `hackathon_phases`    | `start_at < end_at`                                                | Enforce valid phase dates                             |
 | `hackathon_settings`  | Unique `hackathon_id`; file limits >= 1; valid min/max team size   | One settings row per hackathon, with valid limits     |
 | `hackathon_users`     | Unique (`user_id`, `hackathon_id`)                                 | One registration per user per hackathon               |
 | `teams`               | Unique (`hackathon_id`, `name`)                                    | No duplicate team names within a hackathon            |
 | `team_members`        | Unique `hackathon_user_id`                                         | A registration may belong to at most one team         |
-| `team_join_requests`  | Unique (`team_id`, `hackathon_user_id`)                            | At most one pending join request per user and team    |
-| `team_submissions`    | Primary key `team_id`; composite FK (`team_id`, `hackathon_id`)    | One submission record per team scoped to its hackathon |
-| `files`               | UUID PK; `bucket` and `file_type` enums; `ON DELETE SET NULL` FKs  | Metadata and MinIO key tracking for avatars and submissions |
 | `chat_rooms`          | Unique nullable `team_id`; `chat_room_type` enum                   | At most one linked chat room per team; supports `private`, `team` and `global` room types |
 | `chat_members`        | Unique (`user_id`, `chat_room_id`)                                 | A user has at most one membership in a room            |
 | `messages`            | `content` varchar(4000); nullable sender                           | Persisted room messages; sender deletion keeps the message |
