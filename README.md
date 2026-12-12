@@ -103,8 +103,8 @@ make seed
 
 | 42 Login | Name | Assigned Role(s) | Responsibilities |
 | --- | --- | --- | --- |
-| `aedarkao` | Amine Edarkaoui | **Technical Lead / Architect (TL)** & Developer | Technical architecture oversight, private MinIO storage & durable deletion, skills catalogue, profile avatars, project submissions, secured Public API, and rate limiting |
-| `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle & judging/rankings, development CI setup, and schema/seed hardening |
+| `aedarkao` | Amine Edarkaoui | **Technical Lead / Architect (TL)** & Developer | Technical architecture oversight, private MinIO storage & durable deletion, skills catalogue, profile avatars, project submissions, secured Public API, rate limiting, and loopback-only HTTPS for Adminer |
+| `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle, participant & team management, judging & rankings, development CI setup, and schema/seed hardening |
 | `aait-our` | Aymen Ait Ouraies | **Product Owner (PO)** & Developer | Product backlog & requirements alignment, backend TypeORM setup, standard auth & OTP/session security, Hackathon Explorer & registration, Caddy HTTPS setup, and real-time WebSocket chat & presence |
 | `sel-maaq` | Saad El Maaqili | Developer | Initial Docker Compose infrastructure, Google & 42 Intra OAuth 2.0, teams & join requests, hackathon deletion, Admin user management, legal pages, cross-browser verification, and UI/layout polish |
 | `hqannouc` | Hatim Qannouch | Developer | Initial identity/user migrations, user profiles & public profiles, friendships system, forgot/reset password flow, role-based hackathon management/filtering UI, routing/empty states, and evaluation deployment |
@@ -156,14 +156,14 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 | Feature | Description | Contributor(s) |
 | --- | --- | --- |
-| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` |
+| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc`, `aedarkao` |
 | Standard Auth, RBAC, OTP & Password Reset | Sign-up, bcrypt hashing, email OTP verification + cooldown/attempt limits, global RBAC & HTTP-only JWT cookies, token-version invalidation, forgot/reset password | `aait-our`, `sohamdan`, `hqannouc` |
 | OAuth 2.0 Authentication | Google and 42 Intra OAuth sign-in, account linking, and auth form UI | `sel-maaq` |
 | Profiles, Skills & Public Profiles | Profile CRUD, shared skills catalogue & profile-skill assignment, public user profile view, user search | `hqannouc`, `aedarkao` |
 | Profile Avatars & Private File Storage | MinIO least-privilege provisioning, S3 file manager, JPG/PNG avatar upload/streaming/removal with initial fallback, durable `pending_file_deletions` cleanup | `aedarkao` |
 | Hackathon Management & Lifecycle | Create/edit/delete hackathons, 5-phase schedule validation, team/file limit settings, phase-specific views, landing & authenticated home pages | `sohamdan`, `sel-maaq`, `hqannouc` |
 | Hackathon Explorer | Multi-criteria search (title/description/organization), UTC date range, active phase & upcoming filters, sorting, and pagination | `aait-our`, `sohamdan`, `hqannouc` |
-| Teams & Join Requests | Hackathon registration/unregistration, team creation/edit/deletion, join requests, leave/kick member rules with row locking | `sel-maaq`, `aait-our` |
+| Participants, Teams & Join Requests | Hackathon registration/unregistration, participant and team directory, organizer/admin participant and team management, team creation/edit/deletion, join requests, leave/kick member rules with row locking | `sel-maaq`, `aait-our`, `sohamdan` |
 | Project Submissions | Multi-type validated file upload (PDF/DOCX/PPTX/TXT/CSV/JPG/PNG) with progress bar, inline preview, download, submit/unsubmit locking | `aedarkao` |
 | Jury, Scoring & Rankings | Judge assignment, criteria CRUD before deadlines, finalized submission evaluation, management preview & published competition rankings | `sohamdan` |
 | Real-Time Chat & Online Presence | Team chat rooms and private friend chat over HTTP + Socket.IO (`/chat`) with live message delivery and `user-online`/`user-offline` presence | `aait-our` |
@@ -258,11 +258,13 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
   - Implemented the shared Skills catalogue (`Skill` entity, seeding, catalogue management, and profile-skill assignments).
   - Designed and built the private MinIO `S3FileManager` (least-privilege bucket provisioning, magic-byte & archive content validation), profile avatar upload/streaming/removal, and team project submissions (upload progress indicator, inline preview, download, submit/unsubmit locks).
   - Built the Public Hackathon API (`/api/public/v1/hackathons`), `X-API-Key` generation/revocation, authenticated & unauthenticated rate limiting, Swagger/OpenAPI setup, and durable idempotent MinIO object deletion (`pending_file_deletions` + `FileCleanupService`).
+  - Configured Caddy to serve Adminer over HTTPS on the loopback interface and updated the Makefile to handle the Adminer Compose profile.
   - *Challenge overcome:* Guaranteeing deleted submission files, hackathons, and avatars become immediately inaccessible on database commit while retaining durable, idempotent retry records if MinIO is temporarily unavailable.
 
 - **`sohamdan` (Soulaiman Hamdan — Project Manager / Scrum Master & Developer):**
   - Initialized the React + Vite frontend, implemented global RBAC (`ROLE_USER`/`ROLE_ADMIN`) and HTTP-only JWT cookie authentication, and established the frontend validation baseline and GitHub Actions PR validation workflow used during development.
   - Built hackathon creation/management, details view, lifecycle phase scheduling and settings validation (`minTeamMembers`, `maxTeamMembers`, `filesLimit`, `fileMaxSize`), phase-specific views, public landing page, and authenticated home dashboard.
+  - Added the hackathon participant and team directory and enabled organizers and admins to remove participants and manage teams from it.
   - Implemented the Jury & Scoring system (judge assignment, scoring criteria deadlines, submission scoring, management ranking preview, and competition rankings), plus entity/API naming standardization, initial admin bootstrap, and schema/dependency hardening.
   - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and safe concurrent judge evaluations (shared `pessimistic_read` locks on the hackathon and team with atomic criterion-ordered upserts in one transaction to reduce deadlock risk), with tied averages sharing the same competition rank.
 
