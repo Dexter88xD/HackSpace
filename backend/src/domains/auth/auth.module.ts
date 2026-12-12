@@ -15,7 +15,7 @@ import { RolesGuard } from './guards/roles.guard';
 import { OAuthIdentity } from './entities/oauth-identity.entity';
 import { ChatModule } from '../chat/chat.module';
 
-// AuthModule wires together the authentication layer: registers JwtModule to sign 7-day access tokens
+// AuthModule wires together the authentication layer: registers JwtModule to sign access tokens
 // using JWT_SECRET, imports EmailModule for verification/password-related emails, registers the User
 // and related entities with TypeORM so their repositories can be injected into AuthService, exposes
 // AuthController for authentication endpoints, and provides AuthService for the authentication logic.
