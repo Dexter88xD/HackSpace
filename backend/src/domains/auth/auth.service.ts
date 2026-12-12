@@ -219,9 +219,6 @@ export class AuthService {
     };
   }
 
-  // Normalizes the email, validates the user and verification status, generates a new OTP,
-  // updates the OTP data, saves the user, and sends the new OTP by email.
-
   async resendOtp(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -304,8 +301,6 @@ export class AuthService {
     };
   }
 
-  // Retrieves the authenticated user by ID, rejects the request if the user no longer exists,
-  // and returns only the user information that is safe and necessary for the frontend.
   async getMe(userId: number) {
     const user = await this.userRepository.findOne({
       where: { id: userId },

@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import { Button } from "@/components/ui/button";
 import UserSearch from "@/components/friends/UserSearch";
-// import { socket } from "@/api/socket";
 import { UserAvatar } from "@/components/profile/UserAvatar";
 import { getPublicProfile } from "@/api/users";
 
