@@ -104,7 +104,7 @@ make seed
 | 42 Login | Name | Assigned Role(s) | Responsibilities |
 | --- | --- | --- | --- |
 | `aedarkao` | Amine Edarkaoui | **Technical Lead / Architect (TL)** & Developer | Technical architecture oversight, private MinIO storage & durable deletion, skills catalogue, profile avatars, project submissions, secured Public API, and rate limiting |
-| `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle & judging/rankings, CI workflow, and schema/seed hardening |
+| `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle & judging/rankings, development CI setup, and schema/seed hardening |
 | `aait-our` | Aymen Ait Ouraies | **Product Owner (PO)** & Developer | Product backlog & requirements alignment, backend TypeORM setup, standard auth & OTP/session security, Hackathon Explorer & registration, Caddy HTTPS setup, and real-time WebSocket chat & presence |
 | `sel-maaq` | Saad El Maaqili | Developer | Initial Docker Compose infrastructure, Google & 42 Intra OAuth 2.0, teams & join requests, hackathon deletion, Admin user management, legal pages, cross-browser verification, and UI/layout polish |
 | `hqannouc` | Hatim Qannouch | Developer | Initial identity/user migrations, user profiles & public profiles, friendships system, forgot/reset password flow, role-based hackathon management/filtering UI, routing/empty states, and evaluation deployment |
@@ -114,10 +114,10 @@ make seed
 ## Project Management
 
 - **Workflow & Task Distribution:** Feature work was distributed across Jira sprints into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and merged into `main` via pull requests.
-- **Code Review & Quality Gates:** Every pull request required peer code review and approval from at least one teammate alongside passing GitHub Actions CI checks (Docker Compose config validation, then ESLint, TypeScript typechecking and production builds for both backend and frontend).
+- **Code Review & Quality Gates:** Pull requests were reviewed by teammates and validated using GitHub Actions during development. The automated CI workflow was removed during final release preparation after integrated verification. Local validation remains available through `make lint`, `make typecheck`, and `make build`.
 - **Tools & Communication:**
   - **Jira** for sprint planning, backlog prioritization, and task tracking.
-  - **GitHub Pull Requests & GitHub Actions** for peer code reviews, inline feedback, and automated CI validation.
+  - **GitHub Pull Requests** for peer code reviews and inline feedback; GitHub Actions was used for automated validation during development.
   - **Discord, WhatsApp & in-person cluster syncs** for sprint meetings, daily coordination, pair debugging, and architectural decisions.
 
 ---
@@ -132,7 +132,7 @@ make seed
 | **Real-Time** | Socket.IO (`@nestjs/platform-socket.io`, `socket.io-client`) | Namespace isolation (`/chat`), cookie-authenticated handshakes, room broadcasting, and connection/disconnection presence tracking |
 | **Database & ORM** | PostgreSQL 15, TypeORM 0.3 | Strong relational integrity, foreign-key cascades, pessimistic row locking for concurrent team/submission/avatar writes, and explicit versioned migrations |
 | **Object Storage** | MinIO (Chainguard digest-pinned) via `@aws-sdk/client-s3` (`nestjs-s3`) | Private S3-compatible object storage isolated from the browser, accessed only by the backend using least-privilege bucket policies |
-| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, ESLint, GitHub Actions | HTTPS reverse proxy (`:8443`, plus loopback `127.0.0.1:8444` for Adminer) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
+| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, ESLint | HTTPS reverse proxy (`:8443`, plus loopback `127.0.0.1:8444` for Adminer) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
 
 ---
 
@@ -156,7 +156,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 | Feature | Description | Contributor(s) |
 | --- | --- | --- |
-| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, Adminer, CI pipeline, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` |
+| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` |
 | Standard Auth, RBAC, OTP & Password Reset | Sign-up, bcrypt hashing, email OTP verification + cooldown/attempt limits, global RBAC & HTTP-only JWT cookies, token-version invalidation, forgot/reset password | `aait-our`, `sohamdan`, `hqannouc` |
 | OAuth 2.0 Authentication | Google and 42 Intra OAuth sign-in, account linking, and auth form UI | `sel-maaq` |
 | Profiles, Skills & Public Profiles | Profile CRUD, shared skills catalogue & profile-skill assignment, public user profile view, user search | `hqannouc`, `aedarkao` |
@@ -261,7 +261,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
   - *Challenge overcome:* Guaranteeing deleted submission files, hackathons, and avatars become immediately inaccessible on database commit while retaining durable, idempotent retry records if MinIO is temporarily unavailable.
 
 - **`sohamdan` (Soulaiman Hamdan — Project Manager / Scrum Master & Developer):**
-  - Initialized the React + Vite frontend, implemented global RBAC (`ROLE_USER`/`ROLE_ADMIN`) and HTTP-only JWT cookie authentication, and established the frontend & GitHub Actions PR validation CI workflows.
+  - Initialized the React + Vite frontend, implemented global RBAC (`ROLE_USER`/`ROLE_ADMIN`) and HTTP-only JWT cookie authentication, and established the frontend validation baseline and GitHub Actions PR validation workflow used during development.
   - Built hackathon creation/management, details view, lifecycle phase scheduling and settings validation (`minTeamMembers`, `maxTeamMembers`, `filesLimit`, `fileMaxSize`), phase-specific views, public landing page, and authenticated home dashboard.
   - Implemented the Jury & Scoring system (judge assignment, scoring criteria deadlines, submission scoring, management ranking preview, and competition rankings), plus entity/API naming standardization, initial admin bootstrap, and schema/dependency hardening.
   - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and safe concurrent judge evaluations (shared `pessimistic_read` locks on the hackathon and team with atomic criterion-ordered upserts in one transaction to reduce deadlock risk), with tied averages sharing the same competition rank.
