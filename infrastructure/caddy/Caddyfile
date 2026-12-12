@@ -21,7 +21,7 @@ http://{$CADDY_HOST}, http://{$MINIO_CONSOLE_DOMAIN} {
 	reverse_proxy {$MINIO_CONSOLE_HOST}
 }
 
-https://{$ADMINER_DOMAIN}:8444, https://127.0.0.1:8444 {
+https://{$ADMINER_DOMAIN}:8444 {
 	tls internal
 	reverse_proxy {$ADMINER_HOST}
 }

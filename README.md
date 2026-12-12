@@ -66,9 +66,9 @@ make
 - **Web Application (HTTPS via Caddy):** `https://localhost:8443` (`http://localhost:8080` redirects to HTTPS)
 - **Swagger / OpenAPI Docs:** `https://localhost:8443/api/docs`
 - **MinIO Console (HTTPS via Caddy):** `https://console.minio.localhost:8443` (sign in with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`)
-- **Adminer (DB UI via Caddy HTTPS, loopback only):** `https://adminer.localhost:8444` (or `https://127.0.0.1:8444`)
+- **Adminer (DB UI via Caddy HTTPS, loopback only):** `https://adminer.localhost:8444`
 
-Because Caddy uses an internal local CA (`tls internal`) on port `8443` (non-privileged port suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost` or `adminer.localhost`, add `127.0.0.1 console.minio.localhost adminer.localhost` to `/etc/hosts`.
+Because Caddy uses an internal local CA (`tls internal`) on ports `8443` and `8444` (non-privileged ports suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost` or `adminer.localhost`, add `127.0.0.1 console.minio.localhost adminer.localhost` to `/etc/hosts`.
 
 ### 4. Seed development data (optional)
 
@@ -132,7 +132,7 @@ make seed
 | **Real-Time** | Socket.IO (`@nestjs/platform-socket.io`, `socket.io-client`) | Namespace isolation (`/chat`), cookie-authenticated handshakes, room broadcasting, and connection/disconnection presence tracking |
 | **Database & ORM** | PostgreSQL 15, TypeORM 0.3 | Strong relational integrity, foreign-key cascades, pessimistic row locking for concurrent team/submission/avatar writes, and explicit versioned migrations |
 | **Object Storage** | MinIO (Chainguard digest-pinned) via `@aws-sdk/client-s3` (`nestjs-s3`) | Private S3-compatible object storage isolated from the browser, accessed only by the backend using least-privilege bucket policies |
-| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, ESLint, GitHub Actions | Single HTTPS entry point (`:8443`) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
+| **Proxy & Tooling** | Caddy 2, Docker Compose, GNU Make, ESLint, GitHub Actions | HTTPS reverse proxy (`:8443`, plus loopback `127.0.0.1:8444` for Adminer) eliminating CORS/mixed-content issues and keeping internal DB/storage ports off the host |
 
 ---
 
@@ -227,8 +227,8 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 7. **User Management — Organization System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`, `aait-our`*
    - **Justification:** HackSpace is built around scoped multi-member organizations — **Hackathons** (events with organizers, participants, and judges) and **Teams** (collaborative squads inside each hackathon) — where users join, leave, and perform role-scoped actions.
    - **Implementation (validated primarily by Hackathons, reinforced by Teams):**
-     - **Hackathons (primary validator):** Users can create, edit, and delete hackathons (`HackathonsService`); add and remove users via participant registration/unregistration and organizer-managed judge assignment/removal (`hackathon_users`); and view hackathons to perform scoped create/read/update actions within them (configuring settings/phases, forming teams, submitting deliverables, managing scoring criteria, and submitting jury evaluations).
-     - **Teams (secondary validator):** Within a hackathon, participants can create, edit, and delete teams (`TeamsService`); add and remove members via join-request acceptance, leader kick, and leave; and view teams to perform scoped actions (team chat, project file upload/submission/unsubmission).
+     - **Hackathons (primary validator):** Users can create, edit, and delete hackathons (`HackathonsService`); add and remove users via participant registration/unregistration, organizer/admin participant removal, and organizer-managed judge assignment/removal (`hackathon_users`); and view hackathons and their restricted participant/team directory to perform scoped create/read/update actions within them (configuring settings/phases, forming teams, submitting deliverables, managing scoring criteria, and submitting jury evaluations).
+     - **Teams (secondary validator):** Within a hackathon, participants, organizers, and admins can manage teams (`TeamsService`): create, edit, and delete teams; add and remove members via join-request acceptance, leader/organizer/admin member removal, and leave; and view teams to perform scoped actions (team chat, project file upload/submission/unsubmission).
 
 8. **Web — Use an ORM for the Database (Minor, 1 pt)** — *`aait-our`, `hqannouc`, `sohamdan`, `aedarkao`, `sel-maaq`*
    - **Justification:** TypeORM maps TypeScript entities directly to PostgreSQL tables with explicit migrations (`synchronize: false`) and transactional `EntityManager` support.
