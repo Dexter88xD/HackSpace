@@ -14,7 +14,7 @@ _This project has been created as part of the 42 curriculum by hqannouc, aait-ou
 - **Teams & Submissions:** Team creation, join requests (send, accept, reject, cancel), member management, and team project submissions stored in private MinIO buckets with client/server file-type and magic-byte validation, upload progress tracking, inline previews, downloads, and durable idempotent deletion.
 - **Jury & Rankings:** Organizer/admin judge assignment, criterion management, scoring finalized submissions during `EVALUATION`, management ranking previews, and published competition rankings once evaluation completes.
 - **Social, Chat & Presence:** Friend requests and accepted-friend lists, live online/offline presence indicators, persisted team and private chat histories over HTTP, and real-time messaging over Socket.IO (`/chat`).
-- **Public API & Administration:** Secured `X-API-Key` public hackathon API (5 endpoints under `/api/public/v1/hackathons`) with rolling rate limiting and Swagger/OpenAPI docs at `/api/docs`; plus an Admin panel for searching, editing, role-managing, and soft-deleting users.
+- **Public API & Administration:** Secured `X-API-Key` public hackathon API (5 endpoints under `/api/public/v1/hackathons`) with rate limiting and Swagger/OpenAPI docs at `/api/docs`; plus an Admin panel for searching, editing, role-managing, and soft-deleting users.
 - **Compliance & Accessibility:** Accessible Privacy Policy (`/privacy`) and Terms of Service (`/terms`) pages linked from the footer and authentication forms, responsive layouts across desktop and mobile, and verified compatibility across Google Chrome, Mozilla Firefox, and Microsoft Edge.
 
 ---
@@ -46,6 +46,7 @@ Edit `.env` and set the required values:
 - **Initial Admin Bootstrap:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by `make admin` / `make`).
 - **Email (needed for new sign-ups):** `MAIL_USER` and `MAIL_PASS` must be a Gmail address and its app password; the backend sends OTP verification codes through Gmail. Without them, new accounts cannot be verified (the admin and seed accounts still work).
 - **Optional OAuth:** `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and `INTRA42_CLIENT_ID` / `INTRA42_CLIENT_SECRET` when testing OAuth 2.0 login.
+- **Optional Rate Limits:** `PUBLIC_API_RATE_LIMIT_UNAUTHENTICATED`, `PUBLIC_API_RATE_LIMIT_AUTHENTICATED`, `UNAUTHENTICATED_RATE_LIMIT`, and `PUBLIC_API_RATE_LIMIT_WINDOW_SECONDS` can be edited in `.env` (defaults: `20`, `60`, `20`, and `60` s).
 - **Optional Development Seed:** Set `SEED_DEV_DATA=true` and `SEED_USER_PASSWORD` before running `make seed`.
 
 > **Note:** In `.env`, wrap any secret containing `$` in single quotes (or escape as `$$`) so Docker Compose does not treat it as a variable expansion. Keep `.env` out of Git; any `VITE_*` variable is exposed to the browser and must never contain secrets.
@@ -115,12 +116,12 @@ The full setup, seed safety checks, troubleshooting and destructive database res
 
 ## Project Management
 
-- **Workflow & Organization:** Feature work was split into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and tasks, merged into `main` via pull requests.
+- **Workflow & Task Distribution:** Feature work was distributed across Jira sprints into focused domain branches (`feat/*`, `fix/*`, `infra/*`) mapped to user stories and merged into `main` via pull requests.
 - **Code Review & Quality Gates:** Every pull request required peer code review and approval from at least one teammate alongside passing GitHub Actions CI checks (Docker Compose config validation, then ESLint, TypeScript typechecking and production builds for both backend and frontend).
 - **Tools & Communication:**
   - **Jira** for sprint planning, backlog prioritization, and task tracking.
   - **GitHub Pull Requests & GitHub Actions** for peer code reviews, inline feedback, and automated CI validation.
-  - **Discord & 42 Intranet / in-person cluster syncs** for daily coordination, pair debugging, and architectural decisions.
+  - **Discord, WhatsApp & in-person cluster syncs** for sprint meetings, daily coordination, pair debugging, and architectural decisions.
 
 ---
 
@@ -142,7 +143,7 @@ The full setup, seed safety checks, troubleshooting and destructive database res
 
 PostgreSQL 15 manages all relational state through versioned TypeORM migrations in `backend/src/database/migrations/` (with `synchronize: false`). Key tables and relationships include:
 
-- **Identity & Auth:** `user_roles` (1-to-many) -> `users` (`id`, `username`, `email`, `password_hash`, `email_verified`, `otp_hash`, `otp_expires_at`, `otp_resend_count`, `otp_resend_blocked_until`, `otp_attempts`, `token_version`, `deleted_at`, `role_id`), `oauth_identities` (`provider`, `provider_user_id`, `user_id`), and `api_keys` (`uuid id`, `user_id`, `secret_digest`, `created_at`, `revoked_at`).
+- **Identity & Auth:** `user_roles` (1-to-many) -> `users` (`id`, `username`, `full_name`, `email`, `password_hash`, `email_verified`, `otp_hash`, `otp_expires_at`, `otp_resend_count`, `otp_resend_blocked_until`, `otp_attempts`, `token_version`, `deleted_at`, `role_id`), `oauth_identities` (`provider`, `provider_user_id`, `user_id`), and `api_keys` (`uuid id`, `user_id`, `secret_digest`, `created_at`, `revoked_at`).
 - **Profiles & Skills:** `user_profiles` (`user_id` unique FK, `bio`, `avatar_file_id` unique nullable FK, `organization_name`, `major`), `user_skills` (`name`, `normalized_name` unique), and `user_profile_skills` (composite PK `profile_id`, `skill_id`).
 - **Hackathons & Lifecycle:** `hackathons` (`id`, `title`, `description`, `organization_name`, `start_at`, `end_at`), `hackathon_phases` (`phase_name`, `start_at`, `end_at`, unique `(hackathon_id, phase_name)`), `hackathon_settings` (`min_team_members`, `max_team_members`, `files_limit`, `file_max_size`, unique `hackathon_id`), and `hackathon_users` (`hack_role_name`: `ORGANIZER` | `PARTICIPANT` | `JURY`, unique `(user_id, hackathon_id)`).
 - **Teams & Submissions:** `teams` (unique `(hackathon_id, name)`), `team_members` (unique `hackathon_user_id`), `team_join_requests` (unique `(team_id, hackathon_user_id)`), and `team_submissions` (`team_id`, `hackathon_id`, `submitted_at`).
@@ -170,7 +171,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 | Jury, Scoring & Rankings | Judge assignment, criteria CRUD before deadlines, finalized submission evaluation, management preview & published competition rankings | `sohamdan` |
 | Real-Time Chat & Online Presence | Team chat rooms and private friend chat over HTTP + Socket.IO (`/chat`) with live message delivery and `user-online`/`user-offline` presence | `aait-our` |
 | Friends System | Send/accept/reject/cancel friend requests, unfriend (with chat socket eviction), online status snapshot | `hqannouc`, `aait-our` |
-| Public API, Rate Limiting & Swagger Docs | API key generation/revocation, `X-API-Key` guard, authenticated & unauthenticated rolling rate limits, Swagger UI (`/api/docs`), 5 `/api/public/v1/hackathons` endpoints | `aedarkao` |
+| Public API, Rate Limiting & Swagger Docs | API key generation/revocation, `X-API-Key` guard, authenticated & unauthenticated rate limits, Swagger UI (`/api/docs`), 5 `/api/public/v1/hackathons` endpoints | `aedarkao` |
 | Admin Panel, Legal Pages & Cross-Browser | User search/edit, role promotion/demotion (last-admin protection), soft delete with team/friend/chat cleanup, Privacy Policy & Terms of Service, Chrome/Firefox/Edge support | `sel-maaq` |
 
 ---
@@ -211,7 +212,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 4. **Web — Public API (Major, 2 pts)** — *`aedarkao`*
    - **Justification:** Enables external integrations and automation scripts to manage hackathons programmatically with strong auth and abuse protection.
-   - **Implementation:** `ApiKeysService` / `PublicApiGuard` (`backend/src/domains/auth/api-keys/`) issue hashed `X-API-Key` credentials (`POST/GET/DELETE /api/users/me/api-keys`), enforce rolling 60s rate limits (`20` unauthenticated/IP, `60` authenticated/account via `@nestjs/throttler`), expose Swagger docs at `/api/docs`, and provide 5 hackathon endpoints:
+   - **Implementation:** `ApiKeysService` / `PublicApiGuard` (`backend/src/domains/auth/api-keys/`) issue hashed `X-API-Key` credentials (`POST/GET/DELETE /api/users/me/api-keys`), enforce configurable rate limits from `.env` (defaulting to `20` unauthenticated/IP and `60` authenticated/account per 60 s window via `@nestjs/throttler`), expose Swagger docs at `/api/docs`, and provide 5 hackathon endpoints:
      - `GET /api/public/v1/hackathons`
      - `GET /api/public/v1/hackathons/:id`
      - `POST /api/public/v1/hackathons`
@@ -224,7 +225,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 6. **User Management — Advanced Permissions System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`*
    - **Justification:** Different actors (platform admins, hackathon organizers, jury members, team leaders, participants) require strictly scoped capabilities on both frontend routes and backend endpoints.
-   - **Implementation:** Platform roles (`ROLE_USER`, `ROLE_ADMIN`) enforced by `JwtAuthGuard` + `RolesGuard` (`sohamdan`) with an Admin panel (`/admin/users`, `/admin/users/:id/edit`) supporting user search, edit, role promotion/demotion (preventing removal/deletion of the last admin), and soft deletion (`deletedAt`) with cascading cleanup of teams, join requests, friendships, and chat seats (`sel-maaq`). Hackathon-level roles (`ORGANIZER`, `PARTICIPANT`, `JURY`) govern hackathon editing, judging, and team leadership.
+   - **Implementation:** Platform roles (`ROLE_USER`, `ROLE_ADMIN`) enforced by `JwtAuthGuard` + `RolesGuard` (`sohamdan`) with an Admin panel (`/admin/users`, `/admin/users/:id/edit`) supporting user search, edit, role promotion/demotion (preventing removal/deletion of the last admin), and soft deletion (`deletedAt`) with cascading cleanup of teams, join requests, friendships, and chat seats (`sel-maaq`). Hackathon-level roles (`ORGANIZER`, `PARTICIPANT`, `JURY`) govern hackathon editing, judging, and team leadership. Guests (unauthenticated visitors) can view only the landing, sign-in/sign-up, password-recovery, and legal pages; all other routes are behind `ProtectedRoute`.
 
 7. **User Management — Organization System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`, `aait-our`*
    - **Justification:** HackSpace is built around scoped multi-member organizations — **Hackathons** (events with organizers, participants, and judges) and **Teams** (collaborative squads inside each hackathon) — where users join, leave, and perform role-scoped actions.
@@ -259,14 +260,14 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 - **`aedarkao` (Amine Edarkaoui — Technical Lead / Architect & Developer):**
   - Implemented the shared Skills catalogue (`Skill` entity, seeding, catalogue management, and profile-skill assignments).
   - Designed and built the private MinIO `S3FileManager` (least-privilege bucket provisioning, magic-byte & archive content validation), profile avatar upload/streaming/removal, and team project submissions (upload progress indicator, inline preview, download, submit/unsubmit locks).
-  - Built the Public Hackathon API (`/api/public/v1/hackathons`), `X-API-Key` generation/revocation, authenticated & unauthenticated rolling rate limiting, Swagger/OpenAPI setup, and durable idempotent MinIO object deletion (`pending_file_deletions` + `FileCleanupService`).
+  - Built the Public Hackathon API (`/api/public/v1/hackathons`), `X-API-Key` generation/revocation, authenticated & unauthenticated rate limiting, Swagger/OpenAPI setup, and durable idempotent MinIO object deletion (`pending_file_deletions` + `FileCleanupService`).
   - *Challenge overcome:* Guaranteeing deleted submission files, hackathons, and avatars become immediately inaccessible on database commit while retaining durable, idempotent retry records if MinIO is temporarily unavailable.
 
 - **`sohamdan` (Soulaiman Hamdan — Project Manager / Scrum Master & Developer):**
   - Initialized the React + Vite frontend, implemented global RBAC (`ROLE_USER`/`ROLE_ADMIN`) and HTTP-only JWT cookie authentication, and established the frontend & GitHub Actions PR validation CI workflows.
   - Built hackathon creation/management, details view, lifecycle phase scheduling and settings validation (`minTeamMembers`, `maxTeamMembers`, `filesLimit`, `fileMaxSize`), phase-specific views, public landing page, and authenticated home dashboard.
   - Implemented the Jury & Scoring system (judge assignment, scoring criteria deadlines, submission scoring, management ranking preview, and competition rankings), plus entity/API naming standardization, initial admin bootstrap, and schema/dependency hardening.
-  - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and atomic score/ranking calculations across concurrent judge evaluations using pessimistic locking and deterministic tie-breaking.
+  - *Challenge overcome:* Enforcing consecutive non-overlapping phase boundaries and safe concurrent judge evaluations (shared `pessimistic_read` locks on the hackathon and team with atomic criterion-ordered upserts in one transaction to reduce deadlock risk), with tied averages sharing the same competition rank.
 
 - **`aait-our` (Aymen Ait Ouraies — Product Owner & Developer):**
   - Initialized the NestJS + TypeORM PostgreSQL backend, implemented standard email/username authentication with OTP verification, and established the backend lint baseline.
@@ -302,11 +303,13 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 ### AI-Tool Usage
 
-AI assistants (including ChatGPT, Claude, GitHub Copilot, and Antigravity) were used as productivity and learning aids across the project for:
+AI assistants (including ChatGPT, Claude, GitHub Copilot, and Antigravity) were used as productivity and learning aids across specific parts of the project:
 
-- **Learning & Architecture Exploration:** Understanding NestJS guards/throttling, Socket.IO gateway handshakes, TypeORM migration generation, and MinIO IAM least-privilege policies.
-- **Debugging & Code Review Support:** Investigating edge cases (concurrency/race conditions, WebSocket synchronization, TypeScript/ESLint errors, and MinIO cleanup failure handling).
-- **Documentation Drafting:** Structuring and refining technical notes in `README.md` and `docs/`.
+- **Authentication, WebSockets & Chat (`backend/src/domains/auth/`, `chat/`, `presence/`):** Debugging Socket.IO cookie handshake edge cases, room membership synchronization, and OTP/session-invalidation flows.
+- **File Storage, Submissions & Public API (`backend/src/shared/files/`, `teams/`, `auth/api-keys/`):** Looking up MinIO IAM policy syntax and `@nestjs/throttler` options, and reviewing edge cases in file-format validation and failed-deletion retries.
+- **Admin, OAuth & Teams (`backend/src/domains/admin/`, `teams/`, `frontend/src/pages/`):** Auditing soft-delete cascading cleanup across teams/friends/chat, OAuth account-linking edge cases, and responsive UI layout fixes.
+- **Hackathon Lifecycle, Jury & CI (`backend/src/domains/hackathons/`, `jury/`, `.github/workflows/`):** Validating phase boundary transitions, concurrent score upsert ordering, and CI/Docker Compose configuration.
+- **Documentation & Code Review (`README.md`, `docs/`):** Structuring technical documentation, checking schema/route alignment against the codebase, and assisting with PR reviews.
 
 All AI-assisted suggestions were reviewed, understood, adapted, and verified by team members through peer PR reviews, manual testing against the running Docker stack, and automated CI checks (`lint`, `typecheck`, `build`).
 
