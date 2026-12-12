@@ -40,7 +40,7 @@ cp .env.example .env
 
 Edit `.env` and set the required values:
 
-- **Database:** `POSTGRES_PASSWORD` (matches `POSTGRES_USER` and `POSTGRES_DB`, defaulted to `transcendence`).
+- **Database:** `POSTGRES_PASSWORD` (matches `POSTGRES_USER` and `POSTGRES_DB`, defaulted to `transcendence`), and `ADMINER_DOMAIN` (defaults to `adminer.localhost`).
 - **JWT & Password Reset:** `JWT_SECRET` and a distinct `RESET_TOKEN_SECRET` (generate with `openssl rand -hex 32`).
 - **MinIO Storage:** `MINIO_ROOT_USER` (min 3 characters), `MINIO_ROOT_PASSWORD` (min 8 characters), and a distinct `MINIO_SECRET_KEY` (generate with `openssl rand -hex 32`; `MINIO_ACCESS_KEY` defaults to `hackspace-backend`).
 - **Initial Admin Bootstrap:** `ADMIN_EMAIL` and `ADMIN_PASSWORD` (used by `make admin` / `make`).
@@ -66,9 +66,9 @@ make
 - **Web Application (HTTPS via Caddy):** `https://localhost:8443` (`http://localhost:8080` redirects to HTTPS)
 - **Swagger / OpenAPI Docs:** `https://localhost:8443/api/docs`
 - **MinIO Console (HTTPS via Caddy):** `https://console.minio.localhost:8443` (sign in with `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD`)
-- **Adminer (optional DB UI):** run `make adminer`, then open `http://localhost:8081`
+- **Adminer (optional DB UI via Caddy HTTPS):** run `make adminer`, then open `https://adminer.localhost:8443`
 
-Because Caddy uses an internal local CA (`tls internal`) on port `8443` (non-privileged port suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost`, add `127.0.0.1 console.minio.localhost` to `/etc/hosts`.
+Because Caddy uses an internal local CA (`tls internal`) on port `8443` (non-privileged port suitable for 42 cluster machines), accept the browser certificate warning on first visit or trust the local root CA (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt /tmp/hackspace-caddy-root.crt`). If your machine does not resolve `console.minio.localhost` or `adminer.localhost`, add `127.0.0.1 console.minio.localhost adminer.localhost` to `/etc/hosts`.
 
 ### 4. Seed development data (optional)
 
@@ -87,7 +87,7 @@ make seed
 | `make start` / `make stop` / `make re` | Start, stop, or rebuild and restart containers |
 | `make ps` / `make logs` | Inspect container status or follow logs (supports `service=<name>`) |
 | `make db` | Open an interactive `psql` shell inside the `db` container |
-| `make adminer` | Start the optional Adminer database tool on `http://127.0.0.1:8081` |
+| `make adminer` | Start the optional Adminer database tool at `https://adminer.localhost:8443` |
 | `make migration` | Run pending TypeORM database migrations |
 | `make migration-generate name=<Name>` | Generate a new TypeORM migration from entity changes |
 | `make seed` | Populate development sample data (`SEED_DEV_DATA=true`) |
