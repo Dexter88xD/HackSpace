@@ -15,11 +15,15 @@ import type { AuthenticatedRequest } from '../auth/interfaces/authenticated-requ
 import { CreateTeamDto } from './dto/create-team.dto';
 import { UpdateTeamDto } from './dto/update-team.dto';
 import { TeamsService } from './teams.service';
+import { HackathonsService } from '../hackathons/hackathons.service';
 
 @UseGuards(JwtAuthGuard)
 @Controller()
 export class TeamsController {
-  constructor(private readonly teamsService: TeamsService) {}
+  constructor(
+    private readonly teamsService: TeamsService,
+    private readonly hackathonsService: HackathonsService,
+  ) {}
 
   @Post('hackathons/:hackathonId/teams')
   create(
@@ -35,7 +39,14 @@ export class TeamsController {
   }
 
   @Get('hackathons/:hackathonId/teams')
-  findAll(@Param('hackathonId', ParseIntPipe) hackathonId: number) {
+  async findAll(
+    @Param('hackathonId', ParseIntPipe) hackathonId: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    await this.hackathonsService.checkDirectoryAccess(
+      hackathonId,
+      req.user.userId,
+    );
     return this.teamsService.findAll(hackathonId);
   }
 
@@ -48,8 +59,16 @@ export class TeamsController {
   }
 
   @Get('teams/:id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
-    return this.teamsService.findOne(id);
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: AuthenticatedRequest,
+  ) {
+    const team = await this.teamsService.findOne(id);
+    await this.hackathonsService.checkDirectoryAccess(
+      team.hackathonId,
+      req.user.userId,
+    );
+    return team;
   }
 
   @Patch('teams/:id')

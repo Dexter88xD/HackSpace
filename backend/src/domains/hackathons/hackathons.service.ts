@@ -10,6 +10,7 @@ import {
   Brackets,
   DataSource,
   EntityManager,
+  IsNull,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -28,6 +29,7 @@ import { RoleName } from '../users/entities/user-role.entity';
 import { HackathonPhaseName } from './entities/hackathon-phase.entity';
 import { Team } from '../teams/entities/team.entity';
 import { TeamMember } from '../teams/entities/team-member.entity';
+import { TeamSubmission } from '../teams/entities/team-submission.entity';
 import { validatePhaseSchedule } from './utils/validate-phase-schedule';
 import { HackathonPhase } from './entities/hackathon-phase.entity';
 import { StoredFile } from '../../shared/files/entities/stored-file.entity';
@@ -623,57 +625,150 @@ export class HackathonsService {
     }
   }
 
-  async hackathonUnregister(userId: number, hackathonId: number) {
-    const hackathon = await this.hackathonRepository.findOne({
-      where: { id: hackathonId },
-      relations: { phases: true },
-    });
-
-    if (!hackathon) {
-      throw new NotFoundException('Hackathon not found');
+  async checkDirectoryAccess(hackathonId: number, userId: number) {
+    const canManage = await this.canEditHackathon(hackathonId, userId);
+    if (!canManage) {
+      const membership = await this.getMembership(userId, hackathonId);
+      if (membership.role !== HackRoleName.PARTICIPANT) {
+        throw new ForbiddenException(
+          'Hackathon participant or manager required',
+        );
+      }
     }
+    return canManage;
+  }
 
-    const registrationPhase = hackathon.phases.find(
-      (phase) => phase.phaseName === HackathonPhaseName.REGISTRATION,
+  async getDirectory(hackathonId: number, userId: number) {
+    const hackathon = await this.findOne(hackathonId);
+    const canManage = await this.checkDirectoryAccess(hackathonId, userId);
+    const now = new Date();
+    const phase = hackathon.phases.find(
+      (entry) => now >= entry.startAt && now < entry.endAt,
+    );
+    const registrations = await this.hackathonUserRepository.find({
+      where: { hackathon: { id: hackathonId }, user: { deletedAt: IsNull() } },
+      relations: { user: { profile: { avatar: true } } },
+      order: { user: { username: 'ASC' } },
+    });
+    const teams = await this.dataSource.manager.find(Team, {
+      where: { hackathonId },
+      relations: { members: { hackathonUser: true } },
+      order: { name: 'ASC', id: 'ASC' },
+    });
+    const submissions = canManage
+      ? await this.dataSource.manager.findBy(TeamSubmission, { hackathonId })
+      : [];
+    const submittedIds = new Set(
+      submissions
+        .filter((submission) => submission.isSubmitted)
+        .map((submission) => submission.teamId),
+    );
+    const teamByRegistration = new Map<number, { id: number; name: string }>();
+    for (const team of teams) {
+      for (const member of team.members) {
+        teamByRegistration.set(member.hackathonUser.id, {
+          id: team.id,
+          name: team.name,
+        });
+      }
+    }
+    const people = registrations.map(({ id, user, hackRoleName }) => ({
+      userId: user.id,
+      username: user.username,
+      fullName: user.fullName,
+      avatarUrl: user.profile?.avatar
+        ? `/api/users/${user.id}/public/avatar`
+        : null,
+      role: hackRoleName,
+      team: teamByRegistration.get(id) ?? null,
+    }));
+    const peopleByRegistration = new Map(
+      registrations.map((registration, index) => [
+        registration.id,
+        people[index],
+      ]),
     );
 
-    const now = new Date();
-    if (
-      !registrationPhase ||
-      new Date(registrationPhase.startAt) > now ||
-      new Date(registrationPhase.endAt) <= now
-    ) {
-      throw new BadRequestException(
-        'The registration period is not currently active',
-      );
-    }
+    return {
+      canManage,
+      phase: phase?.phaseName ?? null,
+      people,
+      teams: teams.map((team) => {
+        const members = [...team.members].sort(
+          (a, b) => a.joinedAt.getTime() - b.joinedAt.getTime() || a.id - b.id,
+        );
+        const leader = members.length
+          ? peopleByRegistration.get(members[0].hackathonUser.id)
+          : undefined;
+        return {
+          id: team.id,
+          name: team.name,
+          description: team.description,
+          memberCount: members.length,
+          minMembers: hackathon.settings.minTeamMembers,
+          maxMembers: hackathon.settings.maxTeamMembers,
+          leaderId: leader?.userId ?? null,
+          members: members.flatMap((member) => {
+            const person = peopleByRegistration.get(member.hackathonUser.id);
+            return person ? [person] : [];
+          }),
+          isSubmitted: canManage ? submittedIds.has(team.id) : null,
+        };
+      }),
+    };
+  }
 
-    const hackathonUser = await this.hackathonUserRepository.findOne({
-      where: {
-        user: { id: userId },
-        hackathon: { id: hackathonId },
-      },
-    });
-
-    if (!hackathonUser) {
-      throw new ConflictException('You are not part of this hackathon');
-    }
-
-    if (hackathonUser.hackRoleName !== HackRoleName.PARTICIPANT) {
-      throw new ForbiddenException(
-        'Only participants can unregister from this hackathon',
-      );
-    }
-
-    // Removing the registration cascades to the user's team membership. The
-    // team chat seat is removed by hand. A team left with no members is
-    // deleted too.
+  async hackathonUnregister(
+    userId: number,
+    hackathonId: number,
+    actorUserId?: number,
+  ) {
     const chatRoomId = await this.dataSource.transaction(async (manager) => {
+      // Match the lock order used by team creation and join acceptance.
+      const hackathon = await manager.findOne(Hackathon, {
+        where: { id: hackathonId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!hackathon) throw new NotFoundException('Hackathon not found');
+
+      if (
+        actorUserId !== undefined &&
+        !(await this.canEditHackathon(hackathonId, actorUserId, manager))
+      ) {
+        throw new ForbiddenException(
+          'Only organizers or admins can remove participants',
+        );
+      }
+
+      const registrationPhase = await manager.findOneBy(HackathonPhase, {
+        hackathon: { id: hackathonId },
+        phaseName: HackathonPhaseName.REGISTRATION,
+      });
+      const now = new Date();
+      if (
+        !registrationPhase ||
+        registrationPhase.startAt > now ||
+        registrationPhase.endAt <= now
+      ) {
+        throw new BadRequestException(
+          'The registration period is not currently active',
+        );
+      }
+
+      const hackathonUser = await manager.findOne(HackathonUser, {
+        where: { user: { id: userId }, hackathon: { id: hackathonId } },
+      });
+      if (!hackathonUser) {
+        throw new ConflictException('User is not part of this hackathon');
+      }
+      if (hackathonUser.hackRoleName !== HackRoleName.PARTICIPANT) {
+        throw new ForbiddenException('Only participants can be unregistered');
+      }
+
       const membership = await manager.findOne(TeamMember, {
         where: { hackathonUser: { id: hackathonUser.id } },
         relations: { team: { chatRoom: true } },
       });
-
       if (membership) {
         await manager.findOne(Team, {
           where: { id: membership.team.id },
@@ -684,29 +779,22 @@ export class HackathonsService {
           chatRoom: { id: membership.team.chatRoom.id },
         });
       }
-      await manager.remove(hackathonUser);
 
+      // Team membership and pending join requests cascade with registration.
+      await manager.remove(hackathonUser);
       if (membership) {
         const remaining = await manager.count(TeamMember, {
           where: { team: { id: membership.team.id } },
         });
-        if (remaining === 0) {
-          await manager.delete(Team, membership.team.id);
-        }
+        if (remaining === 0) await manager.delete(Team, membership.team.id);
       }
-
       return membership?.team.chatRoom.id;
     });
 
-    // After the commit: stop the user's open sockets from getting this
-    // room's messages.
     if (chatRoomId) {
       await this.chatGateway.removeUserFromRoom(userId, chatRoomId);
     }
-
-    return {
-      message: 'Successfully unregistered from the hackathon',
-    };
+    return { message: 'Successfully unregistered from the hackathon' };
   }
 
   async getMembership(userId: number, hackathonId: number) {
