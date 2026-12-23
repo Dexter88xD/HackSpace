@@ -2,7 +2,7 @@ const sections = [
   {
     title: "1. Who we are",
     body: [
-      "HackSpace is a platform for organising and taking part in hackathons, built by a team of five students as the ft_transcendence project of the 42 curriculum. It is a student project, not a commercial service. This policy explains what data HackSpace stores about you, why, and what you can do about it.",
+      "HackSpace is a platform for organising and taking part in hackathons, originally built by a team of five students as the ft_transcendence project of the 42 curriculum. It is a student project, not a commercial service. This policy explains what data HackSpace stores about you, why, and what you can do about it.",
     ],
   },
   {
@@ -59,7 +59,7 @@ const sections = [
   {
     title: "9. Contact and changes",
     body: [
-      "For any question about this policy or your data, contact the HackSpace team through the 42 intranet: hqannouc, aait-our, sel-maaq, aedarkao or sohamdan. If we change this policy, we will update the date below.",
+      "For any question about this policy or your data, contact the HackSpace team through the 42 intranet: aait-our, sel-maaq, aedarkao or sohamdan. If we change this policy, we will update the date below.",
     ],
   },
 ];
@@ -69,7 +69,7 @@ function PrivacyPolicy() {
     <div className="mx-auto max-w-3xl p-6">
       <h1 className="mb-2 text-3xl font-bold">Privacy Policy</h1>
       <p className="mb-8 text-sm text-muted-foreground">
-        Last updated: 7 December 2026
+        Last updated: 23 December 2026
       </p>
 
       <div className="space-y-8">

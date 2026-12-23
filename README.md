@@ -99,7 +99,7 @@ make seed
 
 ---
 
-## Current Team Information
+## Team Information
 
 | 42 Login | Name | Assigned Role(s) | Responsibilities |
 | --- | --- | --- | --- |
@@ -113,11 +113,14 @@ make seed
 HackSpace was originally developed by a team of five contributors.
 Following the recoding evaluation and the decision communicated by
 the 1337 Pedagogical Team, the project is being resubmitted by the
-four current team members without changes to the original implementation.
+four current team members without changes to application functionality.
 
 Contributions made by the former team member, `hqannouc`, remain
 in the codebase and are documented separately as retained legacy code.
 These contributions are not claimed as work performed by the current team.
+During the evaluation, team members will focus on explaining their
+own implementations and their integration with the existing codebase,
+rather than the implementation details of the retained legacy code.
 
 ---
 
@@ -164,10 +167,6 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 ## Features List
 
-The following table documents the features present in the submitted
-implementation and their original contributors. Contributions attributed
-to `hqannouc` are retained legacy code from the original submission.
-
 | Feature | Description | Original Contributor(s) |
 | --- | --- | --- |
 | Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` (legacy), `aedarkao` |
@@ -188,11 +187,6 @@ to `hqannouc` are retained legacy code from the original submission.
 ---
 
 ## Modules
-
-The modules listed below describe the complete implementation retained
-from the original submission, including previously contributed legacy code.
-Their implementation status does not imply that every contribution
-was made by a member of the current submission team.
 
 ### Selected Modules & Point Calculation
 
@@ -271,7 +265,7 @@ was made by a member of the current submission team.
 
 ---
 
-## Current Team Contributions
+## Individual Contributions
 
 - **`aedarkao` (Amine Edarkaoui — Technical Lead / Architect & Developer):**
   - Implemented the shared Skills catalogue (`Skill` entity, seeding, catalogue management, and profile-skill assignments).
@@ -306,19 +300,11 @@ The following contributions were originally implemented by
 
 - Initial identity and user database migrations and entity relationships.
 - User profile creation, editing, and public profile views.
-- Friendship system and associated frontend workflows.
+- Friendship system, user search, and associated frontend workflows.
 - Forgot Password and Reset Password flows.
 - Contributions to hackathon filtering and role-based management views.
 - Routing and empty-state fixes.
 - Evaluation deployment configuration.
-
-These contributions are retained as legacy code for the resubmission,
-preserving the original implementation and its authorship.
-
-The current team does not claim authorship of these contributions.
-During the evaluation, team members will focus on explaining their
-own implementations and their integration with the existing codebase,
-rather than the implementation details of the retained legacy code.
 
 ---
 
@@ -342,7 +328,7 @@ We used AI assistants (ChatGPT, Claude, GitHub Copilot, and Antigravity) as a su
 - **Debug:** explaining error messages and edge cases while we fixed bugs, mostly in the chat/WebSocket, file-storage and authentication parts.
 - **Write and review documentation:** structuring this README and the `docs/` files, and checking them against the code.
 
-Every change was written or adapted by an original project contributor, reviewed by another member in a pull request, and tested on the running stack. Each current team member is responsible for explaining their own contributions. Original contributions from the former team member are documented separately and are not attributed to the current team.
+Every change was written or adapted by an original project contributor, reviewed by another member in a pull request, and tested on the running stack.
 
 ---
 
