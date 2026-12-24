@@ -52,7 +52,7 @@ const sections = [
   {
     title: "8. Changes and contact",
     body: [
-      "We may update these terms. When we do, we will change the date below. For questions, contact the HackSpace team through the 42 intranet: hqannouc, aait-our, sel-maaq, aedarkao or sohamdan.",
+      "We may update these terms. When we do, we will change the date below. For questions, contact the HackSpace team through the 42 intranet: aait-our, sel-maaq, aedarkao or sohamdan.",
     ],
   },
 ];
@@ -62,7 +62,7 @@ function TermsOfService() {
     <div className="mx-auto max-w-3xl p-6">
       <h1 className="mb-2 text-3xl font-bold">Terms of Service</h1>
       <p className="mb-8 text-sm text-muted-foreground">
-        Last updated: 5 December 2026
+        Last updated: 23 December 2026
       </p>
 
       <div className="space-y-8">
