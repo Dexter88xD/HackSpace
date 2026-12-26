@@ -1,4 +1,4 @@
-_This project has been created as part of the 42 curriculum by hqannouc, aait-our, sel-maaq, aedarkao, sohamdan._
+_This project has been created as part of the 42 curriculum by aait-our, sel-maaq, aedarkao, sohamdan._
 
 # HackSpace
 
@@ -107,7 +107,20 @@ make seed
 | `sohamdan` | Soulaiman Hamdan | **Project Manager (PM) / Scrum Master (SM)** & Developer | Sprint & delivery coordination, frontend foundation, global RBAC & HTTP-only JWT cookies, hackathon lifecycle, participant & team management, judging & rankings, development CI setup, and schema/seed hardening |
 | `aait-our` | Aymen Ait Ouraies | **Product Owner (PO)** & Developer | Product backlog & requirements alignment, backend TypeORM setup, standard auth & OTP/session security, Hackathon Explorer & registration, Caddy HTTPS setup, and real-time WebSocket chat & presence |
 | `sel-maaq` | Saad El Maaqili | Developer | Initial Docker Compose infrastructure, Google & 42 Intra OAuth 2.0, teams & join requests, hackathon deletion, Admin user management, legal pages, cross-browser verification, and UI/layout polish |
-| `hqannouc` | Hatim Qannouch | Developer | Initial identity/user migrations, user profiles & public profiles, friendships system, forgot/reset password flow, role-based hackathon management/filtering UI, routing/empty states, and evaluation deployment |
+
+### Resubmission Context
+
+HackSpace was originally developed by a team of five contributors.
+Following the recoding evaluation and the decision communicated by
+the 1337 Pedagogical Team, the project is being resubmitted by the
+four current team members without changes to application functionality.
+
+Contributions made by the former team member, `hqannouc`, remain
+in the codebase and are documented separately.
+These contributions are not claimed as work performed by the current team.
+During the evaluation, team members will focus on explaining their
+own implementations and their integration with the existing codebase,
+rather than the implementation details of the former member's contributions.
 
 ---
 
@@ -154,20 +167,20 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 ## Features List
 
-| Feature | Description | Contributor(s) |
+| Feature | Description | Original Contributor(s) |
 | --- | --- | --- |
-| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc`, `aedarkao` |
-| Standard Auth, RBAC, OTP & Password Reset | Sign-up, bcrypt hashing, email OTP verification + cooldown/attempt limits, global RBAC & HTTP-only JWT cookies, token-version invalidation, forgot/reset password | `aait-our`, `sohamdan`, `hqannouc` |
+| Infrastructure, HTTPS Proxy & Tooling | Docker Compose services, Caddy HTTPS reverse proxy (`:8443`), `Makefile`, loopback-only HTTPS Adminer (`:8444`), local quality checks, evaluation deployment, favicon | `sel-maaq`, `aait-our`, `sohamdan`, `hqannouc` (former member), `aedarkao` |
+| Standard Auth, RBAC, OTP & Password Reset | Sign-up, bcrypt hashing, email OTP verification + cooldown/attempt limits, global RBAC & HTTP-only JWT cookies, token-version invalidation, forgot/reset password | `aait-our`, `sohamdan`, `hqannouc` (former member) |
 | OAuth 2.0 Authentication | Google and 42 Intra OAuth sign-in, account linking, and auth form UI | `sel-maaq` |
-| Profiles, Skills & Public Profiles | Profile CRUD, shared skills catalogue & profile-skill assignment, public user profile view, user search | `hqannouc`, `aedarkao` |
+| Profiles, Skills & Public Profiles | Profile CRUD, shared skills catalogue & profile-skill assignment, public user profile view, user search | `hqannouc` (former member), `aedarkao` |
 | Profile Avatars & Private File Storage | MinIO least-privilege provisioning, S3 file manager, JPG/PNG avatar upload/streaming/removal with initial fallback, durable `pending_file_deletions` cleanup | `aedarkao` |
-| Hackathon Management & Lifecycle | Create/edit/delete hackathons, 5-phase schedule validation, team/file limit settings, phase-specific views, landing & authenticated home pages | `sohamdan`, `sel-maaq`, `hqannouc` |
-| Hackathon Explorer | Multi-criteria search (title/description/organization), UTC date range, active phase & upcoming filters, sorting, and pagination | `aait-our`, `sohamdan`, `hqannouc` |
+| Hackathon Management & Lifecycle | Create/edit/delete hackathons, 5-phase schedule validation, team/file limit settings, phase-specific views, landing & authenticated home pages | `sohamdan`, `sel-maaq`, `hqannouc` (former member) |
+| Hackathon Explorer | Multi-criteria search (title/description/organization), UTC date range, active phase & upcoming filters, sorting, and pagination | `aait-our`, `sohamdan`, `hqannouc` (former member) |
 | Participants, Teams & Join Requests | Hackathon registration/unregistration, participant and team directory, organizer/admin participant and team management, team creation/edit/deletion, join requests, leave/kick member rules with row locking | `sel-maaq`, `aait-our`, `sohamdan` |
 | Project Submissions | Multi-type validated file upload (PDF/DOCX/PPTX/TXT/CSV/JPG/PNG) with progress bar, inline preview, download, submit/unsubmit locking | `aedarkao` |
 | Jury, Scoring & Rankings | Judge assignment, criteria CRUD before deadlines, finalized submission evaluation, management preview & published competition rankings | `sohamdan` |
 | Real-Time Chat & Online Presence | Team chat rooms and private friend chat over HTTP + Socket.IO (`/chat`) with live message delivery and `user-online`/`user-offline` presence | `aait-our` |
-| Friends System | Send/accept/reject/cancel friend requests, unfriend (with chat socket eviction), online status snapshot | `hqannouc`, `aait-our` |
+| Friends System | Send/accept/reject/cancel friend requests, unfriend (with chat socket eviction), online status snapshot | `hqannouc` (former member), `aait-our` |
 | Public API, Rate Limiting & Swagger Docs | API key generation/revocation, `X-API-Key` guard, authenticated & unauthenticated rate limits, Swagger UI (`/api/docs`), 5 `/api/public/v1/hackathons` endpoints | `aedarkao` |
 | Admin Panel, Legal Pages & Cross-Browser | User search/edit, role promotion/demotion (last-admin protection), soft delete with team/friend/chat cleanup, Privacy Policy & Terms of Service, Chrome/Firefox/Edge support | `sel-maaq` |
 
@@ -195,7 +208,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
 
 ### Module Details & Justifications
 
-1. **Web — Frontend & Backend Frameworks (Major, 2 pts)** — *All contributors*
+1. **Web — Frontend & Backend Frameworks (Major, 2 pts)** — *All original contributors*
    - **Justification:** React (SPA with TypeScript, Vite, React Router, TanStack Query) and NestJS (modular TypeScript API with DI, guards, pipes) cleanly separate UI state from domain enforcement.
    - **Implementation:** `frontend/src/` implements typed pages, forms, and API clients; `backend/src/domains/` organizes auth, users, skills, hackathons, teams, jury, chat, friendships, and admin into NestJS modules.
 
@@ -203,7 +216,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
    - **Justification:** Live team collaboration, private messaging, and online friend indicators require low-latency bidirectional updates without polling.
    - **Implementation:** `ChatGateway` (`backend/src/domains/chat/chat.gateway.ts`) serves the `/chat` Socket.IO namespace behind Caddy (`/socket.io/*`), authenticates via HTTP-only `accessToken` cookies, verifies room membership on `join-chat` and `send-message`, broadcasts `new-message`, evicts sockets on unfriend/leave/user-delete, and tracks process-local online presence via `PresenceService` (`user-online` / `user-offline`).
 
-3. **Web — Allow Users to Interact with Other Users (Major, 2 pts)** — *`aait-our`, `hqannouc`*
+3. **Web — Allow Users to Interact with Other Users (Major, 2 pts)** — *`aait-our`, `hqannouc` (former member)*
    - **Justification:** Hackathons are social and team-driven; participants need to discover peers, connect as friends, and message teammates or friends.
    - **Implementation:** Public user profiles (`/users/:id`), friend requests/friend list management (`backend/src/domains/friendships/`), and persisted + live private and team chats (`backend/src/domains/chat/`).
 
@@ -216,9 +229,9 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
      - `PUT /api/public/v1/hackathons/:id`
      - `DELETE /api/public/v1/hackathons/:id`
 
-5. **User Management — Standard User Management & Authentication (Major, 2 pts)** — *`hqannouc`, `aedarkao`, `aait-our`, `sohamdan`*
+5. **User Management — Standard User Management & Authentication (Major, 2 pts)** — *`hqannouc` (former member), `aedarkao`, `aait-our`, `sohamdan`*
    - **Justification:** Core identity and social visibility across the platform.
-   - **Implementation:** Users register/sign in with email/username + password (`aait-our`, HTTP-only cookies `sohamdan`, password reset `hqannouc`), verify via OTP, edit profile info (`bio`, `organizationName`, `major`, `skills`), upload/delete JPG/PNG avatars with initial-letter circular default when unset (`aedarkao`), add/remove friends (`hqannouc`), and see live online/offline status (`aait-our`).
+   - **Implementation:** Users register/sign in with email/username + password (`aait-our`, HTTP-only cookies `sohamdan`, password reset `hqannouc` (former member)), verify via OTP, edit profile info (`bio`, `organizationName`, `major`, `skills`), upload/delete JPG/PNG avatars with initial-letter circular default when unset (`aedarkao`), add/remove friends (`hqannouc` (former member)), and see live online/offline status (`aait-our`).
 
 6. **User Management — Advanced Permissions System (Major, 2 pts)** — *`sohamdan`, `sel-maaq`*
    - **Justification:** Different actors (platform admins, hackathon organizers, jury members, team leaders, participants) require strictly scoped capabilities on both frontend routes and backend endpoints.
@@ -230,7 +243,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
      - **Hackathons (primary validator):** Users can create, edit, and delete hackathons (`HackathonsService`); add and remove users via participant registration/unregistration, organizer/admin participant removal, and organizer-managed judge assignment/removal (`hackathon_users`); and view hackathons and their restricted participant/team directory to perform scoped create/read/update actions within them (configuring settings/phases, forming teams, submitting deliverables, managing scoring criteria, and submitting jury evaluations).
      - **Teams (secondary validator):** Within a hackathon, participants, organizers, and admins can manage teams (`TeamsService`): create, edit, and delete teams; add and remove members via join-request acceptance, leader/organizer/admin member removal, and leave; and view teams to perform scoped actions (team chat, project file upload/submission/unsubmission).
 
-8. **Web — Use an ORM for the Database (Minor, 1 pt)** — *`aait-our`, `hqannouc`, `sohamdan`, `aedarkao`, `sel-maaq`*
+8. **Web — Use an ORM for the Database (Minor, 1 pt)** — *`aait-our`, `hqannouc` (former member), `sohamdan`, `aedarkao`, `sel-maaq`*
    - **Justification:** TypeORM maps TypeScript entities directly to PostgreSQL tables with explicit migrations (`synchronize: false`) and transactional `EntityManager` support.
    - **Implementation:** Entities across `backend/src/domains/*/entities/` and `backend/src/shared/files/entities/`, configured in `backend/src/database/data-source.ts` with 30+ versioned migrations.
 
@@ -242,7 +255,7 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
     - **Justification:** Teams must upload project deliverables and users must upload avatars safely without exposing storage credentials or serving unvalidated files.
     - **Implementation:** `S3FileManager` (`backend/src/shared/files/`) validates extensions, MIME types, file sizes (`MAX_FILE_UPLOAD_BYTES`), and contents (magic-bytes signatures for PDF/JPG/PNG, ZIP entries for DOCX/PPTX, UTF-8/CSV structure checks on both client and server), stores files in private MinIO buckets (`avatar`, `submission`), streams authorized downloads and inline previews (`JPG`/`PNG`/`PDF`), tracks upload progress on the frontend (`file-upload.tsx` / `ProfileHeader.tsx`), and guarantees durable, idempotent deletion via `pending_file_deletions` + `FileCleanupService`.
 
-11. **Web — Advanced Search with Filters, Sorting & Pagination (Minor, 1 pt)** — *`aait-our`, `sohamdan`, `hqannouc`*
+11. **Web — Advanced Search with Filters, Sorting & Pagination (Minor, 1 pt)** — *`aait-our`, `sohamdan`, `hqannouc` (former member)*
     - **Justification:** Users browsing many hackathons need fast server-side filtering and deterministic pagination.
     - **Implementation:** `HackathonsService.findAll` + `HackathonExplorer.tsx` support keyword search (`title`, `description`, `organizationName`), UTC `startDate`/`endDate` range filtering, active `phase` filtering, `upcomingOnly` toggle, sorting (`startAt`, `title`, `createdAt` in `asc`/`desc`), and paginated results (`page`, `limit`).
 
@@ -280,11 +293,18 @@ See [Database Schema Notes](docs/db_schema.md) for the full ERD diagram, constra
   - Built team creation, membership, join-request workflows, hackathon deletion, the Admin user administration panel (user search, dedicated edit page, role promotion/demotion, soft delete with team/friend/chat cleanup), Privacy Policy & Terms of Service pages, favicon, layout polish, and Chrome/Firefox/Edge browser verification.
   - *Challenge overcome:* Ensuring admin user soft-deletion and hackathon deletion cleanly free team slots, chat memberships, and related records without breaking active sessions or foreign-key constraints.
 
-- **`hqannouc` (Hatim Qannouch — Developer):**
-  - Created initial database identity/user migrations and entity relationships, user profile creation/editing (`UserProfile`), and public user profile views.
-  - Built the Friends system (friend requests, accept/reject/cancel, unfriend, user search) and integrated frontend friendship & public profile workflows.
-  - Implemented the Forgot Password / Reset Password flow, enhanced hackathon filters & role-based management UI, resolved routing/empty-state bugs, and added evaluation deployment configuration.
-  - *Challenge overcome:* Coordinating profile initialization, public profile visibility, and friendship state transitions cleanly across concurrent updates and empty-state views.
+## Former Member's Contributions
+
+The following contributions were originally implemented by
+`hqannouc` (Hatim Qannouch), a former member of the project team:
+
+- Initial identity and user database migrations and entity relationships.
+- User profile creation, editing, and public profile views.
+- Friendship system, user search, and associated frontend workflows.
+- Forgot Password and Reset Password flows.
+- Contributions to hackathon filtering and role-based management views.
+- Routing and empty-state fixes.
+- Evaluation deployment configuration.
 
 ---
 
@@ -308,7 +328,7 @@ We used AI assistants (ChatGPT, Claude, GitHub Copilot, and Antigravity) as a su
 - **Debug:** explaining error messages and edge cases while we fixed bugs, mostly in the chat/WebSocket, file-storage and authentication parts.
 - **Write and review documentation:** structuring this README and the `docs/` files, and checking them against the code.
 
-Every change was written or adapted by a team member, reviewed by another member in a pull request, and tested on the running stack. Each member can explain the code they are credited with.
+Every change was written or adapted by an original project contributor, reviewed by another member in a pull request, and tested on the running stack.
 
 ---
 
